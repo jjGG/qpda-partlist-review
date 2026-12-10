@@ -19,7 +19,7 @@ from qpda_partlist_review.site import (
 )
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
-LINK = re.compile(r"\]\(([^)#]+)(?:#[^)]*)?\)")
+LINK = re.compile(r'\]\(([^)#\s]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)')
 
 
 def test_site_has_the_comparison_docs_reports_and_downloads(repo: Path) -> None:
@@ -94,7 +94,8 @@ def test_overview_shows_checkmarks_and_limits_denominators_to_all_models(repo: P
         "| [UI](index.md#ui) <small>(1)</small> | Cited by |\n"
         "    | --- | --- | --- | --- | --- |\n"
         f'    | {alpha} <span class="qpda-models">2 models</span> '
-        f"| {_score(3, 6, 2, 50, total=True)} | {_score(3, 6, 2, 50)} | — | — |\n"
+        f"| {_score(3, 6, 2, 50, total=True, agree=(2, 3))} "
+        f"| {_score(3, 6, 2, 50, agree=(2, 3))} | — | — |\n"
         f'    | {beta} <span class="qpda-models">1 model</span> '
         f"| {_score(0, 2, 0, 0, total=True)} | {_score(0, 2, 0, 0)} | — | — |"
     ) in overview
@@ -118,7 +119,7 @@ def test_overview_ranks_all_models_by_share_of_recorded_verdicts(repo: Path) -> 
     assert aggregate.index(
         f"[Beta](tool-configurations.md#beta) {_models(1)} | {_score(1, 2, 2, 50, total=True)}"
     ) < aggregate.index(
-        f"[Alpha suite](tool-configurations.md#alpha-suite) {_models(2)} | {_score(2, 6, 1, 33, total=True)}"
+        f"[Alpha suite](tool-configurations.md#alpha-suite) {_models(2)} | {_score(2, 6, 1, 33, total=True, agree=(1, 3))}"
     )
 
 
@@ -134,12 +135,22 @@ def test_overview_headings_use_short_part_titles_and_link_to_their_tabs(repo: Pa
     assert load_partlist(repo).part("ui").label() == "UI"
 
 
-def _score(ticks: int, votes: int, level: int, percent: int, *, total: bool = False) -> str:
+def _score(
+    ticks: int,
+    votes: int,
+    level: int,
+    percent: int,
+    *,
+    total: bool = False,
+    agree: tuple[int, int] | None = None,
+) -> str:
     kind = "qpda-score qpda-score--total" if total else "qpda-score"
-    return (
-        f'<span class="{kind}" data-level="{level}" title="{ticks} of {votes} verdicts are ✓">'
-        f"{percent}%</span>"
-    )
+    title = f"{ticks} of {votes} verdicts are ✓"
+    low = ""
+    if agree:
+        title += f"; models agree on {agree[0]} of {agree[1]} criteria"
+        low = ' data-agreement="low"' if agree[0] * 2 < agree[1] else ""
+    return f'<span class="{kind}" data-level="{level}"{low} title="{title}">{percent}%</span>'
 
 
 def _models(number: int) -> str:
@@ -256,6 +267,22 @@ def test_escape_tags_leaves_code_comments_and_autolinks() -> None:
     assert escape_tags(text) == (
         "a &lt;b> c `<d>` <https://example.org> 1 < 2\n```\n<e>\n```\n&lt;/f> <!-- g -->"
     )
+
+
+def test_escape_tags_keeps_the_comparison_markup_only() -> None:
+    kept = (
+        '<span class="qpda-consensus" data-kind="met" data-agreement="all" '
+        'title="2 models: 2 ✓">✓ <small>2/2</small></span><span class="qpda-runs">x</span>'
+    )
+    assert escape_tags(kept) == kept
+    for unsafe in (
+        '<span class="qpda-runs" onclick="x">',
+        '<span class="qpda-runs" title="a" onmouseover="x">',
+        '<span class="other">',
+        '<span class="qpda-runs" data-x="Y()">',
+        "<script>",
+    ):
+        assert escape_tags(unsafe) == "&lt;" + unsafe[1:]
 
 
 def test_bare_brackets_are_escaped_and_links_kept() -> None:

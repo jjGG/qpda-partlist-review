@@ -48,7 +48,7 @@ def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
         '---\ntitle: "Quantitative Proteomics Downstream Analysis Comparison (QPDAC)"\nhide:\n  - navigation'
     )
     assert (
-        "Each cell gives one answer per model, in this order: 1. claude-opus-4-1, "
+        "each model's own answer links to its report, in this order: 1. claude-opus-4-1, "
         "2. gpt-6.2-sol, 3. claude-sonnet-4-5."
     ) in text
     assert '??? note "How to read the tables"' in text
@@ -79,7 +79,7 @@ def test_comparison_starts_with_profiles_then_part_tabs(repo: Path) -> None:
     assert "beta not profiled" in text
     assert (
         '=== "UI"\n\n'
-        "    | Criterion | alpha | beta |\n"
+        "    | Criterion | Alpha suite | Beta |\n"
         "    | --- | --- | --- |\n"
         "    | [**Reuse of interface settings** (`UI-REP-EXPORT`)](docs/criteria.md#ui) (candidate) | — | — |\n\n"
         "    No feature rows." in text
@@ -98,18 +98,45 @@ def test_reports_are_listed_with_their_adversary_reviews(repo: Path) -> None:
     assert f"| [gpt-6.2-sol]({CODEX_RUN.as_posix()}/report.md) | codex 0.174.0 | none yet |" in text
 
 
+def _head(kind: str, agreement: str, title: str, text: str) -> str:
+    return (
+        f'<span class="qpda-consensus" data-kind="{kind}" data-agreement="{agreement}" '
+        f'title="{title}">{text}</span>'
+    )
+
+
+def _runs(*entries: str, separator: str = " ") -> str:
+    return f'<span class="qpda-runs">{separator.join(entries)}</span>'
+
+
+OPUS, GPT, SONNET = (' "claude-opus-4-1"', ' "gpt-6.2-sol"', ' "claude-sonnet-4-5"')
+
+
 def test_feature_cells_list_each_run_with_a_link_to_the_code(repo: Path) -> None:
     text = assemble(repo).read_text(encoding="utf-8")
     codex = f"{CODEX_RUN.as_posix()}/report.md"
-    assert "| Feature | alpha | beta |" in text
+    assert "| Feature | Alpha suite | Beta |" in text
+    split = _head("split", "split", "2 models: 1 found, 1 ?", "split <small>found 1 · ? 1</small>")
     assert (
-        f"| choice among several normalisation methods | [normalise]({ALPHA_EVIDENCE}#L1-L50); "
-        f"[?]({codex}); — |"
+        f"| choice among several normalisation methods | {split}"
+        + _runs(
+            f"[normalise]({ALPHA_EVIDENCE}#L1-L50{OPUS})", f"[?]({codex}{GPT})", "—", separator="; "
+        )
+        + " |"
     ) in text
+    found = _head("found", "all", "1 model: 1 found", "found <small>1/1</small>")
     assert (
-        f"| median centring | [normalise]({ALPHA_EVIDENCE}#L10-L20); [no]({codex}); — "
-        f"| —; —; [normalize]({BETA_EVIDENCE}#L12-L18) |"
+        f"| {found}"
+        + _runs("—", "—", f"[normalize]({BETA_EVIDENCE}#L12-L18{SONNET})", separator="; ")
+        + " |\n"
     ) in text
+
+
+def test_consensus_needs_a_majority(repo: Path) -> None:
+    replace_in(repo / CODEX_RUN / "report.md", 'verdict: "✓"', 'verdict: "✗"')
+    text = assemble(repo).read_text(encoding="utf-8")
+    assert _head("not-met", "most", "2 models: 1 ✓, 1 ✗", "✗ <small>1/2</small>") not in text
+    assert _head("split", "split", "2 models: 1 ✓, 1 ✗", "split <small>✓ 1 · ✗ 1</small>") in text
 
 
 def test_proposed_feature_rows_are_folded_below_the_table(repo: Path) -> None:
@@ -117,9 +144,12 @@ def test_proposed_feature_rows_are_folded_below_the_table(repo: Path) -> None:
     tab = dedent(text.split('=== "Normalisation"\n\n')[1].split('=== "UI"')[0])
     assert (
         '??? note "Feature rows proposed by the reviews: 1"\n\n'
-        "    | Proposed feature (new) | alpha | beta |\n"
+        "    | Proposed feature (new) | Alpha suite | Beta |\n"
         "    | --- | --- | --- |\n"
-        f"    | robust z-score | [normalise]({ALPHA_EVIDENCE}#L30-L40)†; —; — | — |"
+        "    | robust z-score | "
+        + _head("found", "all", "1 model: 1 found", "found <small>1/1</small>")
+        + _runs(f"[normalise]({ALPHA_EVIDENCE}#L30-L40{OPUS})†", "—", "—", separator="; ")
+        + " | — |"
     ) in tab
 
 
@@ -129,15 +159,22 @@ def test_verdicts_link_to_their_reports_in_a_fixed_order(repo: Path) -> None:
     claude, codex, beta = (
         f"{run.as_posix()}/report.md" for run in (ALPHA_RUN, CODEX_RUN, BETA_RUN)
     )
+    met_all = _head("met", "all", "2 models: 2 ✓", "✓ <small>2/2</small>")
+    not_met_one = _head("not-met", "all", "1 model: 1 ✗", "✗ <small>1/1</small>")
+    split = _head("split", "split", "2 models: 1 ✗, 1 ✓", "split <small>✗ 1 · ✓ 1</small>")
+    met_one = _head("met", "all", "1 model: 1 ✓", "✓ <small>1/1</small>")
+    not_claimed = _head("not-claimed", "all", "2 models: 2 n/c", "n/c <small>2/2</small>")
     table = (
-        "| Criterion | alpha | beta |\n"
+        "| Criterion | Alpha suite | Beta |\n"
         "| --- | --- | --- |\n"
-        f"| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) | [✓]({claude}) [✓]({codex}) — "
-        f"| — — [✗]({beta}) |\n"
-        f"| [**Retention of unnormalised values** (`NRM-PRV-RAW`)](docs/criteria.md#normalisation) | [✗]({claude})† [✓]({codex}) — "
-        f"| — — [✓]({beta}) |\n"
-        f"| [**Calibration and reporting of uncertainty** (`NRM-UNC-REPORT`)](docs/criteria.md#normalisation) (candidate) | [n/c]({claude}) "
-        f"[n/c]({codex}) — | — |\n"
+        "| [**Normalisation method documentation** (`NRM-STD-DOC`)](docs/criteria.md#normalisation) "
+        f"| {met_all}{_runs(f'[✓]({claude}{OPUS})', f'[✓]({codex}{GPT})', '—')} "
+        f"| {not_met_one}{_runs('—', '—', f'[✗]({beta}{SONNET})')} |\n"
+        "| [**Retention of unnormalised values** (`NRM-PRV-RAW`)](docs/criteria.md#normalisation) "
+        f"| {split}{_runs(f'[✗]({claude}{OPUS})†', f'[✓]({codex}{GPT})', '—')} "
+        f"| {met_one}{_runs('—', '—', f'[✓]({beta}{SONNET})')} |\n"
+        "| [**Calibration and reporting of uncertainty** (`NRM-UNC-REPORT`)](docs/criteria.md#normalisation) (candidate) "
+        f"| {not_claimed}{_runs(f'[n/c]({claude}{OPUS})', f'[n/c]({codex}{GPT})', '—')} | — |\n"
     )
     assert table in tab
 
@@ -196,9 +233,9 @@ def test_defects_are_listed_in_a_final_section(repo: Path) -> None:
 
 def test_pipes_in_cells_are_escaped(repo: Path) -> None:
     replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', '"median | mean"')
-    assert rf"; [median \| mean]({BETA_EVIDENCE}#L12-L18) |" in assemble(repo).read_text(
-        encoding="utf-8"
-    )
+    assert rf"; [median \| mean]({BETA_EVIDENCE}#L12-L18{SONNET})</span> |" in assemble(
+        repo
+    ).read_text(encoding="utf-8")
 
 
 def test_repository_without_reviews(repo: Path) -> None:
@@ -256,7 +293,7 @@ def test_tab_anchor_matches_the_ids_pymdownx_gives_tabs(title: str, anchor: str)
 def test_link_text_is_escaped(repo: Path) -> None:
     replace_in(repo / BETA_RUN / "report.md", 'normalize(method="median")', "'[a] $1 or $2 x'")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert rf"; [\[a\] $1 or $2 x]({BETA_EVIDENCE}#L12-L18) |" in text
+    assert rf"; [\[a\] $1 or $2 x]({BETA_EVIDENCE}#L12-L18{SONNET})</span> |" in text
 
 
 def test_misfiled_report_is_rejected(repo: Path) -> None:
@@ -277,6 +314,6 @@ def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
     text = assemble(repo).read_text(encoding="utf-8")
-    assert "| Criterion | alpha |" in text
-    assert "| beta |" not in text
+    assert "| Criterion | Alpha suite |" in text
+    assert "| Beta |" not in text
     assert "claude-sonnet-4-5." not in text.split('??? note "How to read the tables"')[0]

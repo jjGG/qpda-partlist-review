@@ -37,7 +37,17 @@ HIDE_NAVIGATION = "hide:\n  - navigation"
 CONFIG_FILES = (PARTLIST_FILE, "config/review-grid.yaml")
 """Configuration files linked from the guides and staged as downloads."""
 
-TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)(?!!--)")
+SITE_TAG = (
+    r'span class="qpda-[a-z]+"(?: data-[a-z]+="[a-z-]+")*(?: title="[^"<>]*")?'
+    r"|/span|small|/small"
+)
+"""The tags the comparison itself writes, see ``assemble``: a styled span or ``<small>``.
+
+Their attributes are limited to a class, ``data-*`` values of lowercase letters and hyphens, and
+a title without quotes or angle brackets, so nothing a review writes can carry a script.
+"""
+
+TAG_START = re.compile(rf"<(?=[A-Za-z/!?])(?!https?://)(?!!--)(?!(?:{SITE_TAG})>)")
 """A "<" that would open an HTML tag; reports use such text for placeholders like <run-dir>."""
 
 BARE_BRACKETS = re.compile(r"(?<![\\!\]])\[([^\]\[]*)\](?![(\[:])")

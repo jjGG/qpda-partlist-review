@@ -200,3 +200,43 @@ td > .qpda-score {
   height: 2.6rem;
   object-fit: contain;
 }
+
+/* Comparison cells: the majority answer over each model's own answer. */
+.qpda-consensus {
+  display: inline-block;
+  margin-block-end: 0.25em;
+  padding: 0.1em 0.5em;
+  border: 1px solid transparent;
+  border-radius: 0.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qpda-consensus small {
+  font-weight: normal;
+}
+
+.qpda-consensus[data-kind="met"] { background: #eaf3de; color: #27500a; border-color: #97c459; }
+.qpda-consensus[data-kind="not-met"] { background: #fcebeb; color: #791f1f; border-color: #f09595; }
+.qpda-consensus[data-kind="not-claimed"],
+.qpda-consensus[data-kind="absent"] { background: #f1efe8; color: #444441; border-color: #b4b2a9; }
+.qpda-consensus[data-kind="found"] { background: #e1f5ee; color: #085041; border-color: #5dcaa5; }
+.qpda-consensus[data-kind="split"],
+.qpda-consensus[data-kind="unclear"] { background: #faeeda; color: #633806; border-color: #ef9f27; }
+
+/* Most but not all models agree: outlined instead of filled. */
+.qpda-consensus[data-agreement="most"] {
+  background: transparent;
+}
+
+.qpda-runs {
+  display: block;
+  font-size: 0.85em;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Overview: models disagree on most of a score's criteria. */
+.qpda-score[data-agreement="low"] {
+  outline: 2px dashed #ba7517;
+  outline-offset: -3px;
+}
