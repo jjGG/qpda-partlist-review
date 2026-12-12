@@ -61,7 +61,7 @@ The closest `AGENTS.md` wins. Explicit user instructions override this file.
 
 rOpenSci's terms, with the same rules for every chapter; there are no "parts" and no criteria.
 
-- Chapter: one standards document in `config/standards/`: `general`, `eda`, `regression`, `unsupervised` (our versions of rOpenSci's categories, with entries that name an R construct reworded to what they check) and `qp` (QPDA's own). `standards/` keeps rOpenSci's verbatim pinned copy
+- Chapter: one standards document in `config/standards/`: `general`, `eda`, `regression`, `unsupervised` (our versions of rOpenSci's categories, with entries and prose that name an R construct reworded for any language, and links replaced by what they pointed to) and `qp` (QPDA's own). `standards/` keeps rOpenSci's verbatim pinned copy
 - Section: a numbered `###` heading of a chapter with its intro, e.g. G2 Input Structures, QP3 Normalisation
 - Standard: a numbered entry of a section, sub-items included (G2.3a), judged Y, N or NA; a chapter's score is Y / (Y + N + NA)
 - Run: the sections of one chapter that one agent session reviews (`config/runs.tsv`); review: one tool × run × model session; adversary review: its check by the next model

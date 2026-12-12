@@ -1,4 +1,4 @@
-<!-- QPDA's version of rOpenSci's chapter standards/unsupervised.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
+<!-- QPDA's version of rOpenSci's chapter standards/unsupervised.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check, and R-specific prose is reworded for any language; links are replaced by a short statement of what they pointed to. Each reworded entry or paragraph links to its original. -->
 
 ## Dimensionality Reduction, Clustering, and Unsupervised Learning {#standards-unsupervised}
 
@@ -19,33 +19,9 @@ dimensionality reduction and ordination software and algorithms, and examples
 of the latter include clustering and discrete partitioning software and
 algorithms.
 
-Some examples of *Dimensionality Reduction, Clustering, and Unsupervised
-Learning* software include:
+Examples of software in this category include dimensionality reduction with neural networks, automated time-series feature extraction, selection of the most distinct predictive features from repeated random forests, component-wise gradient boosting, and model-agnostic interpretation of machine learning models. The time-series and random-forest examples have input and output data that are generally incomparable with most other software in this category, whereas gradient boosting and model-agnostic interpretation may be general enough to address problems of several packages in it or to assess them. ([original](../../standards/unsupervised.md#L22))
 
-1. [`ivis`](https://joss.theoj.org/papers/10.21105/joss.01596) implements
-   a dimensionality reduction technique using a "Siamese Neural Network
-   architecture.
-2. [`tsfeaturex`](https://joss.theoj.org/papers/10.21105/joss.01279) is
-   a package to automate "time series feature extraction," which also provides
-   an example of a package for which both input and output data are generally
-   incomparable with most other packages in this category.
-3. [`iRF`](https://joss.theoj.org/papers/10.21105/joss.01077) is another
-   example of a generally incomparable package within this category, here one
-   for which the features extracted are the most distinct predictive features
-   extracted from repeated iterations of random forest algorithms.
-4. [`compboost`](https://joss.theoj.org/papers/10.21105/joss.00967) is
-   a package for component-wise gradient boosting which may be sufficient
-   general to potentially allow general application to problems addressed by
-   several packages in this category. 
-5. The [`iml`](https://joss.theoj.org/papers/10.21105/joss.00786) package may
-    offer usable functionality for devising general assessments of software
-    within this category, through offering a "toolbox for making machine
-    learning models interpretable" in a "model agnostic" way.
-
-
-Click on the following link to view a demonstration [Application of
-Dimensionality Reduction, Clustering, and Unsupervised Learning
-Standards](https://hackmd.io/iOZD_oCpT86zoY5z4memaQ).
+A worked demonstration applies the general standards and these standards to one unsupervised learning package, an R package for mini-batch k-means clustering. It marks each standard as met, not met or not applicable, with notes on the relevant code, to show where software can be improved by following the standards. ([original](../../standards/unsupervised.md#L46))
 
 ### Input Data Structures and Validation
 
@@ -59,19 +35,7 @@ Standards](https://hackmd.io/iOZD_oCpT86zoY5z4memaQ).
   sub-routines to assert that all input data is of the expected form, and issue
   informative error messages when incompatible data are submitted.*
 
-The following code demonstrates an example of a routine from the base `stats`
-package which fails to meet this standard.
-
-```{r kclust-fail}
-#| eval: true
-#| error: true
-d <- dist (USArrests) # example from help file for 'hclust' function
-hc <- hclust (d) # okay
-hc <- hclust (as.matrix (d))
-```
-
-The latter fails, yet issues an uninformative error message that clearly
-indicates a failure to provide sufficient checks on the class of input data.
+For example, a widely used hierarchical clustering routine accepts distances as a dedicated distance object, but given the same distances as a plain matrix it fails with an uninformative error message, as it does not check the type of its input data. ([original](../../standards/unsupervised.md#L62))
 
 - [**UL1.2**]{#UL1_2} *Unsupervised learning which uses row or column names to
   label output objects should assert that input data have non-default row or
@@ -80,56 +44,9 @@ indicates a failure to provide sufficient checks on the class of input data.
 Such messages need not necessarily be provided by default, but should at least
 be optionally available.
 
+Table constructors insert generic default row and column names where none are given. Default row names are almost always a simple integer sequence, and a check compares the row names with the sequence of row numbers. Default column names come in several formats, commonly a letter prefix followed by the column number with an optional leading zero, such as X1, X2 or V01, V02, and a check matches each column name against a letter, an optional zero and that column's number. Messages should be issued in both of these cases. ([original](../../standards/unsupervised.md#L84))
 
-<details>
-<summary>
-Click here for examples of checks for whether row and column names have generic default values.
-</summary>
-<p>
-
-The `data.frame` function inserts default row and column names where these are
-not explicitly specified.
-
-```{r row-col-names}
-#| eval: true
-#| error: true
-x <- data.frame (matrix (1:10, ncol = 2))
-x
-```
-
-Generic row names are almost always simple integer sequences, which the
-following condition confirms.
-
-```{r rowname-check}
-identical (rownames (x), as.character (seq (nrow (x))))
-```
-
-Generic column names may come in a variety of formats. The following code uses
-a `grep` expression to match any number of characters plus an optional leading
-zero followed by a generic sequence of column numbers, appropriate for matching
-column names produced by generic construction of `data.frame` objects.
-
-```{r colname-checks}
-all (vapply (seq (ncol (x)), function (i)
-             grepl (paste0 ("[[:alpha:]]0?", i), colnames (x) [i]), logical (1)))
-```
-
-Messages should be issued in both of these cases.
-
-</p>
-</details>
-<br>
-
-The following code illustrates that the `hclust` function does not implement
-any such checks or assertions, rather it silently returns an object with
-default labels.
-
-```{r row-col-names2}
-u <- USArrests
-rownames (u) <- seq (nrow (u))
-hc <- hclust (dist (u))
-head (hc$labels)
-```
+The same hierarchical clustering routine performs no such check: given data whose row names are the default integer sequence, it silently returns an object with those default labels. ([original](../../standards/unsupervised.md#L123))
 
 - [**UL1.3**]{#UL1_3} *Unsupervised Learning Software should transfer all
   relevant aspects of input data, notably including row and column names, and
@@ -138,28 +55,7 @@ head (hc$labels)
     - [**UL1.3a**]{#UL1_3a} *Where otherwise relevant information is not
       transferred, this should be explicitly documented.*
 
-An example of a function according with UL1.3 is
-[`stats::cutree()`](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/cutree.html)
-
-```{r hclust-tree}
-hc <- hclust (dist (USArrests))
-head (cutree (hc, 10))
-```
-The row names of `USArrests` are transferred to the output object. In contrast,
-some routines from the [`cluster`
-package](https://cran.r-project.org/package=cluster) do not comply with this standard:
-
-```{r agnes}
-library (cluster)
-ac <- agnes (USArrests) # agglomerative nesting
-head (cutree (ac, 10))
-```
-The case labels are not appropriately carried through to the object returned by
-[`agnes()`](https://stat.ethz.ch/R-manual/R-devel/library/cluster/html/agnes.html)
-to enable them to be transferred within 
-[`cutree()`](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/cutree.html).
-(The labels are transferred to the object returned by `agnes`, just not in
-a way that enables `cutree` to inherit them.)
+One function that accords with UL1.3 cuts a hierarchical clustering tree into a given number of groups and names the group of each case with that case's input row name. Some other clustering routines do not comply: they keep the case labels in their return object, but not in a form the tree-cutting function can pass on, so its groups come back unlabelled. ([original](../../standards/unsupervised.md#L141))
 
 - [**UL1.4**]{#UL1_4} *Unsupervised Learning Software should document any
   assumptions made with regard to input data; for example assumptions about
@@ -183,10 +79,7 @@ a way that enables `cutree` to inherit them.)
   violations, and issue appropriately informative messages, and/or include
   parameters to enable suitable transformations to be applied.*
 
-Example of compliance with this standard are the documentation entries for the
-`center` and `scale.` parameters of the
-[`stats::prcomp()`](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/prcomp.html)
-function.
+An example of compliance with this standard is a principal component analysis function whose documentation describes its parameters for centring and scaling the input variables. ([original](../../standards/unsupervised.md#L186))
 
 - [**UL2.1**]{#UL2_1} *Unsupervised Learning Software should document any
   transformations applied to input data, for example conversion of label-values
@@ -213,36 +106,14 @@ the additional requirement of implementing explicit parameters.
   sequence follows decreasing group sizes (so labels of "1", "a", or "A"
   describe the largest group, "2", "b", or "B" the second largest, and so on.)*
 
-Note that the [`stats::cutree()`
-function](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/cutree.html)
-does not accord with this standard:
-
-```{r cutree}
-hc <- hclust (dist (USArrests))
-table (cutree (hc, k = 10))
-```
-
-The [`cutree()`
-function](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/cutree.html)
-applies arbitrary integer labels to the groups, yet the order of labels is not
-related to the order of group sizes.
+For example, a common function that cuts a hierarchical clustering tree into a given number of groups does not accord with this standard: it applies arbitrary integer labels to the groups, and the order of the labels is unrelated to the order of group sizes. ([original](../../standards/unsupervised.md#L216))
 
 - [**UL3.1**]{#UL3_1} *Dimensionality reduction or equivalent algorithms which
   label dimensions should ensure that that sequences of labels follows
   decreasing "importance" (for example, eigenvalues or variance
   contributions).*
 
-The
-[`stats::prcomp`](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/prcomp.html)
-function accords with this standard:
-
-```{r prcomp}
-z <- prcomp (eurodist, rank = 5) # return maximum of 5 components
-summary (z)
-```
-
-The proportion of variance explained by each component decreasing with
-increasing numeric labelling of the components.
+Principal component analysis, as R's prcomp() or scikit-learn's PCA, accords with this standard: the proportion of variance explained by each component decreases with increasing numeric labelling of the components. ([original](../../standards/unsupervised.md#L235))
 
 - [**UL3.2**]{#UL3_2} *Unsupervised Learning Software for which input data does
   not generally include labels (such as `array`-like data with no row names)
@@ -256,52 +127,13 @@ increasing numeric labelling of the components.
   cluster memberships) of additional new data without re-running the entire
   algorithm.*
 
-While many algorithms such as Hierarchical clustering can not (readily) be used
-to predict memberships of new data, other algorithms can nevertheless be
-applied to perform this task. The following demonstrates how the output of
-[`stats::hclust`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/hclust.html)
-can be used to predict membership of new data using the [`class:knn()`
-function](https://stat.ethz.ch/R-manual/R-devel/library/class/html/knn.html).
-(This is intended to illustrate only one of many possible approaches.)
+Many algorithms, such as hierarchical clustering, cannot readily be used to predict memberships of new data, but other algorithms can be applied to perform this task. For example, a k-nearest-neighbour classifier trained on the clustered data and their cluster labels assigns new data to those clusters. This is only one of many possible approaches. ([original](../../standards/unsupervised.md#L259))
 
-```{r knn}
-library (class)
-set.seed (1)
-hc <- hclust (dist (iris [, -5]))
-groups <- cutree (hc, k = 3)
-# function to randomly select part of a data.frame and # add some randomness
-sample_df <- function (x, n = 5) {
-    x [sample (nrow (x), size = n), ] + runif (ncol (x) * n)
-}
-iris_new <- sample_df (iris [, -5], n = 5)
-# use knn to predict membership of those new points:
-knnClust <- knn (train = iris [, -5], test = iris_new , k = 1, cl = groups)
-knnClust
-```
-
-The [`stats::prcomp()`
-function](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/prcomp.html)
-implements its own `predict()` method which conforms to this standard:
-
-```{r predict-prcompt}
-res <- prcomp (USArrests)
-arrests_new <- sample_df (USArrests, n = 5)
-predict (res, newdata = arrests_new)
-```
+Principal component analysis, as R's prcomp() or scikit-learn's PCA, conforms to this standard: the fitted model projects new data onto its components without refitting, through predict() in R or transform() in scikit-learn. ([original](../../standards/unsupervised.md#L282))
 
 #### Group Distributions and Associated Statistics
 
-Many unsupervised learning algorithms serve to label, categorise, or partition
-data. Software which performs any of these tasks will commonly output some kind
-of labelling or grouping schemes. The above example of principal components
-illustrates that the return object records the standard deviations associated
-with each component:
-
-```{r prcomp-return}
-res <- prcomp (USArrests)
-print(res)
-summary (res)
-```
+Many unsupervised learning algorithms serve to label, categorise, or partition data. Software which performs any of these tasks will commonly output some kind of labelling or grouping schemes. The above example of principal components illustrates that the return object records the standard deviations associated with each component. ([original](../../standards/unsupervised.md#L294))
 
 Such output accords with the following standard:
 
@@ -311,41 +143,9 @@ Such output accords with the following standard:
   intra-group variances or equivalent, as well as on inter-group relationships
   where applicable.*
 
-The above example of principal components is one where there are no inter-group
-relationships, and so that standard is fulfilled by providing information on
-intra-group variances alone. Discrete clustering algorithms, in contrast, yield
-results for which inter-group relationships are meaningful, and such
-relationships can generally be meaningfully provided. The [`hclust()`
-routine](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/hclust.html),
-like many clustering routines, simply returns a *scheme* for devising an
-arbitrary number of clusters, and so
-can not meaningfully provide variances or relationships between such. The
-[`cutree()`
-function](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cutree.html),
-however, does yield defined numbers of clusters, yet devoid of any quantitative
-information on variances or equivalent.
+The above example of principal components is one where there are no inter-group relationships, and so that standard is fulfilled by providing information on intra-group variances alone. Discrete clustering algorithms, in contrast, yield results for which inter-group relationships are meaningful, and such relationships can generally be meaningfully provided. Hierarchical clustering, like many clustering routines, returns a *scheme* for devising an arbitrary number of clusters, and so cannot meaningfully provide variances or relationships between them. A function that cuts the tree into a given number of clusters does yield defined clusters, but returns only the cluster of each case, without quantitative information on variances or equivalent. ([original](../../standards/unsupervised.md#L314))
 
-```{r tree-str}
-res <- hclust (dist (USArrests))
-str (cutree (res, k = 5))
-```
-
-Compare that with the output of a largely equivalent routine, the [`clara()`
-function](https://stat.ethz.ch/R-manual/R-devel/library/cluster/html/clara.html)
-from the [`cluster` package](https://cran.r-project.org/package=cluster).
-
-```{r clara}
-library (cluster)
-cl <- clara (USArrests, k = 10) # direct clustering into specified number of clusters
-cl$clusinfo
-```
-
-That object contains information on dissimilarities between each observation
-and cluster medoids, which in the context of UL3.4 is "information on
-intra-group variances or equivalent". Moreover, inter-group information is also
-available as the
-["silhouette"](https://stat.ethz.ch/R-manual/R-devel/library/cluster/html/silhouette.html)
-of the clustering scheme.
+Compare that with a largely equivalent routine that partitions data directly into a given number of clusters around medoids. It returns, for each cluster, its size and the maximal and average dissimilarity between its observations and its medoid, which in the context of UL3.4 is "information on intra-group variances or equivalent". Inter-group information is also available as the silhouette of the clustering, which measures for each observation how much closer it lies, on average, to its own cluster than to the nearest other cluster. ([original](../../standards/unsupervised.md#L333))
 
 ### Return Results
 
@@ -371,17 +171,7 @@ of the clustering scheme.
       ensure only a restricted number of rows of any result matrices or
       equivalent are printed to the screen.* ([original](../../standards/unsupervised.md#L370))
 
-The [`prcomp`
-objects](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/prcomp.html)
-returned from the function of the same name include potential large matrices of
-component coordinates which are by default printed in their entirety to the
-screen. This is because the default print behaviour for most tabular objects in
-R (`matrix`, `data.frame`, and objects from the `Matrix` package, for example)
-is to print objects in their entirety (limited only by such options as
-`getOption("max.print")`, which determines maximal numbers of printed objects,
-such as lines of `data.frame` objects). Such default behaviour ought be
-avoided, particularly in Unsupervised Learning Software which commonly returns
-objects containing large numbers of numeric entries.
+For example, a principal component analysis object can include large matrices of component coordinates, and a default printed representation may show them in their entirety, limited only by a global maximum on printed entries. Such default behaviour ought to be avoided, particularly in Unsupervised Learning Software which commonly returns objects containing large numbers of numeric entries. ([original](../../standards/unsupervised.md#L374))
 
 - [**UL4.4**]{#UL4_4} *Unsupervised Learning Software should also implement
   a summary operation for model objects which should summarise the primary

@@ -1,187 +1,187 @@
 code	section	label	location
-G1.0	G1	Primary reference	config/standards/general.md#L60
-G1.1	G1	Novelty of the implementation	config/standards/general.md#L71
-G1.2	G1	Life cycle statement	config/standards/general.md#L86
-G1.3	G1	Statistical terminology	config/standards/general.md#L112
-G1.4	G1	Function documentation	config/standards/general.md#L133
-G1.4a	G1	Internal function documentation	config/standards/general.md#L136
-G1.5	G1	Code for published performance claims	config/standards/general.md#L153
-G1.6	G1	Comparison with alternative implementations	config/standards/general.md#L160
-G2.0	G2	Input lengths	config/standards/general.md#L186
-G2.0a	G2	Documented input lengths	config/standards/general.md#L189
-G2.1	G2	Input types	config/standards/general.md#L191
-G2.1a	G2	Documented input types	config/standards/general.md#L193
-G2.2	G2	Restriction of multivariate input	config/standards/general.md#L195
-G2.3	G2	Univariate character input	config/standards/general.md#L200
-G2.3a	G2	Fixed-option argument check	config/standards/general.md#L201
-G2.3b	G2	Case handling of character input	config/standards/general.md#L204
-G2.4	G2	Type conversion routines	config/standards/general.md#L208
-G2.4a	G2	Conversion to integer	config/standards/general.md#L210
-G2.4b	G2	Conversion to continuous	config/standards/general.md#L214
-G2.4c	G2	Conversion to character	config/standards/general.md#L216
-G2.4d	G2	Conversion to categorical	config/standards/general.md#L221
-G2.4e	G2	Conversion from categorical	config/standards/general.md#L222
-G2.5	G2	Ordering of categorical input	config/standards/general.md#L224
-G2.6	G2	Pre-processing of one-dimensional input	config/standards/general.md#L237
-G2.7	G2	Accepted tabular forms	config/standards/general.md#L288
-G2.8	G2	Conversion to a single internal type	config/standards/general.md#L298
-G2.9	G2	Diagnostics for type conversions	config/standards/general.md#L301
-G2.10	G2	Consistent column extraction	config/standards/general.md#L361
-G2.11	G2	Columns of non-standard types	config/standards/general.md#L376
-G2.12	G2	List columns	config/standards/general.md#L381
-G2.13	G2	Checks for missing data	config/standards/general.md#L389
-G2.14	G2	Options for handling missing data	config/standards/general.md#L392
-G2.14a	G2	Error on missing data	config/standards/general.md#L395
-G2.14b	G2	Ignore missing data with a warning	config/standards/general.md#L396
-G2.14c	G2	Impute missing values	config/standards/general.md#L398
-G2.15	G2	Missing values in calls to other routines	config/standards/general.md#L400
-G2.16	G2	Handling undefined values	config/standards/general.md#L407
-G3.0	G3	Floating point equality comparison	config/standards/general.md#L413
-G3.1	G3	Choice of covariance algorithm	config/standards/general.md#L437
-G3.1a	G3	Documentation of covariance choice	config/standards/general.md#L441
-G4.0	G4	Output file suffixes	config/standards/general.md#L458
-G5.0	G5	Standard test data sets	config/standards/general.md#L475
-G5.1	G5	Available test data sets	config/standards/general.md#L479
-G5.2	G5	Tests of errors and warnings	config/standards/general.md#L485
-G5.2a	G5	Unique error and warning messages	config/standards/general.md#L487
-G5.2b	G5	Tests triggering every message	config/standards/general.md#L489
-G5.3	G5	Absence of missing or undefined outputs	config/standards/general.md#L492
-G5.4	G5	Correctness tests	config/standards/general.md#L501
-G5.4a	G5	Correctness tests for new methods	config/standards/general.md#L505
-G5.4b	G5	Tests against previous implementations	config/standards/general.md#L511
-G5.4c	G5	Reference values from publications	config/standards/general.md#L516
-G5.5	G5	Fixed random seeds in tests	config/standards/general.md#L519
-G5.6	G5	Parameter recovery tests	config/standards/general.md#L520
-G5.6a	G5	Tolerance in parameter recovery	config/standards/general.md#L524
-G5.6b	G5	Parameter recovery with multiple seeds	config/standards/general.md#L527
-G5.7	G5	Algorithm performance tests	config/standards/general.md#L538
-G5.8	G5	Edge condition tests	config/standards/general.md#L543
-G5.8a	G5	Zero-length data	config/standards/general.md#L546
-G5.8b	G5	Unsupported data types	config/standards/general.md#L547
-G5.8c	G5	All-missing or constant fields	config/standards/general.md#L549
-G5.8d	G5	Data outside algorithm scope	config/standards/general.md#L551
-G5.9	G5	Noise susceptibility tests	config/standards/general.md#L554
-G5.9a	G5	Trivial noise	config/standards/general.md#L556
-G5.9b	G5	Different random seeds or initial conditions	config/standards/general.md#L559
-G5.10	G5	Running extended tests	config/standards/general.md#L571
-G5.11	G5	Downloadable data for extended tests	config/standards/general.md#L580
-G5.11a	G5	Skipping tests after failed downloads	config/standards/general.md#L583
-G5.12	G5	Requirements for extended tests	config/standards/general.md#L586
-EA1.0	EA1	Target audiences identified	config/standards/eda.md#L83
-EA1.1	EA1	Supported kinds of data	config/standards/eda.md#L85
-EA1.2	EA1	Questions the software explores	config/standards/eda.md#L87
-EA1.3	EA1	Accepted input per function	config/standards/eda.md#L95
-EA2.0	EA2	Index column system	config/standards/eda.md#L117
-EA2.1	EA2	Unique index values	config/standards/eda.md#L120
-EA2.2	EA2	Explicit index column identification	config/standards/eda.md#L122
-EA2.2a	EA2	Index identified by class	config/standards/eda.md#L123
-EA2.2b	EA2	Index identified by attribute	config/standards/eda.md#L124
-EA2.3	EA2	Joins without assumed column names	config/standards/eda.md#L131
-EA2.4	EA2	Explicit class for multi-table input	config/standards/eda.md#L138
-EA2.5	EA2	Index columns in every table	config/standards/eda.md#L141
-EA2.6	EA2	Vector data with extra attributes	config/standards/eda.md#L154
-EA3.0	EA3	Automated meta-level extraction	config/standards/eda.md#L204
-EA3.1	EA3	Standardised comparison of analyses	config/standards/eda.md#L208
-EA4.0	EA4	Consistent return types	config/standards/eda.md#L218
-EA4.1	EA4	Numeric precision control	config/standards/eda.md#L224
-EA4.2	EA4	Sensible default print and plot	config/standards/eda.md#L226
-EA5.0	EA5	Accessible graphical presentation	config/standards/eda.md#L244
-EA5.0a	EA5	Accessible default typeface sizes	config/standards/eda.md#L247
-EA5.0b	EA5	Accessible default colour schemes	config/standards/eda.md#L249
-EA5.1	EA5	Accessible typeface overrides	config/standards/eda.md#L251
-EA5.2	EA5	Explicit numeric formatting	config/standards/eda.md#L257
-EA5.3	EA5	Column types in summaries	config/standards/eda.md#L261
-EA5.4	EA5	Sensibly rounded plotted values	config/standards/eda.md#L269
-EA5.5	EA5	Units on all axes	config/standards/eda.md#L271
-EA5.6	EA5	Justified re-bundling of libraries	config/standards/eda.md#L284
-EA6.0	EA6	Tests of return values	config/standards/eda.md#L293
-EA6.0a	EA6	Tests of object classes and types	config/standards/eda.md#L295
-EA6.0b	EA6	Tests of tabular dimensions	config/standards/eda.md#L296
-EA6.0c	EA6	Tests of column names	config/standards/eda.md#L297
-EA6.0d	EA6	Tests of column types	config/standards/eda.md#L298
-EA6.0e	EA6	Tests of single values	config/standards/eda.md#L300
-EA6.1	EA6	Tests of graphical output	config/standards/eda.md#L307
-RE1.0	RE1	Symbolic model specification	config/standards/regression.md#L77
-RE1.1	RE1	Conversion to design matrix	config/standards/regression.md#L81
-RE1.2	RE1	Accepted predictor input types	config/standards/regression.md#L88
-RE1.3	RE1	Input metadata retained in outputs	config/standards/regression.md#L96
-RE1.3a	RE1	Documented loss of input information	config/standards/regression.md#L101
-RE1.4	RE1	Input assumptions and their violations	config/standards/regression.md#L111
-RE2.0	RE2	Documented, avoidable input transformations	config/standards/regression.md#L118
-RE2.1	RE2	Missing-value handling parameters	config/standards/regression.md#L122
-RE2.2	RE2	Missing predictor and response values	config/standards/regression.md#L129
-RE2.3	RE2	Centring and offset options	config/standards/regression.md#L134
-RE2.4	RE2	Perfect collinearity detection	config/standards/regression.md#L139
-RE2.4a	RE2	Collinearity among predictors	config/standards/regression.md#L142
-RE2.4b	RE2	Predictor–response collinearity	config/standards/regression.md#L143
-RE3.0	RE3	Non-convergence warnings	config/standards/regression.md#L155
-RE3.1	RE3	Suppressible convergence diagnostics	config/standards/regression.md#L157
-RE3.2	RE3	Default convergence thresholds	config/standards/regression.md#L160
-RE3.3	RE3	User-settable convergence thresholds	config/standards/regression.md#L162
-RE4.0	RE4	Returned model object	config/standards/regression.md#L168
-RE4.1	RE4	Unfitted model objects	config/standards/regression.md#L172
-RE4.2	RE4	Model coefficients	config/standards/regression.md#L190
-RE4.3	RE4	Coefficient confidence intervals	config/standards/regression.md#L191
-RE4.4	RE4	Model specification	config/standards/regression.md#L193
-RE4.5	RE4	Number of observations	config/standards/regression.md#L195
-RE4.6	RE4	Parameter variance-covariance matrix	config/standards/regression.md#L197
-RE4.7	RE4	Convergence statistics	config/standards/regression.md#L199
-RE4.8	RE4	Response variables and metadata	config/standards/regression.md#L208
-RE4.9	RE4	Modelled response values	config/standards/regression.md#L210
-RE4.10	RE4	Model residuals	config/standards/regression.md#L211
-RE4.11	RE4	Goodness-of-fit statistics	config/standards/regression.md#L214
-RE4.12	RE4	Input transformation functions	config/standards/regression.md#L216
-RE4.13	RE4	Predictor variables and metadata	config/standards/regression.md#L222
-RE4.14	RE4	Extrapolation and forecast errors	config/standards/regression.md#L236
-RE4.15	RE4	Error growth with forecast horizon	config/standards/regression.md#L238
-RE4.16	RE4	Prediction for new groups	config/standards/regression.md#L246
-RE4.17	RE4	Default printed model summary	config/standards/regression.md#L252
-RE4.18	RE4	Separate summary functions	config/standards/regression.md#L255
-RE5.0	RE5	Scaling with input data size	config/standards/regression.md#L267
-RE6.0	RE6	Default model plot	config/standards/regression.md#L273
-RE6.1	RE6	Conventional plot call redirection	config/standards/regression.md#L277
-RE6.2	RE6	Plot of fitted values	config/standards/regression.md#L282
-RE6.3	RE6	Visual distinction of forecasts	config/standards/regression.md#L289
-RE7.0	RE7	Exact relationships among predictors	config/standards/regression.md#L300
-RE7.0a	RE7	Rejection of noiseless input	config/standards/regression.md#L302
-RE7.1	RE7	Exact predictor–response relationships	config/standards/regression.md#L304
-RE7.1a	RE7	Fitting speed on noiseless data	config/standards/regression.md#L306
-RE7.2	RE7	Tests of retained input names	config/standards/regression.md#L314
-RE7.3	RE7	Tests of model accessors	config/standards/regression.md#L316
-RE7.4	RE7	Tests of forecast error growth	config/standards/regression.md#L319
-UL1.0	UL1	Documented input data formats	config/standards/unsupervised.md#L52
-UL1.1	UL1	Input data form assertions	config/standards/unsupervised.md#L58
-UL1.2	UL1	Default row and column names	config/standards/unsupervised.md#L76
-UL1.3	UL1	Input metadata carried to outputs	config/standards/unsupervised.md#L134
-UL1.3a	UL1	Untransferred input information documented	config/standards/unsupervised.md#L138
-UL1.4	UL1	Documented input data assumptions	config/standards/unsupervised.md#L164
-UL1.4a	UL1	Differently scaled input components	config/standards/unsupervised.md#L169
-UL1.4b	UL1	Justified scaling in examples	config/standards/unsupervised.md#L173
-UL2.0	UL2	Diagnosing assumption violations	config/standards/unsupervised.md#L180
-UL2.1	UL2	Documented input transformations	config/standards/unsupervised.md#L191
-UL2.2	UL2	Missing value handling parameters	config/standards/unsupervised.md#L195
-UL2.3	UL2	Collinearity checks	config/standards/unsupervised.md#L203
-UL3.0	UL3	Labels by decreasing group size	config/standards/unsupervised.md#L211
-UL3.1	UL3	Dimensions by decreasing importance	config/standards/unsupervised.md#L230
-UL3.2	UL3	Case labelling parameter	config/standards/unsupervised.md#L247
-UL3.3	UL3	Prediction for new data	config/standards/unsupervised.md#L254
-UL3.4	UL3	Within- and between-group statistics	config/standards/unsupervised.md#L308
-UL4.0	UL4	Model object returned	config/standards/unsupervised.md#L352
-UL4.1	UL4	Model objects without fitting	config/standards/unsupervised.md#L355
-UL4.2	UL4	Control parameters in return object	config/standards/unsupervised.md#L359
-UL4.3	UL4	Printed model summary	config/standards/unsupervised.md#L365
-UL4.3a	UL4	Restricted printed rows	config/standards/unsupervised.md#L370
-UL4.4	UL4	Model summary statistics	config/standards/unsupervised.md#L386
-UL6.0	UL6	Default plots for results	config/standards/unsupervised.md#L396
-UL6.1	UL6	Plotting entry point on class	config/standards/unsupervised.md#L401
-UL6.2	UL6	Readable plot labels	config/standards/unsupervised.md#L406
-UL7.0	UL7	Tests rejecting inappropriate input	config/standards/unsupervised.md#L417
-UL7.1	UL7	Tests of assumption violations	config/standards/unsupervised.md#L426
-UL7.2	UL7	Tests of label ordering	config/standards/unsupervised.md#L436
-UL7.3	UL7	Tests of label propagation	config/standards/unsupervised.md#L438
-UL7.4	UL7	Tests of prediction efficiency	config/standards/unsupervised.md#L445
-UL7.5	UL7	Tests of batch processing	config/standards/unsupervised.md#L453
-UL7.5a	UL7	Batch and direct results agree	config/standards/unsupervised.md#L455
+G1.0	G1	Primary reference	config/standards/general.md#L24
+G1.1	G1	Novelty of the implementation	config/standards/general.md#L35
+G1.2	G1	Life cycle statement	config/standards/general.md#L50
+G1.3	G1	Statistical terminology	config/standards/general.md#L71
+G1.4	G1	Function documentation	config/standards/general.md#L92
+G1.4a	G1	Internal function documentation	config/standards/general.md#L95
+G1.5	G1	Code for published performance claims	config/standards/general.md#L108
+G1.6	G1	Comparison with alternative implementations	config/standards/general.md#L114
+G2.0	G2	Input lengths	config/standards/general.md#L127
+G2.0a	G2	Documented input lengths	config/standards/general.md#L130
+G2.1	G2	Input types	config/standards/general.md#L132
+G2.1a	G2	Documented input types	config/standards/general.md#L134
+G2.2	G2	Restriction of multivariate input	config/standards/general.md#L136
+G2.3	G2	Univariate character input	config/standards/general.md#L141
+G2.3a	G2	Fixed-option argument check	config/standards/general.md#L142
+G2.3b	G2	Case handling of character input	config/standards/general.md#L145
+G2.4	G2	Type conversion routines	config/standards/general.md#L149
+G2.4a	G2	Conversion to integer	config/standards/general.md#L151
+G2.4b	G2	Conversion to continuous	config/standards/general.md#L155
+G2.4c	G2	Conversion to character	config/standards/general.md#L157
+G2.4d	G2	Conversion to categorical	config/standards/general.md#L162
+G2.4e	G2	Conversion from categorical	config/standards/general.md#L163
+G2.5	G2	Ordering of categorical input	config/standards/general.md#L165
+G2.6	G2	Pre-processing of one-dimensional input	config/standards/general.md#L172
+G2.7	G2	Accepted tabular forms	config/standards/general.md#L191
+G2.8	G2	Conversion to a single internal type	config/standards/general.md#L197
+G2.9	G2	Diagnostics for type conversions	config/standards/general.md#L200
+G2.10	G2	Consistent column extraction	config/standards/general.md#L214
+G2.11	G2	Columns of non-standard types	config/standards/general.md#L227
+G2.12	G2	List columns	config/standards/general.md#L232
+G2.13	G2	Checks for missing data	config/standards/general.md#L240
+G2.14	G2	Options for handling missing data	config/standards/general.md#L243
+G2.14a	G2	Error on missing data	config/standards/general.md#L246
+G2.14b	G2	Ignore missing data with a warning	config/standards/general.md#L247
+G2.14c	G2	Impute missing values	config/standards/general.md#L249
+G2.15	G2	Missing values in calls to other routines	config/standards/general.md#L251
+G2.16	G2	Handling undefined values	config/standards/general.md#L258
+G3.0	G3	Floating point equality comparison	config/standards/general.md#L264
+G3.1	G3	Choice of covariance algorithm	config/standards/general.md#L273
+G3.1a	G3	Documentation of covariance choice	config/standards/general.md#L277
+G4.0	G4	Output file suffixes	config/standards/general.md#L286
+G5.0	G5	Standard test data sets	config/standards/general.md#L296
+G5.1	G5	Available test data sets	config/standards/general.md#L300
+G5.2	G5	Tests of errors and warnings	config/standards/general.md#L306
+G5.2a	G5	Unique error and warning messages	config/standards/general.md#L308
+G5.2b	G5	Tests triggering every message	config/standards/general.md#L310
+G5.3	G5	Absence of missing or undefined outputs	config/standards/general.md#L313
+G5.4	G5	Correctness tests	config/standards/general.md#L322
+G5.4a	G5	Correctness tests for new methods	config/standards/general.md#L326
+G5.4b	G5	Tests against previous implementations	config/standards/general.md#L332
+G5.4c	G5	Reference values from publications	config/standards/general.md#L337
+G5.5	G5	Fixed random seeds in tests	config/standards/general.md#L340
+G5.6	G5	Parameter recovery tests	config/standards/general.md#L341
+G5.6a	G5	Tolerance in parameter recovery	config/standards/general.md#L345
+G5.6b	G5	Parameter recovery with multiple seeds	config/standards/general.md#L348
+G5.7	G5	Algorithm performance tests	config/standards/general.md#L355
+G5.8	G5	Edge condition tests	config/standards/general.md#L360
+G5.8a	G5	Zero-length data	config/standards/general.md#L363
+G5.8b	G5	Unsupported data types	config/standards/general.md#L364
+G5.8c	G5	All-missing or constant fields	config/standards/general.md#L366
+G5.8d	G5	Data outside algorithm scope	config/standards/general.md#L368
+G5.9	G5	Noise susceptibility tests	config/standards/general.md#L371
+G5.9a	G5	Trivial noise	config/standards/general.md#L373
+G5.9b	G5	Different random seeds or initial conditions	config/standards/general.md#L376
+G5.10	G5	Running extended tests	config/standards/general.md#L388
+G5.11	G5	Downloadable data for extended tests	config/standards/general.md#L397
+G5.11a	G5	Skipping tests after failed downloads	config/standards/general.md#L400
+G5.12	G5	Requirements for extended tests	config/standards/general.md#L403
+EA1.0	EA1	Target audiences identified	config/standards/eda.md#L45
+EA1.1	EA1	Supported kinds of data	config/standards/eda.md#L47
+EA1.2	EA1	Questions the software explores	config/standards/eda.md#L49
+EA1.3	EA1	Accepted input per function	config/standards/eda.md#L57
+EA2.0	EA2	Index column system	config/standards/eda.md#L75
+EA2.1	EA2	Unique index values	config/standards/eda.md#L78
+EA2.2	EA2	Explicit index column identification	config/standards/eda.md#L80
+EA2.2a	EA2	Index identified by class	config/standards/eda.md#L81
+EA2.2b	EA2	Index identified by attribute	config/standards/eda.md#L82
+EA2.3	EA2	Joins without assumed column names	config/standards/eda.md#L89
+EA2.4	EA2	Explicit class for multi-table input	config/standards/eda.md#L96
+EA2.5	EA2	Index columns in every table	config/standards/eda.md#L99
+EA2.6	EA2	Vector data with extra attributes	config/standards/eda.md#L106
+EA3.0	EA3	Automated meta-level extraction	config/standards/eda.md#L121
+EA3.1	EA3	Standardised comparison of analyses	config/standards/eda.md#L125
+EA4.0	EA4	Consistent return types	config/standards/eda.md#L135
+EA4.1	EA4	Numeric precision control	config/standards/eda.md#L141
+EA4.2	EA4	Sensible default print and plot	config/standards/eda.md#L143
+EA5.0	EA5	Accessible graphical presentation	config/standards/eda.md#L161
+EA5.0a	EA5	Accessible default typeface sizes	config/standards/eda.md#L164
+EA5.0b	EA5	Accessible default colour schemes	config/standards/eda.md#L166
+EA5.1	EA5	Accessible typeface overrides	config/standards/eda.md#L168
+EA5.2	EA5	Explicit numeric formatting	config/standards/eda.md#L174
+EA5.3	EA5	Column types in summaries	config/standards/eda.md#L178
+EA5.4	EA5	Sensibly rounded plotted values	config/standards/eda.md#L185
+EA5.5	EA5	Units on all axes	config/standards/eda.md#L187
+EA5.6	EA5	Justified re-bundling of libraries	config/standards/eda.md#L195
+EA6.0	EA6	Tests of return values	config/standards/eda.md#L204
+EA6.0a	EA6	Tests of object classes and types	config/standards/eda.md#L206
+EA6.0b	EA6	Tests of tabular dimensions	config/standards/eda.md#L207
+EA6.0c	EA6	Tests of column names	config/standards/eda.md#L208
+EA6.0d	EA6	Tests of column types	config/standards/eda.md#L209
+EA6.0e	EA6	Tests of single values	config/standards/eda.md#L211
+EA6.1	EA6	Tests of graphical output	config/standards/eda.md#L218
+RE1.0	RE1	Symbolic model specification	config/standards/regression.md#L35
+RE1.1	RE1	Conversion to design matrix	config/standards/regression.md#L39
+RE1.2	RE1	Accepted predictor input types	config/standards/regression.md#L44
+RE1.3	RE1	Input metadata retained in outputs	config/standards/regression.md#L50
+RE1.3a	RE1	Documented loss of input information	config/standards/regression.md#L55
+RE1.4	RE1	Input assumptions and their violations	config/standards/regression.md#L60
+RE2.0	RE2	Documented, avoidable input transformations	config/standards/regression.md#L67
+RE2.1	RE2	Missing-value handling parameters	config/standards/regression.md#L71
+RE2.2	RE2	Missing predictor and response values	config/standards/regression.md#L78
+RE2.3	RE2	Centring and offset options	config/standards/regression.md#L83
+RE2.4	RE2	Perfect collinearity detection	config/standards/regression.md#L88
+RE2.4a	RE2	Collinearity among predictors	config/standards/regression.md#L91
+RE2.4b	RE2	Predictor–response collinearity	config/standards/regression.md#L92
+RE3.0	RE3	Non-convergence warnings	config/standards/regression.md#L104
+RE3.1	RE3	Suppressible convergence diagnostics	config/standards/regression.md#L106
+RE3.2	RE3	Default convergence thresholds	config/standards/regression.md#L109
+RE3.3	RE3	User-settable convergence thresholds	config/standards/regression.md#L111
+RE4.0	RE4	Returned model object	config/standards/regression.md#L117
+RE4.1	RE4	Unfitted model objects	config/standards/regression.md#L121
+RE4.2	RE4	Model coefficients	config/standards/regression.md#L135
+RE4.3	RE4	Coefficient confidence intervals	config/standards/regression.md#L136
+RE4.4	RE4	Model specification	config/standards/regression.md#L138
+RE4.5	RE4	Number of observations	config/standards/regression.md#L140
+RE4.6	RE4	Parameter variance-covariance matrix	config/standards/regression.md#L142
+RE4.7	RE4	Convergence statistics	config/standards/regression.md#L144
+RE4.8	RE4	Response variables and metadata	config/standards/regression.md#L153
+RE4.9	RE4	Modelled response values	config/standards/regression.md#L155
+RE4.10	RE4	Model residuals	config/standards/regression.md#L156
+RE4.11	RE4	Goodness-of-fit statistics	config/standards/regression.md#L159
+RE4.12	RE4	Input transformation functions	config/standards/regression.md#L161
+RE4.13	RE4	Predictor variables and metadata	config/standards/regression.md#L167
+RE4.14	RE4	Extrapolation and forecast errors	config/standards/regression.md#L181
+RE4.15	RE4	Error growth with forecast horizon	config/standards/regression.md#L183
+RE4.16	RE4	Prediction for new groups	config/standards/regression.md#L191
+RE4.17	RE4	Default printed model summary	config/standards/regression.md#L197
+RE4.18	RE4	Separate summary functions	config/standards/regression.md#L200
+RE5.0	RE5	Scaling with input data size	config/standards/regression.md#L210
+RE6.0	RE6	Default model plot	config/standards/regression.md#L216
+RE6.1	RE6	Conventional plot call redirection	config/standards/regression.md#L220
+RE6.2	RE6	Plot of fitted values	config/standards/regression.md#L225
+RE6.3	RE6	Visual distinction of forecasts	config/standards/regression.md#L232
+RE7.0	RE7	Exact relationships among predictors	config/standards/regression.md#L243
+RE7.0a	RE7	Rejection of noiseless input	config/standards/regression.md#L245
+RE7.1	RE7	Exact predictor–response relationships	config/standards/regression.md#L247
+RE7.1a	RE7	Fitting speed on noiseless data	config/standards/regression.md#L249
+RE7.2	RE7	Tests of retained input names	config/standards/regression.md#L257
+RE7.3	RE7	Tests of model accessors	config/standards/regression.md#L259
+RE7.4	RE7	Tests of forecast error growth	config/standards/regression.md#L262
+UL1.0	UL1	Documented input data formats	config/standards/unsupervised.md#L28
+UL1.1	UL1	Input data form assertions	config/standards/unsupervised.md#L34
+UL1.2	UL1	Default row and column names	config/standards/unsupervised.md#L40
+UL1.3	UL1	Input metadata carried to outputs	config/standards/unsupervised.md#L51
+UL1.3a	UL1	Untransferred input information documented	config/standards/unsupervised.md#L55
+UL1.4	UL1	Documented input data assumptions	config/standards/unsupervised.md#L60
+UL1.4a	UL1	Differently scaled input components	config/standards/unsupervised.md#L65
+UL1.4b	UL1	Justified scaling in examples	config/standards/unsupervised.md#L69
+UL2.0	UL2	Diagnosing assumption violations	config/standards/unsupervised.md#L76
+UL2.1	UL2	Documented input transformations	config/standards/unsupervised.md#L84
+UL2.2	UL2	Missing value handling parameters	config/standards/unsupervised.md#L88
+UL2.3	UL2	Collinearity checks	config/standards/unsupervised.md#L96
+UL3.0	UL3	Labels by decreasing group size	config/standards/unsupervised.md#L104
+UL3.1	UL3	Dimensions by decreasing importance	config/standards/unsupervised.md#L111
+UL3.2	UL3	Case labelling parameter	config/standards/unsupervised.md#L118
+UL3.3	UL3	Prediction for new data	config/standards/unsupervised.md#L125
+UL3.4	UL3	Within- and between-group statistics	config/standards/unsupervised.md#L140
+UL4.0	UL4	Model object returned	config/standards/unsupervised.md#L152
+UL4.1	UL4	Model objects without fitting	config/standards/unsupervised.md#L155
+UL4.2	UL4	Control parameters in return object	config/standards/unsupervised.md#L159
+UL4.3	UL4	Printed model summary	config/standards/unsupervised.md#L165
+UL4.3a	UL4	Restricted printed rows	config/standards/unsupervised.md#L170
+UL4.4	UL4	Model summary statistics	config/standards/unsupervised.md#L176
+UL6.0	UL6	Default plots for results	config/standards/unsupervised.md#L186
+UL6.1	UL6	Plotting entry point on class	config/standards/unsupervised.md#L191
+UL6.2	UL6	Readable plot labels	config/standards/unsupervised.md#L196
+UL7.0	UL7	Tests rejecting inappropriate input	config/standards/unsupervised.md#L207
+UL7.1	UL7	Tests of assumption violations	config/standards/unsupervised.md#L216
+UL7.2	UL7	Tests of label ordering	config/standards/unsupervised.md#L226
+UL7.3	UL7	Tests of label propagation	config/standards/unsupervised.md#L228
+UL7.4	UL7	Tests of prediction efficiency	config/standards/unsupervised.md#L235
+UL7.5	UL7	Tests of batch processing	config/standards/unsupervised.md#L243
+UL7.5a	UL7	Batch and direct results agree	config/standards/unsupervised.md#L245
 QP1.0	QP1	Recorded input provenance	config/standards/qp.md#L13
 QP2.0	QP2	Filtering without group labels, or with their effect accounted for	config/standards/qp.md#L22
 QP2.1	QP2	Record of filtered data	config/standards/qp.md#L27

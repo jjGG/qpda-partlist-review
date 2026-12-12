@@ -1,4 +1,4 @@
-<!-- QPDA's version of rOpenSci's chapter standards/eda.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
+<!-- QPDA's version of rOpenSci's chapter standards/eda.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check, and R-specific prose is reworded for any language; links are replaced by a short statement of what they pointed to. Each reworded entry or paragraph links to its original. -->
 
 ## Exploratory Data Analysis and Summary Statistics {#standards-eda}
 
@@ -25,44 +25,9 @@ here. Primary differences include:
   than software in most other categories, notably including the important
   question of intended audience(s).
 
-Examples of EDA software include:
+Examples of EDA software include tools that produce presentation-ready tables of data summaries and analytic results, generate automated exploratory reports, compare statistical models by cross-validation, give unified access to information from fitted models, support exploratory analysis of Bayesian models, or help interpret fitted models such as random forests. The range is wide, and such software is often as much workflow or reporting software as statistical software. ([original](../../standards/eda.md#L28))
 
-1.  A package rejected by rOpenSci as out-of-scope,
-    [`gtsummary`](https://github.com/ddsjoberg/gtsummary), which provides,
-    "Presentation-ready data summary and analytic result tables."
-1. The [`smartEDA` package](https://github.com/daya6489/SmartEDA) (with
-   accompanying [JOSS
-   paper](https://joss.theoj.org/papers/10.21105/joss.01509)) "for automated
-   exploratory data analysis". The package, "automatically selects the
-   variables and performs the related descriptive statistics. Moreover, it also
-   analyzes the information value, the weight of evidence, custom tables,
-   summary statistics, and performs graphical techniques for both numeric and
-   categorical variables." This package is potentially as much a workflow
-   package as it is a statistical reporting package, and illustrates the
-   ambiguity between these two categories.
-2. The [`modeLLtest` package](https://github.com/ShanaScogin/modeLLtest) (with
-   accompanying [JOSS
-   paper](https://joss.theoj.org/papers/10.21105/joss.01542)) is "An R Package
-   for Unbiased Model Comparison using Cross Validation." Its main
-   functionality allows different statistical models to be compared, likely
-   implying that this represents a kind of meta package.
-3. The [`insight` package](https://github.com/easystats/insight) (with
-   accompanying [JOSS
-   paper](https://joss.theoj.org/papers/10.21105/joss.01412)) provides "a
-   unified interface to access information from model objects in R," with a
-   strong focus on unified and consistent reporting of statistical results.
-4. The [`arviz` software for python](https://github.com/arviz-devs/arviz) (with
-   accompanying [JOSS
-   paper](https://joss.theoj.org/papers/10.21105/joss.01143)) provides "a
-   unified library for exploratory analysis of Bayesian models in Python."
-5. The [`iRF` package](https://github.com/sumbose/iRF) (with accompanying [JOSS
-   paper](https://joss.theoj.org/papers/10.21105/joss.01077)) enables
-   "extracting interactions from random forests", yet also focusses primarily
-   on enabling interpretation of random forests through reporting on
-   interaction terms.
-
-Click on the following link to view a demonstration [Application of Exploratory
-Data Analysis Standards](https://hackmd.io/K8F1RIhdQeuZFqMnzdqNVw).
+A worked demonstration applies the general and EDA standards to three R packages for exploratory analysis, and marks each standard as met, not met or not applicable with a short reason. ([original](../../standards/eda.md#L64))
 
 Reflecting these considerations, the following standards are somewhat
 differently structured than equivalent standards developed to date for other
@@ -73,12 +38,9 @@ EDA Software, and so warrants its own sub-section within this document.
 
 ### Documentation Standards
 
-The following refer to *Primary Documentation*, implying in main package
-`README` or vignette(s), and *Secondary Documentation*, implying function-level
-documentation.
+The following refer to *Primary Documentation*, meaning the main `README`, vignettes, tutorials or user guide, and *Secondary Documentation*, meaning the documentation of individual functions or commands. ([original](../../standards/eda.md#L76))
 
-The *Primary Documentation* (`README` and/or vignette(s)) of EDA software
-should:
+The *Primary Documentation* of EDA software should: ([original](../../standards/eda.md#L80))
 
 - [**EA1.0**]{#EA1_0} *Identify one or more target audiences for whom the
   software is intended*
@@ -108,11 +70,7 @@ G2.12) apply to input data for EDA Software.
 
 #### Index Columns
 
-The following standards refer to an *index column*, which is understood to
-imply an explicitly named or identified column which can be used to provide a
-unique index index into any and all rows of that table. Index columns ensure
-the universal applicability of standard table join operations, such as those
-implemented via the [`dplyr` package](https://dplyr.tidyverse.org).
+The following standards refer to an *index column*, which is understood to imply an explicitly named or identified column which can be used to provide a unique index into any and all rows of that table. Index columns ensure the universal applicability of standard table join operations, such as those of R's dplyr or Python's pandas. ([original](../../standards/eda.md#L111))
 
 - [**EA2.0**]{#EA2_0} *EDA Software which accepts standard tabular data and
   implements or relies upon extensive table filter and join operations should
@@ -143,57 +101,16 @@ EDA software designed to accept multi-tabular input should:
 
 #### Classes and Sub-Classes
 
-*Classes* are understood here to be the classes define single input objects,
-while *Sub-Classes* refer to the class definitions of components of input
-objects (for example, of columns of an input `data.frame`). EDA software which
-is intended to receive input in general vector formats (see *Uni-variate Input*
-section of [*General Standards*](#general-standards)) should ensure that it
-complies with **G2.**, so that vector input is appropriately processed
-regardless of input class. An additional standard for EDA software is that,
+*Classes* are understood here to be the classes that define single input objects, while *Sub-Classes* refer to the class definitions of components of input objects (for example, of the columns of an input data frame). EDA software which is intended to receive input in general vector formats should comply with the general chapter's standards for uni-variate (vector) input (**G2**), so that vector input is appropriately processed regardless of input class. An additional standard for EDA software is that, ([original](../../standards/eda.md#L145))
 
 - [**EA2.6**]{#EA2_6} *Routines should appropriately process vector data
   regardless of additional attributes*
 
-The following code illustrates some ways by which "metadata" defining classes
-and additional attributes associated with a standard vector object may by
-modified.
+Classes and additional attributes are metadata that can be attached to a standard vector, for example by giving an integer vector a custom class name and extra attributes holding a string or another numeric vector. ([original](../../standards/eda.md#L156))
 
-``` r
-x <- 1:10
-class (x) <- "notvector"
-attr (x, "extra_attribute") <- "another attribute"
-attr (x, "vector attribute") <- runif (5)
-attributes (x)
-#> $class
-#> [1] "notvector"
-#> 
-#> $extra_attribute
-#> [1] "another attribute"
-#> 
-#> $`vector attribute`
-#> [1] 0.03521663 0.49418081 0.60129563 0.75804346 0.16073301
-```
+All statistical software should appropriately deal with such input data. Basic routines that return the storage type, length or sum of a vector are an example: for the integers 1 to 10 with an added class and attributes, they still return an integer type, a length of 10 and an integer sum of 55. ([original](../../standards/eda.md#L176))
 
-All statistical software should appropriately deal with such input
-data, as exemplified by the `storage.mode()`, `length()`, and `sum()` functions
-of the `base` package, which return the appropriate values regardless of
-redefinition of class or additional attributes.
-
-``` r
-storage.mode (x)
-#> [1] "integer"
-length (x)
-#> [1] 10
-sum (x)
-#> [1] 55
-storage.mode (sum (x))
-#> [1] "integer"
-```
-
-Tabular inputs in `data.frame` class may contain columns which are themselves
-defined by custom classes, and which possess additional attributes. The ability
-of software to accept such inputs is covered by the *Tabular Input* section of
-the [*General Standards*](#general-standards).
+Tabular inputs such as data frames may contain columns which are themselves defined by custom classes, and which possess additional attributes. The ability of software to accept such inputs is covered by the general chapter's standards for tabular input. ([original](../../standards/eda.md#L192))
 
 ### Analytic Algorithms
 
@@ -261,8 +178,7 @@ applicable to visualization in general, whether static or dynamic.
 - [**EA5.3**]{#EA5_3} *Column-based summary statistics should always indicate
   the storage type, class, or equivalent defining attribute of each column.* ([original](../../standards/eda.md#L260))
 
-An example of compliance with the latter standard is the `print.tibble` method
-of the [`tibble` package](https://tibble.tidyverse.org).
+An example of compliance with the latter standard is the printed display of a data frame such as R's tibble or a Python polars DataFrame, which shows the type of each column under its name. ([original](../../standards/eda.md#L264))
 
 #### General Standards for Visualization (Static and Dynamic)
 
@@ -274,12 +190,7 @@ of the [`tibble` package](https://tibble.tidyverse.org).
 
 #### Dynamic Visualization
 
-Dynamic visualization routines are commonly implemented as interfaces to
-`javascript` routines. Unless routines have been explicitly developed as an
-internal part of an R package, standards shall not be considered to apply to
-the code itself, rather only to decisions present as user-controlled parameters
-exposed within the R environment. That said, one standard may nevertheless be
-applied, which aims to maximise inter-operability between packages. 
+Dynamic visualization routines are commonly implemented as interfaces to JavaScript routines. Unless those routines have been developed as an internal part of the software under review, standards shall not be considered to apply to their code, rather only to decisions present as user-controlled parameters exposed by the software. That said, one standard may nevertheless be applied, which aims to maximise inter-operability between packages. ([original](../../standards/eda.md#L277))
 
 - [**EA5.6**]{#EA5_6} *Any packages which internally bundle libraries used for
   dynamic visualization and which are also bundled in other, pre-existing

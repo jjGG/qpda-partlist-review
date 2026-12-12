@@ -1,59 +1,23 @@
-<!-- QPDA's version of rOpenSci's chapter standards/general.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
+<!-- QPDA's version of rOpenSci's chapter standards/general.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check, and R-specific prose is reworded for any language; links are replaced by a short statement of what they pointed to. Each reworded entry or paragraph links to its original. -->
 
 
 ## General Standards for Statistical Software {#standards-general}
 
-These general standards, and all category-specific standards that follow, are
-intended to serve as *recommendations* for best practices. Note in particular
-that many standards are written using the word "*should*" in explicit
-acknowledgement that adhering to such standards may not always be possible. All
-standards phrased in these terms are intended to be interpreted as applicable
-under such conditions as "*Where possible*", or "*Where applicable*".
-Developers are requested to note any standards which they deem not applicable
-to their software via the [`srr`
-package](https://ropensci-review-tools.github.io/srr/), as described in
-[Chapter 3](#pkgdev).
+These general standards, and all category-specific standards that follow, are intended to serve as *recommendations* for best practices. Many standards are written using the word "*should*" in explicit acknowledgement that adhering to such standards may not always be possible. All standards phrased in these terms are intended to be interpreted as applicable under such conditions as "*Where possible*", or "*Where applicable*". Developers are requested to note, in one place in the source code or documentation, any standards which they deem not applicable to their software, each with a brief explanation of why it does not apply. ([original](../../standards/general.md#L6))
 
-<details>
-<summary>
-These standards refer to <b>Data Types</b> as the fundamental types defined by the
-<a href="https://cran.r-project.org/doc/manuals/R-lang.html">R language</a>
-itself. Information on these types can be seen by clicking here.
-</summary>
-<p>
-
-The [R language](https://cran.r-project.org/doc/manuals/R-lang.html) defines
-the following data types:
+These standards refer to *data types* as the fundamental types of the programming language and the types that directly extend them: ([original](../../standards/general.md#L17))
 
 - Logical
 - Integer
-- Continuous (`class = "numeric"` / `typeof = "double"`)
+- Continuous (floating point, for instance R numeric or Python float)
 - Complex
 - String / character
-
-The base R system also includes what are considered here to be direct
-extensions of fundamental types to include:
-
-- Factor
-- Ordered Factor
+- Categorical, unordered or ordered (for instance R factor and ordered factor, or pandas Categorical)
 - Date/Time
 
-The continuous type has a `typeof` of "double" because that represents the
-storage mode in the C representation of such objects, while the `class` as
-defined within R is referred to as "numeric". While `typeof` is not the same as
-`class`, with reference to continuous variables, "numeric" may be considered
-identical to "double" throughout.
+Continuous values are stored as double-precision floating point numbers, so "numeric", "double" and "float" refer to the same type throughout. ([original](../../standards/general.md#L41))
 
-The term "character" is interpreted here to refer to a vector each element of
-which is an individual "character" object. The term "string" does not relate to
-any official R nomenclature, but is used here to refer for convenience to
-a character vector of length one; in other words, a "string" is the sole
-element of a single-length "character" vector.
-
-----
-
-</p>
-</details><br>
+The term "character" refers to a vector or column of text values, and "string" to a single text value. ([original](../../standards/general.md#L47))
 
 ### Documentation
 
@@ -86,12 +50,7 @@ end of the main `README` document.)
 - [**G1.2**]{#G1_2} *Statistical Software should include a* Life Cycle
   Statement *describing current and anticipated future states of development.*
 
-We encourage these to placed within a repository's [`CONTRIBUTING.md`
-file](https://devguide.ropensci.org/collaboration.html#contributing-guide), as
-in [this
-example](https://github.com/ecohealthalliance/fasterize/blob/master/CONTRIBUTING.md).
-A simple *Life Cycle Statement* may be formed by selecting one of the following
-four statements.
+We encourage these to be placed within a repository's `CONTRIBUTING.md` file, which tells contributors how to take part in development. A simple *Life Cycle Statement* may be formed by selecting one of the following four statements. ([original](../../standards/general.md#L87))
 
 ```
 This package is
@@ -140,11 +99,7 @@ must be explicitly clarified.
 
 #### Supplementary Documentation
 
-The following standards describe several forms of what might be considered
-"Supplementary Material". While there are many places within an R package where
-such material may be included, common locations include vignettes, or in
-additional directories (such as `data-raw`) listed in `.Rbuildignore` to
-prevent inclusion within installed packages.
+The following standards describe several forms of what might be considered "Supplementary Material". Common locations for such material include vignettes or tutorials, or additional directories in the source repository that are excluded from the installed software. ([original](../../standards/general.md#L137))
 
 Where software supports a publication, all claims made in the publication with
 regard to software performance (for example, claims of algorithmic scaling or
@@ -154,8 +109,7 @@ efficiency; or claims of accuracy), the following standard applies:
   results which form the basis of performance claims made in associated
   publications.*
 
-Where claims regarding aspects of software performance are made with respect to
-other extant R packages, the following standard applies:
+Where claims regarding aspects of software performance are made with respect to other extant packages, the following standard applies: ([original](../../standards/general.md#L151))
 
 - [**G1.6**]{#G1_6} *Software should include code necessary to compare
   performance claims with alternative implementations in other packages.* ([original](../../standards/general.md#L154))
@@ -164,24 +118,11 @@ other extant R packages, the following standard applies:
 
 ### Input Structures
 
-This section considers general standards for *Input Structures*. These
-standards may often effectively be addressed through implementing class
-structures, although this is not a general requirement. Developers are
-nevertheless encouraged to examine the guide to [S3
-vectors](https://vctrs.r-lib.org/articles/s3-vector.html#casting-and-coercion)
-in the [`vctrs` package](https://vctrs.r-lib.org) as an example of the kind of
-assurances and validation checks that are possible with regard to input data.
-Systems like those demonstrated in that vignette provide a very effective way
-to ensure that software remains robust to diverse and unexpected classes and
-types of input data. Packages such
-[`checkmate`](https://mllg.github.io/checkmate/index.html) enable direct and
-simple ways to check and assert input structures. 
+This section considers general standards for *Input Structures*. These standards may often effectively be addressed through implementing class structures, although this is not a general requirement. Developers are nevertheless encouraged to define explicit rules for which input types may be combined or converted into one another, with an error for any conversion that is not possible, as an example of the kind of assurances and validation checks that are possible with regard to input data. Such rules provide a very effective way to ensure that software remains robust to diverse and unexpected classes and types of input data. Assertion libraries, for instance checkmate in R or pydantic in Python, enable direct and simple ways to check and assert input structures. ([original](../../standards/general.md#L161))
 
 #### Uni-variate (Vector) Input
 
-It is important to note for univariate data that single values in R are vectors
-with a length of one, and that `1` is of exactly the same *data type* as `1:n`.
-Given this, inputs expected to be univariate should:
+In some languages, such as R, a single value is a vector of length one and has the same *data type* as a vector of any length, so a type check alone does not tell one value from several. Given this, inputs expected to be univariate should: ([original](../../standards/general.md#L176))
 
 - [**G2.0**]{#G2_0} *Implement assertions on lengths of inputs, particularly
   through asserting that inputs expected to be single- or multi-valued are
@@ -226,74 +167,32 @@ Given this, inputs expected to be univariate should:
   ordered or not, and those inputs should provide appropriate error or other
   routines to ensure inputs follow these expectations.* ([original](../../standards/general.md#L207))
 
-A few packages implement R versions of "static type" forms common in other
-languages, whereby the type of a variable must be explicitly specified prior to
-assignment. Use of such approaches is encouraged, including but not restricted
-to approaches documented in packages such as
-[`vctrs`](https://vctrs.r-lib.org), or the experimental package
-[`typed`](https://github.com/moodymudskipper/typed). One additional standard
-for vector input is:
+Some languages and libraries let the type of a variable be specified explicitly before assignment, as in "static type" forms, for instance type annotations checked by a type checker in Python, or packages such as typed in R. Use of such approaches is encouraged. One additional standard for vector input is: ([original](../../standards/general.md#L212))
 
 - [**G2.6**]{#G2_6} *Software which accepts one-dimensional input should ensure
   values are appropriately pre-processed regardless of class structures.*
 
-The [`units` package](https://github.com/r-quantities/units/) provides a good
-example, in creating objects that may be treated as vectors, yet which have
-a class structure that does not inherit from the `vector` class. Using these
-objects as input often causes software to fail. The `storage.mode` of the
-underlying objects may nevertheless be examined, and the objects transformed or
-processed accordingly to ensure such inputs do not lead to errors.
+Objects that may be treated as vectors but have their own class, such as numeric values with attached measurement units (for instance from the units package in R or pint in Python), provide a good example. Using these objects as input often causes software to fail. The underlying storage type of such objects may nevertheless be examined, and the objects transformed or processed accordingly to ensure such inputs do not lead to errors. ([original](../../standards/general.md#L223))
 
 
 #### Tabular Input
 
-This sub-section concerns input in "tabular data" forms, meaning the base
-R forms `array`, `matrix`, and `data.frame`, and other forms and classes
-derived from these. Tabular data generally have two dimensions, although may
-have more (such as for `array` objects). There is a primary distinction within
-R itself between `array` or `matrix` representations, and `data.frame` and
-associated representations. The former are restricted to storing data of
-a single uniform type (for example, all `integer` or all `character` values),
-whereas `data.frame` as associated representations (generally) store each
-column as a list item, allowing different columns to hold values of different
-types. Further noting that a `matrix` may, [as of R version
-4.0](https://developer.r-project.org/Blog/public/2019/11/09/when-you-think-class.-think-again/index.html),
-be considered as a strictly two-dimensional array, tabular inputs for the
-purposes of these standards are considered to imply data represented in one or
-more of the following forms:
+This sub-section concerns input in "tabular data" forms. Tabular data generally have two dimensions, although they may have more. There is a primary distinction between matrix or array representations, which store data of a single uniform type (for example, all integer or all character values), and data-frame representations, which store each column separately and allow different columns to hold values of different types. Tabular inputs for the purposes of these standards are considered to imply data represented in one or more of the following forms: ([original](../../standards/general.md#L233))
 
-- `matrix` form when referring to specifically two-dimensional data of one
-  uniform type
-- `array` form as a more general expression, or when referring to data that are
-  not necessarily or strictly two-dimensional
-- `data.frame`
-- Extensions such as
-    - [`tibble`](https://tibble.tidyverse.org)
-    - [`data.table`](https://rdatatable.gitlab.io/data.table)
-    - domain-specific classes such as
-      [`tsibble`](https://tsibble.tidyverts.org) for time series, or
-      [`sf`](https://r-spatial.github.io/sf/) for spatial data.
+- matrix form, for strictly two-dimensional data of one uniform type (for instance an R matrix or a two-dimensional NumPy array)
+- array form as a more general expression, or for data that are not necessarily or strictly two-dimensional (for instance an R array or a NumPy ndarray)
+- data frames (for instance an R data.frame, or a pandas or polars DataFrame)
+- extensions of data frames, such as tibble or data.table in R, and domain-specific classes, for instance for time series or spatial data
 
-Both `matrix` and `array` forms are actually stored as vectors with a single
-`storage.mode`, and so all of the preceding standards **G2.0**--**G2.5** apply.
-The other rectangular forms are not stored as vectors, and do not necessarily
-have a single `storage.mode` for all columns. These forms are referred to
-throughout these standards as "`data.frame`-type tabular forms", which may be
-assumed to refer to data represented in either the `base::data.frame` format,
-and/or any of the classes listed in the final of the above points.
+Matrix and array forms hold values of a single storage type, and so all of the preceding standards **G2.0**--**G2.5** apply. Data frames and their extensions do not necessarily have a single storage type for all columns. These forms are referred to throughout these standards as "data-frame-type tabular forms". ([original](../../standards/general.md#L260))
 
-General Standards applicable to software which is intended to accept any one or
-more of these `data.frame`-type tabular inputs are then that:
+General Standards applicable to software which is intended to accept any one or more of these data-frame-type tabular inputs are then that: ([original](../../standards/general.md#L268))
 
 - [**G2.7**]{#G2_7} *Software should accept as input as many of the above
   standard tabular forms as possible, including extension to domain-specific
   forms.*
 
-Software need not necessarily test abilities to accept different types of
-inputs, because that may require adding packages to the `Suggests` field of
-a package for that purpose alone. Nevertheless, software which somehow uses
-(through `Depends` or `Suggests`) any packages for representing tabular data
-should confirm in tests the ability to accept these types of input.
+Software need not necessarily test abilities to accept different types of inputs, because that may require adding optional dependencies for that purpose alone. Nevertheless, software which declares any dependency, required or optional, on libraries for representing tabular data should confirm in tests the ability to accept these types of input. ([original](../../standards/general.md#L275))
 
 - [**G2.8**]{#G2_8} *Software should provide appropriate conversion or dispatch
   routines as part of initial pre-processing to ensure that all other
@@ -304,57 +203,11 @@ should confirm in tests the ability to accept these types of input.
   meta-data such as those associated with spatial data formats) or added (such
   as insertion of variable or column names where none were provided).* ([original](../../standards/general.md#L284))
 
-Note, for example, that an `array` may have column names which start with
-numeric values, but that a `data.frame` may not.
+For example, converting between tabular forms can change column names: in R, a matrix may have a column named "2", but converting it to a data.frame renames that column to "X2". ([original](../../standards/general.md#L291))
 
-```{r colnames}
-x <- array (1, dim = c(1, 1), dimnames = list("1", "2")) # okay
-print (x)
-data.frame (x)
-```
+If matrix or array inputs are accepted, then **G2.8** implies that routines should be implemented to check for such conversion of column names. ([original](../../standards/general.md#L300))
 
-If `array` or `matrix` class objects are accepted as input, then **G2.8**
-implies that routines should be implemented to check for such conversion of
-column names.
-
-The next standard concerns the following inconsistencies between three common
-tabular classes in regard the column extraction operator, `[`.
-
-```{r drop}
-#| eval: false
-x <- iris # data.frame from the datasets package
-class (x)
-#> [1] "data.frame"
-class (x [, 1])
-#> [1] "numeric"
-class (x [, 1, drop = TRUE]) # default
-#> [1] "numeric"
-class (x [, 1, drop = FALSE])
-#> [1] "data.frame"
-
-x <- tibble::tibble (x)
-class (x [, 1])
-#> [1] "tbl_df"     "tbl"        "data.frame"
-class (x [, 1, drop = TRUE])
-#> [1] "numeric"
-class (x [, 1, drop = FALSE]) # default
-#> [1] "tbl_df"     "tbl"        "data.frame"
-
-x <- data.table::data.table (x)
-class (x [, 1])
-#> [1] "data.table" "data.frame"
-class (x [, 1, drop = TRUE]) # no effect
-#> [1] "data.table" "data.frame"
-class (x [, 1, drop = FALSE]) # default
-#> [1] "data.table" "data.frame"
-```
-
-- Extracting a single column from a `data.frame` returns a `vector` by default,
-  and a `data.frame` if `drop = FALSE`.
-- Extracting a single column from a `tibble` returns a single-column `tibble`
-  by default, and a `vector` if `drop = TRUE`. 
-- Extracting a single column from a `data.table` always returns a `data.table`,
-  and the `drop` argument has no effect.
+The next standard concerns inconsistencies between tabular classes in what the extraction of a single column returns. In R, extracting one column with the `[` operator returns a vector from a data.frame, a one-column tibble from a tibble and a one-column data.table from a data.table, and the `drop` argument changes this for the first two but has no effect on a data.table. In pandas, `df["a"]` returns a Series and `df[["a"]]` returns a DataFrame. ([original](../../standards/general.md#L304))
 
 Given such inconsistencies,
 
@@ -369,9 +222,7 @@ of input classes.
 
 **Columns of tabular inputs**
 
-The following standards apply to `data.frame`-like tabular objects (including all
-derived and otherwise compatible classes), and so do not apply to `matrix` or
-`array` objects.
+The following standards apply to data-frame-like tabular objects (including all derived and otherwise compatible classes), and so do not apply to matrix or array objects. ([original](../../standards/general.md#L356))
 
 - [**G2.11**]{#G2_11} *Software should ensure that data-frame-like tabular
   objects which have columns which are not plain vectors of a standard type
@@ -415,24 +266,9 @@ derived and otherwise compatible classes), and so do not apply to `matrix` or
   that they are made between integers, or use appropriate tolerances for
   approximate equality.*
 
-This standard applies to all computer languages included in any package. In R,
-values can be affirmed to be integers through `is.integer()`, or asserting that
-the `storage.mode()` of an object is "integer". One way to compare numeric
-values with tolerance is with the [`all.equal()`
-function](https://stat.ethz.ch/R-manual/R-devel/library/base/html/all.equal.html),
-which accepts an additional `tolerance` parameter with a default for `numeric`
-comparison of `sqrt(.Machine$double.eps)`, which is typically around e(-8--10).
-In other languages, including C and C++, comparisons of floating point numbers
-are commonly implemented by conditions such as `if (abs(a - b) < tol)`, where
-`tol` specifies the tolerance for equality.
+This standard applies to all computer languages included in any package. Values can be confirmed to be integers by checking their type, for instance with is.integer() in R or isinstance() or an integer dtype check in Python. Numeric values can be compared with a tolerance, for instance with all.equal() in R, whose default tolerance is about 1.5e-8 (the square root of machine epsilon), or with math.isclose() or numpy.isclose() in Python. In other languages, including C and C++, comparisons of floating point numbers are commonly implemented by conditions such as `if (abs(a - b) < tol)`, where `tol` specifies the tolerance for equality. ([original](../../standards/general.md#L402))
 
-Importantly, R functions such as
-[`duplicated()`](https://stat.ethz.ch/R-manual/R-devel/library/base/html/duplicated.html)
-and
-[`unique()`](https://stat.ethz.ch/R-manual/R-devel/library/base/html/unique.html)
-rely on equality comparisons, and this standard extends to require that
-software should not apply any functions which themselves rely on equality
-comparisons to floating point numbers.
+Importantly, functions that find duplicated or unique values, for instance duplicated() and unique() in R or drop_duplicates() and numpy.unique() in Python, rely on equality comparisons, and this standard extends to require that software should not apply any functions which themselves rely on equality comparisons to floating point numbers. ([original](../../standards/general.md#L413))
 
 - [**G3.1**]{#G3_1} *Statistical software which relies on covariance
   calculations should enable users to choose between different algorithms for
@@ -442,15 +278,7 @@ comparisons to floating point numbers.
       methods should be documented (typically in examples or long-form
       documentation such as tutorials).* ([original](../../standards/general.md#L425))
 
-Estimates of covariance can be very sensitive to outliers, and a variety of
-methods have been developed for "robust" estimates of covariance, implemented
-in such packages as [`rms`](https://cran.r-project.org/package=rms),
-[`robust`](https://cran.r-project.org/package=robust), and
-[`sandwich`](https://cran.r-project.org/package=sandwich). Adhering to this
-standard merely requires an ability for a user to specify a particular
-covariance function, such as through an additional parameter. The `stats::cov`
-function can be used as a default, and additional packages such as the three
-listed here need not necessarily be listed as `Imports` to a package.
+Estimates of covariance can be very sensitive to outliers, and a variety of methods have been developed for "robust" estimates of covariance, such as outlier-resistant estimators and heteroscedasticity-consistent ("sandwich") estimators. Adhering to this standard merely requires an ability for a user to specify a particular covariance function, such as through an additional parameter. The language's standard covariance function, for instance cov() in R or numpy.cov() in Python, can be used as a default, and libraries providing alternative estimators need not be required dependencies. ([original](../../standards/general.md#L428))
 
 
 ### Output Structures
@@ -461,21 +289,14 @@ listed here need not necessarily be listed as `Imports` to a package.
 
 ### Testing 
 
-All packages should follow rOpenSci standards on
-[testing](https://devguide.ropensci.org/building.html#testing) and [continuous
-integration](https://devguide.ropensci.org/ci.html), including aiming for high
-test coverage. Extant R packages which may be useful for testing include
-[`testthat`](https://testthat.r-lib.org),
-[`tinytest`](https://github.com/markvanderloo/tinytest),
-[`roxytest`](https://github.com/mikldk/roxytest), and
-[`xpectr`](https://github.com/LudvigOlsen/xpectr).
+All packages should follow rOpenSci standards on testing and continuous integration, including aiming for high test coverage. These ask for a test suite that covers the major functionality, including behaviour on errors, with at least 75% of the code covered, and for continuous integration that runs the checks and tests on every commit and pull request, on Linux, macOS and Windows where behaviour may depend on the platform, and reports test coverage. Testing frameworks, for instance testthat in R or pytest in Python, may be useful for testing. ([original](../../standards/general.md#L447))
 
 #### Test Data Sets
 
 - [**G5.0**]{#G5_0} *Where applicable or practicable, tests should use standard
-  data sets with known properties (for example, the [NIST Standard Reference
-  Datasets](https://www.itl.nist.gov/div898/strd/), or data sets provided by
-  other widely-used packages).* ([original](../../standards/general.md#L458))
+  data sets with known properties (for example, the NIST Standard Reference
+  Datasets, which come with certified results for testing statistical
+  software, or data sets provided by other widely-used packages).* ([original](../../standards/general.md#L458))
 - [**G5.1**]{#G5_1} *Data sets created within, and used to test, a package
   should be exported (or otherwise made generally available) so that users can
   confirm tests and run examples.*
@@ -529,11 +350,7 @@ following types:
       a random component. (When long-running, such tests may be part of an
       extended, rather than regular, test suite; see G5.10-4.12, below).*
 
-Note that authors should ensure that they use [at least v3 of the `testthat`
-package](https://testthat.r-lib.org), which introduced a
-[`testthat_tolerance()`](https://testthat.r-lib.org/reference/compare.html),
-defaulting to the value defined by `base::all_equal()` of
-`sqrt(.Machine$double.eps)` on all `expect_equal()` expectations.
+Tests that compare floating point results should use a tolerance, for instance expect_equal() in version 3 or later of testthat, whose default tolerance is about 1.5e-8 (the square root of machine epsilon), or pytest.approx() or numpy.testing.assert_allclose() in Python. ([original](../../standards/general.md#L515))
 
 - [**G5.7**]{#G5_7} **Algorithm performance tests** *to test that
   implementation performs as expected as properties of data change.  For

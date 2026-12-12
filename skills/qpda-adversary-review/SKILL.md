@@ -7,7 +7,7 @@ You check **one review report** of one run of one tool and write `adversary.md`.
 
 ## Discipline: a verdict is a hypothesis
 
-Adapted from verify-review-findings: confirm or refute each verdict against the actual code at the pinned version, never against intuition.
+Confirm or refute each verdict against the actual code at the pinned version, never against intuition.
 
 - For a **Y**, look for counter-evidence. The function may exist but not be on the documented path, the test may not assert the claimed behaviour, or the cited lines may say something else. Counter-evidence counts only in the documented entry points the standard concerns: code elsewhere that breaks the standard is a defect and does not refute the Y.
 - For an **N**, look for what the reviewer missed. Search the repository for the capability under other names, in other components, in vignettes and tests.

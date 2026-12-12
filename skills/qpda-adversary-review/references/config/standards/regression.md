@@ -1,4 +1,4 @@
-<!-- QPDA's version of rOpenSci's chapter standards/regression.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check; each links to its original. -->
+<!-- QPDA's version of rOpenSci's chapter standards/regression.md at commit 13acd72 (CC0), by Mark Padgham, Noam Ross et al., doi:10.5281/zenodo.5556755. Entries that name an R construct are reworded to say what they check, and R-specific prose is reworded for any language; links are replaced by a short statement of what they pointed to. Each reworded entry or paragraph links to its original. -->
 
 ## Regression and Supervised Learning {#standards-regression}
 
@@ -21,51 +21,9 @@ classification tasks) or continuous outputs, and models and algorithms specific
 to applications or data such as time series or spatial data.  In many cases
 other standards specific to these subcategories may apply.
 
-Examples of the diversity of Regression and Unsupervised Learning software
-include the following.
+Regression Software is diverse. Examples include regularised regression that incorporates external data such as metadata on genomic features, hazard models with penalised splines, areal weighted interpolation, Bayesian non-parametric mixture models for regression and clustering, kernel logistic regression for one specific application, models of spatial interaction between locations, gradient boosting, estimation of smooth distributions from coarsely binned data, registration of functional data, and the reporting of marginal effects from regression models. Gradient boosting and several of these interpolation methods are regression-based techniques, and standards for Regression Software should cover them too. ([original](../../standards/regression.md#L24))
 
-1. [`xrnet`](https://joss.theoj.org/papers/10.21105/joss.01761) to perform
-   "hierarchical regularized regression to incorporate external data", where
-   "external data" in this case refers to structured meta-data as applied to
-   genomic features.
-2. [`survPen`](https://joss.theoj.org/papers/10.21105/joss.01434) is, "an
-    R package for hazard and excess hazard modelling with multidimensional
-    penalized splines"
-3. [`areal`](https://joss.theoj.org/papers/10.21105/joss.01221) is, "an
-    R package for areal weighted interpolation".
-4. [`ChiRP`](https://joss.theoj.org/papers/10.21105/joss.01287) is a package
-    for "Chinese Restaurant Process mixtures for regression and clustering",
-    which implements a class of non-parametric Bayesian Monte Carlo models.
-5. [`klrfome`](https://joss.theoj.org/papers/10.21105/joss.00722) is a package
-    for, "kernel logistic regression on focal mean embeddings," with a specific
-    and exclusive application to the prediction of likely archaeological sites.
-6. [`gravity`](https://joss.theoj.org/papers/10.21105/joss.01038) is a package
-    for "estimation methods for gravity models in R," where "gravity models"
-    refers to models of spatial interactions between point locations based on
-    the properties of those locations.
-7. [`compboost`](https://joss.theoj.org/papers/10.21105/joss.00967) is an
-     example of an R package for gradient boosting, which is inherently
-     a regression-based technique, and so standards for regression software
-     ought to consider such applications.
-8. [`ungroup`](https://joss.theoj.org/papers/10.21105/joss.00937) is, "an
-     R package for efficient estimation of smooth distributions from coarsely
-     binned data." As such, this package is an example of regression-based
-     software for which the input data are (effectively) categorical. The
-     package is primarily intended to implement a particular method for
-     "unbinning" the data, and so represents a particular class of
-     interpolation methods.
-9. [`registr`](https://joss.theoj.org/papers/10.21105/joss.00557) is
-     a package for "registration for exponential family functional data," where
-     registration in this context is effectively an interpolation method
-     applied within a functional data analysis context.
-10. [`ggeffects`](https://joss.theoj.org/papers/10.21105/joss.00772) for "tidy
-    data frames of marginal effects from regression models." This package aims
-    to make statistics quantifying marginal effects readily understandable, and
-    so implements a standard (tidyverse-based) methodology for representing and
-    visualising statistics relating to marginal effects.
-
-Click on the following link to view a demonstration [Application of Regression
-and Supervised Learning Standards](https://hackmd.io/VZ-wgQtZRV2pb-wFZNDM5g).
+rOpenSci demonstrated these standards on the mixed-effects regression package lme4, marking each standard as met or not met with a short assessment and often code that shows the behaviour, and presents its findings as possible improvements rather than a rating of the package. ([original](../../standards/regression.md#L67))
 
 The following standards are divided among several sub-categories, with each
 standard prefixed with "RE".
@@ -81,17 +39,13 @@ standard prefixed with "RE".
 - [**RE1.1**]{#RE1_1} *Regression Software should document how symbolic model
   specifications are converted to matrix representations of input data.* ([original](../../standards/regression.md#L80))
 
-See Max Kuhn's [RStudio blog
-post](https://rviews.rstudio.com/2017/02/01/the-r-formula-method-the-good-parts/)
-for examples of how to implement and describe such conversions.
+Max Kuhn's account of R's formula method illustrates such conversions (Python's statsmodels formula API works in a similar way). It argues that one formula both specifies the model and builds the design matrix, by evaluating inline transformations, expanding categorical predictors into indicator columns and generating interaction terms, and that storing these steps lets the software apply the same conversion to new data for prediction. ([original](../../standards/regression.md#L83))
 
 - [**RE1.2**]{#RE1_2} *Regression Software should document expected format
   (types or classes) for inputting predictor variables, including descriptions
   of types or classes which are not accepted.*
 
-Examples documentation addressing this standard include clarifying that
-software accepts only numeric inputs in `vector` or `matrix` form, or that all
-inputs must be in `data.frame` form with both column and row names.
+Examples of documentation addressing this standard include stating that the software accepts only numeric inputs as vectors or matrices, or that all inputs must be data frames (such as R's `data.frame` or a pandas `DataFrame`) with both column and row names. ([original](../../standards/regression.md#L91))
 
 - [**RE1.3**]{#RE1_3} *Regression Software which passes or otherwise transforms
   aspects of input data onto output structures should ensure that those output
@@ -101,12 +55,7 @@ inputs must be in `data.frame` form with both column and row names.
     - [**RE1.3a**]{#RE1_3a} *Where otherwise relevant information is not
       transferred, this should be explicitly documented.*
 
-This standard reflects the common process in regression software of
-transforming a rectangular input structure into a modified version which
-includes additional columns of model fits or predictions. Software which
-constructs such modified versions anew often copies numeric values from input
-columns, and may implicitly drop additional information such as attributes.
-This standard requires all such information to be retained.
+This standard reflects the common process in regression software of transforming a rectangular input structure into a modified version which includes additional columns of model fits or predictions. Software which constructs such modified versions anew often copies numeric values from input columns, and may implicitly drop additional information such as metadata attached to the input. This standard requires all such information to be retained. ([original](../../standards/regression.md#L102))
 
 - [**RE1.4**]{#RE1_4} *Regression Software should document any assumptions made
   with regard to input data; for example distributional assumptions, or
@@ -176,11 +125,7 @@ or relies on iterative convergence algorithms should:
 
 #### Accessor Methods
 
-Regression Software should provide functions to access or extract as much of
-the following kinds of model data as possible or practicable. Access should
-ideally rely on class-specific methods which extend, or implement otherwise
-equivalent versions of, the methods from the `stats` package which are named in
-parentheses in each of the following standards.
+Regression Software should provide functions to access or extract as much of the following kinds of model data as possible or practicable. Access should ideally rely on methods of the software's model class which extend, or implement equivalents of, the standard accessors of established modelling libraries, such as R's `coef()`, `confint()`, `formula()`, `nobs()` and `vcov()`, or `params`, `conf_int()`, `nobs` and `cov_params()` of statsmodels results. ([original](../../standards/regression.md#L178))
 
 Model objects should include, or otherwise enable effectively immediate access
 to the following descriptors. It is acknowledged that not all regression models
@@ -260,9 +205,7 @@ to process, categorical grouping variables:
 
 ### Documentation
 
-Beyond the [*General Standards*](#general-standards) for documentation,
-Regression Software should explicitly describe the following aspects, and
-ideally provide extended documentation including summary graphical reports of: 
+Beyond the general documentation standards that apply to all statistical software, such as references for the implemented methods and documentation of all functions, Regression Software should explicitly describe the following aspects, and ideally provide extended documentation including summary graphical reports of them. ([original](../../standards/regression.md#L262))
 
 - [**RE5.0**]{#RE5_0} *Scaling relationships between sizes of input data
   (numbers of observations, with potential extension to numbers of

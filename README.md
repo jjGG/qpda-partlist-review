@@ -43,7 +43,7 @@ Their reports stay in the review rounds. Moving an entry between the two folders
 | --- | --- |
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
 | [config/schema.sql](config/schema.sql) | Declares every table below: columns, primary and foreign keys, allowed values |
-| [config/standards/](config/standards/) | The chapter documents reviewers read: our versions of rOpenSci's chapters, with entries that name an R construct reworded, and QPDA's own [qp.md](config/standards/qp.md) |
+| [config/standards/](config/standards/) | The chapter documents reviewers read: our versions of rOpenSci's chapters, with entries and prose that name an R construct reworded for any language, and QPDA's own [qp.md](config/standards/qp.md) |
 | [config/chapters.tsv](config/chapters.tsv), [config/sections.tsv](config/sections.tsv) | The chapters and their numbered sections, with the line of each heading |
 | [config/standards.tsv](config/standards.tsv) | Every standard: its section, label and the line of its entry |
 | [config/runs.tsv](config/runs.tsv), [config/run_sections.tsv](config/run_sections.tsv) | The runs: which sections of a chapter one review covers |

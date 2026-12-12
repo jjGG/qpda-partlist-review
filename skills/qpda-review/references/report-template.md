@@ -1,4 +1,4 @@
-One file per tool × run. Adapted from the rOpenSci `run-package-review` report template (`Review_AI_<pass>`), as plain Markdown. The qpda package reads the YAML block. Fill the required fields, follow the omission rules for optional fields, and keep the keys and verdict values exactly as below. Fill every Markdown section and write "none" for sections without entries.
+One file per tool × run. Adapted from rOpenSci's report template for AI-assisted package reviews, as plain Markdown. The qpda package reads the YAML block. Fill the required fields, follow the omission rules for optional fields, and keep the keys and verdict values exactly as below. Fill every Markdown section and write "none" for sections without entries.
 
 ## YAML header
 
@@ -47,7 +47,7 @@ qpda:
 
 `features` has one entry per feature row of the run, in the order of the Feature rows part, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict or a score; they are reported to the tool's authors, under the standard they name.
 
-`verdicts` has one entry per standard of the run's sections, sub-items included, in chapter order, as rOpenSci's run-srr-compliance assesses every standard individually. Verdict values, exactly one of:
+`verdicts` has one entry per standard of the run's sections, sub-items included, in chapter order, as rOpenSci's compliance assessment judges every standard individually. Verdict values, exactly one of:
 
 - `"Y"`: the standard is met at the pinned version; the details give the evidence
 - `"N"`: the tool does what the standard concerns but its documented design does not meet it; the details give the evidence of what the design lacks
@@ -64,7 +64,7 @@ There is no "partial". If a standard is half met, give N and say in the reason w
 
 # Skill
 
-qpda-review, as given in the prompt.
+qpda-review: the Rules part of the prompt.
 
 # Method
 
