@@ -31,9 +31,76 @@ def checkout(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pat
     exit "${TEST_CONTEXT_STATUS-0}"
 fi
 printf '%s\\n' "$@" > "$HOME/arguments"
-exit 17""",
+exit "${TEST_RUN_STATUS-17}"
+""",
     )
     return repo
+
+
+@pytest.fixture
+def setup_checkout(checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(checkout)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setenv("TEST_RUN_STATUS", "0")
+    monkeypatch.delenv("QPDA_SITE_DIR", raising=False)
+    for name in ("bin", "Makefile", "setup.sh"):
+        (checkout / name).symlink_to(BIN.parent / name)
+    agent = tmp_path / "pi-agent"
+    agent.mkdir()
+    (agent / "models.json").write_text('{"private":"do-not-print"}', encoding="utf-8")
+    return checkout
+
+
+def test_setup_selects_and_reuses_round_in_a_fresh_shell(
+    setup_checkout: Path, tmp_path: Path
+) -> None:
+    result = subprocess.run(
+        [
+            "bash",
+            "--noprofile",
+            "--norc",
+            "-ec",
+            """source ./setup.sh 2026-12-12-entrypoints
+before=$PATH
+source ./setup.sh
+test "$PATH" = "$before"
+test "$QPDA_SITE_DIR" = "$HOME/site"
+command -v qpdacdock""",
+        ],
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert "do-not-print" not in result.stdout + result.stderr
+    assert result.stdout.splitlines()[-1] == str(setup_checkout / "bin/qpdacdock")
+    target = tmp_path / "rounds/2026-12-12-entrypoints/reviews"
+    assert (setup_checkout / "reviews").resolve() == target
+    assert target.is_dir()
+    assert (tmp_path / "round with spaces").is_dir()
+    args = (tmp_path / "arguments").read_text().splitlines()
+    assert args[-4:] == ["qpdac", "grid", "all", "--dry-run"]
+    assert f"{tmp_path}/pi-agent:/home/qpdac/.config/qpda/pi-agent" in args
+    assert f"{tmp_path}/home:/home/qpdac" in args
+    assert f"{target}:{target}" in args
+
+
+@pytest.mark.parametrize(
+    ("command", "message"),
+    [
+        ("bash ./setup.sh new", "source ./setup.sh"),
+        ("source ./setup.sh ../other", "Usage"),
+        ("source ./setup.sh one two", "Usage"),
+        ("PI_AGENT_DIR=/missing source ./setup.sh new", "models.json"),
+    ],
+)
+def test_setup_errors_leave_round_untouched(
+    setup_checkout: Path, tmp_path: Path, command: str, message: str
+) -> None:
+    result = subprocess.run(["bash", "-c", command], text=True, capture_output=True, check=False)
+    assert result.returncode == 2
+    assert message in result.stderr
+    assert (setup_checkout / "reviews").resolve() == tmp_path / "round with spaces"
+    assert not (tmp_path / "arguments").exists()
 
 
 def test_checkout_launcher_without_python(checkout: Path, tmp_path: Path) -> None:

@@ -53,19 +53,19 @@ Until the zip exists, the round folders are the only copy:
 
 ## Running in Docker
 
-From the checkout root, add the launcher to your shell’s search path. The host needs Bash and Docker. The image supplies Python and uv.
-
-**`qpdacdock grid all`** runs `qpdac grid all` in Docker on the machine where you type it. The image runs Qwen and DeepSeek through `pi`. Codex and Claude Code use your workstation logins.
-
-**`qpdacdock update`** installs the latest GitHub image on this machine. It checks Python, Node, uv and pi before switching `qpdac:current`. The container reads standards and prompts from the mounted checkout, so those edits need no image update.
+Install the image once with `./bin/qpdacdock update`. From the checkout root in each new Bash or tmux shell, preview the round you want to run. Use the same round name on both machines.
 
 ```bash
-export PATH="$PWD/bin:$PATH"
-qpdacdock update
-qpdacdock grid all --dry-run
+source ./setup.sh 2026-12-12-entrypoints
 ```
 
-Remove `--dry-run` to start the Docker jobs. The container shares the checkout and the selected round. If the preview lists completed reviews, check the reasons first. Changes to workflow code or paths can make Snakemake schedule them again.
+**`source ./setup.sh`** adds the launcher to this shell, checks that `../pi-agent/models.json` exists and is readable, then previews the grid. A name selects or creates `../rounds/<name>`. Omit it to keep the selected round. Switch rounds only when the grid is idle.
+
+**`qpdacdock grid all`** starts Qwen and DeepSeek through pi on this machine. Codex and Claude Code use your workstation logins. If the preview lists completed reviews, check the reasons before starting.
+
+**`qpdacdock update`** verifies the latest GitHub image before switching `qpdac:current`. Standards and prompts come from the mounted checkout, so those edits need no image update.
+
+Setup uses `../home` for `QPDAC_HOME`, `../pi-agent` for `PI_AGENT_DIR` and `../site` for `QPDA_SITE_DIR`. Export a different path before sourcing to override a default. Keep provider settings and credentials outside Git.
 
 - `make docker-<target>` runs `make <target>` in it, as the calling user, with the checkout and the round folder at their host paths; `uv sync` builds `.venv` in the checkout
 - Its home is `~/.qpdac-home` (`QPDAC_HOME`), for uv's cache; the pi agent folder (`PI_AGENT_DIR`, default `~/.config/qpda/pi-agent`) is mounted writable, since pi keeps its trust file there

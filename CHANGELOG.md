@@ -2,6 +2,7 @@
 
 ## 0.1.0
 
+- `source ./setup.sh [round-name]` prepares a fresh review shell, checks for the local pi configuration and previews the selected round without starting reviews.
 - The checkout includes `bin/qpdacdock` so Docker hosts can update the image and preview reviews without installing Python or uv.
 - `qpdacdock update` and `make image` install the latest GitHub image on this machine and keep the existing image if the download or runtime checks fail. All `qpdacdock` commands require a local Docker socket.
 - `qpdacdock grid all` runs the review host’s grid in Docker. It shares the selected round and keeps the Linux environment separate from the host’s Python environment.
