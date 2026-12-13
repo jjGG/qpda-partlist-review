@@ -55,8 +55,14 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          for platform in linux/amd64 linux/arm64; do
-            docker run --rm --pull always --platform "$platform" --network none "$IMAGE@$DIGEST" \
+          # The runner's Docker engine can only store one platform per digest.
+          index=$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST")
+          for arch in amd64 arm64; do
+            manifest=$(jq -er --arg arch "$arch" '
+              .manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)
+              | .digest' <<< "$index")
+            echo "Testing linux/$arch at $manifest"
+            docker run --rm --platform "linux/$arch" --network none "$IMAGE@$manifest" \
               sh -ec 'python3 --version && node --version && uv --version && pi --version'
           done
           docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
