@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shlex
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from subprocess import run as run_process
 
 from qpda_partlist_review.api import (
     HARNESSES,
@@ -56,6 +58,20 @@ def _prompts(args: argparse.Namespace, root: Path) -> int:
     for path in write_prompts(root, root / args.out):
         print(path.relative_to(root))
     return 0
+
+
+def _grid(args: argparse.Namespace, root: Path) -> int:
+    stage, dry_run = args.stage, args.dry_run
+    command = [sys.executable, "-m", "snakemake", "-s", "workflow.smk", "all"]
+    if stage != "all":
+        command.extend(["--until", stage])
+    command.extend(["-j", "1" if dry_run or stage == "profile" else "6"])
+    if dry_run:
+        command.append("--dry-run")
+    command.extend(["--resources", "qwen=2", "deepseek=2", "codex=2"])
+    if harnesses := os.environ.get("HARNESSES"):
+        command.extend(["--config", f"harnesses={harnesses}"])
+    return run_process(command, cwd=root, check=False).returncode
 
 
 def _run(args: argparse.Namespace, root: Path) -> int:
@@ -145,7 +161,7 @@ def _sync(args: argparse.Namespace, root: Path) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser of ``qpda``."""
     parser = argparse.ArgumentParser(
-        prog="qpda",
+        prog="qpdac",
         description="Run-by-run review of QPDA tools: prompts, runs, checks, comparison.",
     )
     parser.add_argument(
@@ -173,6 +189,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--out", type=Path, default=Path("build/prompts"), help="folder (default: build/prompts)"
     )
     command.set_defaults(handler=_prompts)
+
+    command = commands.add_parser("grid", help="run or preview the Snakemake review grid")
+    command.add_argument("stage", choices=("review", "adversary", "profile", "all"))
+    command.add_argument("--dry-run", action="store_true", help="list jobs without running them")
+    command.set_defaults(handler=_grid)
 
     command = commands.add_parser("run", help="run a review or adversary review in a fresh folder")
     _add_run_target(command)

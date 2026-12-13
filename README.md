@@ -68,6 +68,22 @@ make docs                                                    # the site, in buil
 
 Snakemake runs the missing reviews of every tool in `tools/` with the models in [config/review-grid.yaml](config/review-grid.yaml). Reviews are not committed: each review round is a folder outside git, linked as `reviews` (`make round ROUND=<folder>`), and the site offers each round as a zip. Single runs, adversary reviews, rounds and the site: [docs/running.md](docs/running.md).
 
+### Run the grid in Docker
+
+[GitHub Actions](https://github.com/wolski/qpda-partlist-review/actions/workflows/docker.yml) builds the runtime for ARM64 and AMD64 when the Dockerfile or its workflow changes on `main`. It tests both images before publishing `ghcr.io/wolski/qpda-partlist-review:latest`.
+
+From the checkout root, put the launcher on your shell’s search path, install the image and preview the selected round. The launcher needs only Bash and Docker. Python and uv run inside the container.
+
+```bash
+export PATH="$PWD/bin:$PATH"
+qpdacdock update
+qpdacdock grid all --dry-run
+```
+
+`qpdacdock grid all` forwards `grid all` to `qpdac` inside `qpdac:current`. The supplied image runs the `pi` jobs for Qwen and DeepSeek. See [Running in Docker](docs/running.md#running-in-docker) for the workstation jobs and round sync.
+
+The wrapper mounts the checkout and round at their host paths. `QPDAC_HOME` holds the container’s cache and Linux environment (default `~/.qpdac-home`). `PI_AGENT_DIR` selects the provider directory (default `~/.config/qpda/pi-agent`). Set `IMAGE` for both commands to change the local image name.
+
 ## Contribute a review
 
 1. Add or update `tools/<tool>.yaml` ([tool entry](docs/tool-entry.md))

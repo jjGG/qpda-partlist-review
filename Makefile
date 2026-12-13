@@ -98,8 +98,8 @@ sync-round: round-check  ## Copy new runs both ways with $$QPDA_SYNC_TARGET; ove
 snapshot: round-check  ## Write the round's zip into build/snapshots/; on the review host: make docker-snapshot
 	$(VENV_BIN)/qpda snapshot
 
-image:  ## Build the review host's image: Python, uv, Node and pi
-	docker build -t $(IMAGE):$$(git rev-parse --short HEAD) -t $(IMAGE):current .
+image:  ## Pull and verify the GitHub image on this machine
+	IMAGE="$(IMAGE)" ./bin/qpdacdock update
 
 docker-%: round-check  # Run a target in the image: make docker-docs, make docker-grid
 	$(DOCKER_RUN) sh -c "uv sync -q --group dev --group workflow --group docs && make $* HARNESSES='$(HARNESSES)'"

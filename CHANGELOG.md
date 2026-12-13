@@ -2,6 +2,9 @@
 
 ## 0.1.0
 
+- The checkout includes `bin/qpdacdock` so Docker hosts can update the image and preview reviews without installing Python or uv.
+- `qpdacdock update` and `make image` install the latest GitHub image on this machine and keep the existing image if the download or runtime checks fail. All `qpdacdock` commands require a local Docker socket.
+- `qpdacdock grid all` runs the review host’s grid in Docker. It shares the selected round and keeps the Linux environment separate from the host’s Python environment.
 - Reviews judge every standard of a tool's chapters with rOpenSci's nomenclature: chapters (rOpenSci's general, EDA, regression and unsupervised, and QPDA's own `qp`), numbered sections and standards, sub-items included. Each standard gets Y, N or NA, as rOpenSci's srr compliance assessment does, and a chapter's score is Y / (Y + N + NA). The 32 hand-picked rOpenSci standards, the criteria that bundled standards and the parts are gone: the ten parts are the sections QP1 to QP10 of the `qp` chapter, and QPDA's 16 standards are renumbered QP1.0 to QP10.0.
 - One review covers a run: a set of sections of one chapter, read together. The general chapter runs in two (documentation and tests; the code), `qp` in three (data preparation, statistical model, use and tracing); every other chapter in one. Reports (schema 2) name their `run`; reports of earlier rounds no longer load.
 - Reviewers read our versions of the chapters in `config/standards/`: 65 entries that name an R function, class or tool say what they check instead, each linking to its original in the vendored `standards/`, which now includes the unsupervised chapter. The prompt holds the chapter's intro and the full text of the run's sections, without references. QPDA's standards gain a Typical Y next to their Typical N.

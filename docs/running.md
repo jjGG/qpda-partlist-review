@@ -51,11 +51,22 @@ Until the zip exists, the round folders are the only copy:
 - `qpda run` refuses a run folder that holds a session; `--force` replaces it
 - Snakemake deletes a job's outputs, session included, before rerunning it with `-f` or `-R`: snapshot first
 
-## The image
+## Running in Docker
 
-The review host runs everything that needs Python or pi in one image: Python 3.12, uv, Node and pi, from the [Dockerfile](https://github.com/wolski/qpda-partlist-review/blob/main/Dockerfile). Nothing is installed on the host.
+From the checkout root, add the launcher to your shell’s search path. The host needs Bash and Docker. The image supplies Python and uv.
 
-- `make image` builds `qpdac:<commit>` and tags it `qpdac:current`
+**`qpdacdock grid all`** runs `qpdac grid all` in Docker on the machine where you type it. The image runs Qwen and DeepSeek through `pi`. Codex and Claude Code use your workstation logins.
+
+**`qpdacdock update`** installs the latest GitHub image on this machine. It checks Python, Node, uv and pi before switching `qpdac:current`. The container reads standards and prompts from the mounted checkout, so those edits need no image update.
+
+```bash
+export PATH="$PWD/bin:$PATH"
+qpdacdock update
+qpdacdock grid all --dry-run
+```
+
+Remove `--dry-run` to start the Docker jobs. The container shares the checkout and the selected round. If the preview lists completed reviews, check the reasons first. Changes to workflow code or paths can make Snakemake schedule them again.
+
 - `make docker-<target>` runs `make <target>` in it, as the calling user, with the checkout and the round folder at their host paths; `uv sync` builds `.venv` in the checkout
 - Its home is `~/.qpdac-home` (`QPDAC_HOME`), for uv's cache; the pi agent folder (`PI_AGENT_DIR`, default `~/.config/qpda/pi-agent`) is mounted writable, since pi keeps its trust file there
 - Docker mounts only what its daemon can read: where homes are on NFS, put the checkout, the rounds, `QPDAC_HOME` and `PI_AGENT_DIR` on a local disk

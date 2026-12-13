@@ -18,6 +18,8 @@ dependencies = [
 ]
 
 [project.scripts]
+qpdac = "qpda_partlist_review.cli:main"
+qpdacdock = "qpda_partlist_review.dock:main"
 qpda = "qpda_partlist_review.cli:main"
 
 [dependency-groups]

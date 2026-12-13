@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Runs directly from a checkout on Docker hosts without Python or uv.
+set -euo pipefail
+IFS=$'\n\t'
+
+fail() {
+    printf 'qpdacdock: %s\n' "$*" >&2
+    exit 2
+}
+
+use_local_docker() {
+    local endpoint
+    endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+    [[ "$endpoint" == unix://* ]] || fail "Select a local Docker context with a Unix socket."
+    unset DOCKER_CONTEXT
+    export DOCKER_HOST="$endpoint"
+}
+
+image="${IMAGE:-qpdac}:current"
+if [[ ${1:-} == update ]]; then
+    source_image=ghcr.io/wolski/qpda-partlist-review:latest
+    case "${2:-}" in
+        -h|--help) printf 'Usage: qpdacdock update [--dry-run]\nPull and verify the latest GitHub image on this machine.\n'; exit 0 ;;
+        ''|--dry-run) ;;
+        *) fail "Unknown option: $2" ;;
+    esac
+    (( $# <= 2 )) || fail "Usage: qpdacdock update [--dry-run]"
+    printf '%s -> local Docker (%s)\n' "$source_image" "$image"
+    if [[ ${2:-} == --dry-run ]]; then exit 0; fi
+
+    use_local_docker
+    docker image ls --no-trunc --format 'Previous {{.Repository}}:{{.Tag}} {{.ID}}' "$image"
+    docker pull "$source_image"
+    # Verify and tag the same image even if another pull moves latest.
+    candidate=$(docker image inspect --format '{{.Id}}' "$source_image")
+    docker run --rm --pull never --network none "$candidate" sh -ec '
+        python3 --version
+        node --version
+        uv --version
+        pi --version
+    '
+    docker image tag "$candidate" "$image"
+    docker image inspect --format 'Installed {{.Os}}/{{.Architecture}} {{.Id}}' "$image"
+    exit 0
+fi
+
+if [[ ${1:-} == --root ]]; then
+    (( $# >= 2 )) || fail "Missing path after --root"
+    cd -- "$2"
+    shift 2
+fi
+while [[ ! -f config/partlist.yaml ]]; do
+    [[ "$PWD" != / ]] || fail "Run from the QPDAC checkout or pass --root."
+    cd ..
+done
+root=$(pwd -P)
+[[ -L reviews && -d reviews ]] || fail "Select a review round with make round ROUND=/path/to/round"
+round=$(cd reviews && pwd -P)
+home=${QPDAC_HOME:-"$HOME/.qpdac-home"}
+agent=${PI_AGENT_DIR:-"$HOME/.config/qpda/pi-agent"}
+use_local_docker
+mkdir -p "$home/venv"
+home=$(cd "$home" && pwd -P)
+
+# Mount the external round at the symlink target. Keep the Linux venv off the host venv.
+options=(
+    --rm --init --user "$(id -u):$(id -g)"
+    --env HOME=/home/qpdac --env "USER=$(id -un)" --env "HARNESSES=${HARNESSES:-[pi]}"
+    --volume "$home:/home/qpdac" --volume "$root:$root"
+    --volume "$home/venv:$root/.venv" --volume "$round:$round"
+)
+if [[ -d "$agent" ]]; then
+    options+=(--volume "$(cd "$agent" && pwd -P):/home/qpdac/.config/qpda/pi-agent")
+fi
+uv_args=(run)
+if [[ -f uv.lock ]]; then uv_args+=(--frozen); fi
+exec docker run "${options[@]}" --workdir "$root" "$image" \
+    uv "${uv_args[@]}" --no-dev --group workflow --group docs qpdac "$@"

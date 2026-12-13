@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +19,7 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
     assert raised.value.code == 0
     out = capsys.readouterr().out
     for command in (
+        "grid",
         "render-prompt",
         "run",
         "check-prompt",
@@ -221,3 +224,57 @@ def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "sync"]) == 0
     assert "updated: skills/qpda-review/references/runs.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync", "--check"]) == 0
+
+
+@pytest.mark.parametrize(
+    ("arguments", "options"),
+    [
+        (["all", "--dry-run"], ["-j", "1", "--dry-run"]),
+        (["review"], ["--until", "review", "-j", "6"]),
+        (["adversary"], ["--until", "adversary", "-j", "6"]),
+        (["profile"], ["--until", "profile", "-j", "1"]),
+    ],
+)
+def test_grid_runs_the_requested_stage(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, arguments: list[str], options: list[str]
+) -> None:
+    monkeypatch.delenv("HARNESSES", raising=False)
+
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert cwd == repo
+        assert not check
+        assert command == [
+            sys.executable,
+            "-m",
+            "snakemake",
+            "-s",
+            "workflow.smk",
+            "all",
+            *options,
+            "--resources",
+            "qwen=2",
+            "deepseek=2",
+            "codex=2",
+        ]
+        return subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    assert main(["--root", str(repo), "grid", *arguments]) == 1
+
+
+@pytest.mark.parametrize("harnesses", ["[pi]", "[codex, claude-code]"])
+def test_grid_limits_jobs_to_this_machine(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, harnesses: str
+) -> None:
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert "--dry-run" in command
+        assert command[-2:] == ["--config", f"harnesses={harnesses}"]
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setenv("HARNESSES", harnesses)
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    assert main(["--root", str(repo), "grid", "all", "--dry-run"]) == 0
