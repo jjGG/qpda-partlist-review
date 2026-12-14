@@ -1,7 +1,7 @@
 schema: 2
 tool: proteopy
 title: ProteoPy
-chapters: [general, eda, unsupervised, qp]
+chapters: [general, eda, unsupervised, qp, sp]
 excluded_sections: [QP6, QP10]
 components:
   - name: proteopy

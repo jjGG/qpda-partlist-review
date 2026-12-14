@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.chapters import ChapterText, read_chapter
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Chapter, Partlist, Run, load_partlist
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SKILLS = ("qpda-review", "qpda-adversary-review")
 """Skill folders under ``skills/`` that receive the references."""
@@ -21,14 +24,13 @@ are removed."""
 COMMENT = (
     "<!-- Rendered from config/chapters.tsv, config/sections.tsv, config/standards.tsv, "
     "config/runs.tsv, config/run_sections.tsv, config/features.tsv and "
-    "config/feature_terms.tsv by `qpda sync`. -->"
+    "config/feature_terms.tsv by `qpdac sync`. -->"
 )
 """Maintainer note for generated Markdown."""
 
 
 def check_chapters(root: Path, partlist: Partlist) -> None:
-    """Check that each chapter document holds the chapter's sections and standards where the
-    tables place them.
+    """Check that each chapter document holds its sections and standards where the tables do.
 
     Raises:
         QpdaError: If a heading, a section or a standard is not where ``chapters.tsv``,
@@ -130,8 +132,10 @@ def _runs_reference(partlist: Partlist) -> str:
 
 
 def run_reference(run: Run) -> str:
-    """Return one run's block of the skills' runs reference: chapter, sections, standards and
-    feature rows."""
+    """Return one run's block of the skills' runs reference.
+
+    The block names the chapter, sections, standards and feature rows.
+    """
     sections = ", ".join(f"{section.id} {section.title}" for section in run.sections)
     lines = [
         f"## {run.title}",
@@ -155,8 +159,11 @@ def run_reference(run: Run) -> str:
 
 
 def feature_rows(run: Run, heading: str) -> str:
-    """Return the run's feature rows, under a ``heading`` heading per section that has any, with
-    their scope and PSI terms; "No feature rows." if its sections have none."""
+    """Return the run's feature rows with their scope and PSI terms.
+
+    The rows sit under a ``heading`` heading per section that has any; the text is
+    "No feature rows." if its sections have none.
+    """
     if not run.features():
         return "No feature rows."
     lines: list[str] = []

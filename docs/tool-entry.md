@@ -1,43 +1,71 @@
 # Tool entry
 
-A tool entry, `tools/<tool>.yaml`, defines the comparison scope, tells `qpda clone` what to check out and lists the papers to count citations for. The reviews fill the [feature rows](https://github.com/wolski/qpda-partlist-review/blob/main/config/features.tsv) with links to the code.
+A tool entry tells QPDAC which code to review and which standards apply. Save it as `tools/<tool>.yaml`. The filename must match the `tool` ID.
+
+## Which code does a reviewer see?
+
+AlphaPeptTools uses AlphaBase to read input files. Reviewers need both repositories for **data preparation**, but only AlphaPeptTools for the other runs. This is the entry in [tools/alphapepttools.yaml](https://github.com/wolski/qpda-partlist-review/blob/main/tools/alphapepttools.yaml).
 
 ```yaml
 schema: 2
-tool: <id, lowercase, e.g. prolfqua>
-title: <display name, e.g. prolfqua + prolfquapp>
-chapters: [general, regression, qp]  # the chapters the tool is reviewed in; general is required
-excluded_sections: [QP10]  # optional; reviewed, but left out of the tool's scores
+tool: alphapepttools
+title: AlphaPeptTools
+chapters: [general, eda, regression, unsupervised, qp, sp]
+excluded_sections: [QP4, QP10]
 components:
-  - name: <component name>
-    repository: <public git URL>
-    version: <tag or full commit SHA>
-    licence: <SPDX identifier>
-    language: <R | Python | ...>
-    sections: [QP1]  # optional; read only in runs that cover these sections
+  - name: alphapepttools
+    repository: https://github.com/MannLabs/alphapepttools
+    version: v0.5.1
+    licence: Apache-2.0
+    language: Python
+  - name: alphabase
+    repository: https://github.com/MannLabs/alphabase
+    version: v1.8.1
+    licence: Apache-2.0
+    language: Python
+    sections: [QP1]
 papers:
-  - doi: <DOI of a paper describing the tool>
+  - doi: 10.64898/2026.09.11.750886
 ```
 
-`chapters` lists the chapters of standards the tool is reviewed in, from [config/chapters.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/chapters.tsv): `general` for every tool, and `eda`, `regression`, `unsupervised` and `qp` where they fit, as an rOpenSci package chooses its categories. A chapter fits when the tool's README, documentation or exported functions at the pinned version show it does that work: summaries, QC or exploratory plots (`eda`); a model the user specifies through the API, by a formula, a design matrix or a list of covariates (`regression`; fixed group comparisons do not count, even when a linear model is fitted underneath); dimensionality reduction such as PCA, or clustering (`unsupervised`). A README that is silent is no evidence against a chapter. The tool gets every run of these chapters ([config/runs.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/runs.tsv)).
+| Setting | Effect in this example |
+| --- | --- |
+| `chapters` | All six chapters apply. Together they give AlphaPeptTools nine runs per model. |
+| `components[].sections` | The main repository has no restriction. Reviewers also get AlphaBase for the run containing QP1, which covers input and output. |
+| `excluded_sections` | Reviewers still assess QP4 and QP10. QPDAC displays those verdicts and omits them from the scores. |
 
-`excluded_sections` lists sections, from [config/sections.tsv](https://github.com/wolski/qpda-partlist-review/blob/main/config/sections.tsv), that fall outside the tool's scope, for example QP10 UI for a library without an interface. The reviewing agents never see it: they judge every standard of every section. The viewer shows the verdicts of excluded sections marked as excluded and leaves them out of the tool's scores.
+**For a tool with one repository**, leave out `sections` on that component. Every run needs at least one repository.
 
-A tool can have several components, for example a library and the application built on it. Omit `sections` to include a repository in every review for that tool. Use `sections` to include it only in the runs that cover the listed sections. AlphaPeptTools includes AlphaBase in its data preparation run, which covers QP1 IO, so the reviewer can trace the readers called by AlphaPeptTools. Each run needs at least one repository.
+Use a Git tag or full commit hash for `version`. Read the licence from the package metadata or licence file. In <a href="../index.html#/tools/alphapepttools">Tool configurations</a> you can inspect the current YAML. Each report records the commits used for that review.
 
-Open **Tool configurations** in the comparison viewer, then select a tool to see its current setup and its YAML. Individual reports record the repositories and commits used for that run.
+## Which chapters apply?
 
-Entries under `tools/archived/` are reviewed tools outside the current review grid. Their reports stay in the round that reviewed them and off the site; moving the entry back to `tools/` reviews the tool again in the current round and returns it to the site.
+Include `general` and `sp` for every tool. The [Software Packaging and Usability chapter](https://github.com/wolski/qpda-partlist-review/blob/main/config/standards/sp.md) covers all languages. One run per model reviews its seven sections together.
 
-`version` is a tag or a full commit SHA. A branch name moves, so a review of a branch could not be repeated.
+Add the following chapters when the documentation or public functions at the selected version show that the tool does this work.
 
-Take the licence from the package metadata (DESCRIPTION, pyproject.toml or the LICENSE file). GitHub's licence detection reports NOASSERTION for most R packages.
+| Chapter | Include it when the tool offers |
+| --- | --- |
+| `eda` | Summaries, quality control or exploratory plots |
+| `regression` | A model the user specifies through a formula, design matrix or covariates. Fixed group comparisons alone don’t qualify. |
+| `unsupervised` | Dimensionality reduction such as PCA, or clustering |
+| `qp` | Proteomics processing or analysis steps covered by the [QPDA standards](https://github.com/wolski/qpda-partlist-review/blob/main/config/standards/qp.md) |
+
+The [run list](https://github.com/wolski/qpda-partlist-review/blob/main/config/runs.tsv) groups sections for review. Each comparison uses the intersection of its chapters and the tool’s chapters. The same tool keeps its component restrictions and excluded sections across sets.
+
+## Register a comparison
+
+Add one row with a unique ID, title and question in `config/sets.tsv`. Mark exactly one default with `1`. Reserve `all` for scheduling. List the chapters in display order in `config/set_chapters.tsv` and the active tools in `config/set_tools.tsv`. Every member needs an applicable chapter. Choose the role `member` or `reference` for that comparison. Use the optional HTTPS review link to document a reference’s review history. The <a href="../index.html#/tables/sets">Tables view</a> shows the full registry.
+
+Reuse a tool entry when comparing the same software in another set. APB2 alone and the three-component ProteoBridge suite have separate entries and reports because their scope differs. Both entries pin the same APB2 commit.
+
+Preview the union with `qpdac grid review --set all --dry-run`. Adding membership can reuse every existing report. Removing a membership leaves other sets intact. When the last membership ends, move the entry to `tools/archived/` and retain earlier reports in their review round.
 
 ## Repository statistics
 
-`qpda profile` writes `tools/<tool>.profile.json` for the **Repository stats** tab. The workflow refreshes it when the tool entry or profiler changes. Each row describes one repository at its configured pin.
+`qpdac profile alphapepttools` writes `tools/alphapepttools.profile.json`. For all active tools, `qpdac grid profile --set all` creates missing profiles and updates them when the entry or profiler changes. Each profile records its own measurement date in `measured_on`.
 
-- **Commit dates and AI attribution** use author dates from Git history reachable at the pin. The first AI date links to the earliest recognized attribution trailer. “None found” means the scan found no such trailer in the reachable commit messages.
-- **Source LOC** counts nonblank tracked source lines, excluding common test, documentation, example, data and vendored directories and full-line `#` or `//` comments.
-- **CI** counts recognized tracked configuration files. **Test coverage** gives a line-coverage percentage from a tracked Cobertura report, Codecov for the pinned commit, or a successful GitHub Actions coverage job at that commit when `gh` is available. The linked job identifies the environment for that result. An unavailable report leaves the percentage unknown. The profiler inspects files and published reports without running the reviewed code.
-- The Overview page shows OpenAlex citation counts for each configured paper.
+- <a href="../index.html#/repositories">Repositories</a> shows Git history, contributors, source lines, continuous integration files and available test coverage for each repository. AI attribution comes from commit messages. A missing coverage report leaves the percentage unknown.
+- <a href="../index.html#/overview">Overview</a> shows OpenAlex citation counts for the DOIs in `papers` under **Cited by** with **All models** selected.
+
+Profiling reads repository history and published data. It runs no review models and contributes no verdicts to the score.

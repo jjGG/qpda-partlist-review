@@ -6,15 +6,18 @@ import json
 import os
 import shutil
 import subprocess
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.clones import clone_tool, copy_sources, load_clones
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.runner import run
+from qpda_partlist_review.runner import RunRequest, run
 from qpda_partlist_review.tools import Component, load_tool
 from support import replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _components(repo: Path) -> tuple[Component, ...]:
@@ -71,6 +74,16 @@ def test_clone_resolves_tags_and_commits_once(repo: Path, pinned: tuple[str, str
     assert marker.is_file()
 
 
+def test_synced_round_uses_commit_even_when_tag_disappears(
+    repo: Path, pinned: tuple[str, str], tmp_path: Path
+) -> None:
+    subprocess.run(["git", "-C", str(tmp_path / "alphalib"), "tag", "-d", "v1.2.0"], check=True)
+    component = _components(repo)[0]
+    resolved = {(component.repository, component.version): pinned[0]}
+    clone = clone_tool(repo, "alpha", (component,), commits=resolved)[0]
+    assert (clone.version, clone.commit) == ("v1.2.0", pinned[0])
+
+
 def test_changed_pin_clones_again(repo: Path, pinned: tuple[str, str], tmp_path: Path) -> None:
     clone_tool(repo, "alpha", _components(repo))
     marker = repo / "clones/alpha/alphalib/kept"
@@ -104,6 +117,29 @@ def test_run_copies_are_read_only_and_have_no_git(
     assert not os.access(code.parent, os.W_OK)
 
 
+def test_run_copies_keep_links_without_locking_their_targets(repo: Path, tmp_path: Path) -> None:
+    outside = tmp_path / "shared.txt"
+    outside.write_text("shared\n", encoding="utf-8")
+    (repo / "clones/alpha/alphalib/shared.txt").symlink_to(outside)
+    clones = load_clones(repo, "alpha", load_tool(repo, "alpha").components)
+    run_dir = tmp_path / "run"
+    copy_sources(repo, "alpha", clones, run_dir)
+    link = run_dir / "src/alphalib/shared.txt"
+    assert link.is_symlink()
+    assert link.readlink() == outside
+    assert os.access(outside, os.W_OK)
+    assert not os.access(run_dir / "src/alphalib/R/normalise.R", os.W_OK)
+
+
+def test_missing_git_is_reported(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shutil.rmtree(repo / "clones/alpha")
+    monkeypatch.setenv("PATH", str(tmp_path / "no-bin"))
+    with pytest.raises(QpdaError, match="git: not found on PATH"):
+        clone_tool(repo, "alpha", _components(repo))
+
+
 def test_a_partial_clone_keeps_the_record_of_the_others(
     repo: Path, pinned: tuple[str, str]
 ) -> None:
@@ -117,7 +153,10 @@ def test_a_partial_clone_keeps_the_record_of_the_others(
 def test_a_run_clones_what_is_missing(repo: Path, pinned: tuple[str, str], tmp_path: Path) -> None:
     shutil.rmtree(repo / "clones/alpha")
     result = run(
-        repo, "alpha", "normalisation", "codex", "gpt-6.2-sol", workdir_base=tmp_path, execute=False
+        repo,
+        RunRequest(
+            "alpha", "normalisation", "codex", "gpt-6.2-sol", workdir_base=tmp_path, execute=False
+        ),
     )
     assert (result.run_dir / "src/alphaapp/code.R").is_file()
     record = json.loads((repo / "clones/alpha/clones.json").read_text(encoding="utf-8"))

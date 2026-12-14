@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import find_root, load_partlist
 from support import MEDIAN_ROW, REPO_ROOT, median_row, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_load_partlist_reads_chapters_runs_and_features(repo: Path) -> None:
@@ -35,6 +38,9 @@ def test_load_partlist_reads_chapters_runs_and_features(repo: Path) -> None:
         "run_sections",
         "features",
         "feature_terms",
+        "sets",
+        "set_tools",
+        "set_chapters",
     ]
 
 
@@ -46,10 +52,20 @@ def test_real_partlist_is_valid() -> None:
         "regression",
         "unsupervised",
         "qp",
+        "sp",
     ]
-    assert (len(partlist.sections()), len(partlist.standards()), len(partlist.runs)) == (35, 199, 8)
-    assert [len(run.standards()) for run in partlist.runs] == [35, 33, 34, 48, 33, 5, 7, 4]
-    assert [len(run.features()) for run in partlist.runs] == [0, 0, 0, 0, 0, 51, 33, 17]
+    assert (len(partlist.sections()), len(partlist.standards()), len(partlist.runs)) == (42, 220, 9)
+    assert [len(run.standards()) for run in partlist.runs] == [35, 33, 34, 48, 33, 5, 7, 4, 21]
+    assert [len(run.features()) for run in partlist.runs] == [0, 0, 0, 0, 0, 51, 33, 17, 0]
+
+
+def test_software_packaging_run_covers_the_whole_chapter() -> None:
+    partlist = load_partlist(REPO_ROOT)
+    run = partlist.run("sp")
+    assert run.sections == partlist.chapter("sp").sections
+    assert run.standard_codes() == tuple(
+        f"SP{section}.{number}" for section in range(1, 8) for number in range(3)
+    )
 
 
 def test_feature_metadata_resolves_to_the_pinned_catalog() -> None:
@@ -247,6 +263,15 @@ def test_a_feature_links_each_term_once(tmp_path: Path) -> None:
 def test_unknown_run_names_the_known_runs(repo: Path) -> None:
     with pytest.raises(QpdaError, match=r"unknown run 'io'.*general, normalisation, ui"):
         load_partlist(repo).run("io")
+
+
+def test_unknown_chapter_names_the_known_chapters(repo: Path) -> None:
+    partlist = load_partlist(repo)
+    assert partlist.chapter("qp").title == "QPDA standards (synthetic)"
+    with pytest.raises(
+        QpdaError, match=r"unknown chapter 'eda'; config/chapters\.tsv has: general, qp"
+    ):
+        partlist.chapter("eda")
 
 
 def test_feature_labels_must_not_repeat_within_a_run(repo: Path) -> None:

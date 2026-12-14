@@ -1,0 +1,9 @@
+models:
+  - harness: claude-code
+    model: claude-opus-4-1
+  - harness: pi
+    model: anthropic/claude-sonnet-4-5
+  - harness: codex
+    model: gpt-6.2-sol
+tools: all
+adversary: true

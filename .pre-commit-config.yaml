@@ -1,29 +1,115 @@
+default_install_hook_types: [pre-commit, pre-push]
+
 repos:
   - repo: local
     hooks:
       - id: ruff-check
-        name: Ruff lint
-        entry: .venv/bin/ruff check --fix
+        name: ruff (lint)
+        entry: uv run --frozen ruff check --force-exclude --fix
         language: system
-        types: [python]
+        types_or: [python, pyi]
+        require_serial: true
+        stages: [pre-commit]
+
       - id: ruff-format
-        name: Ruff format
-        entry: .venv/bin/ruff format
+        name: ruff (format)
+        entry: uv run --frozen ruff format --force-exclude
         language: system
-        types: [python]
+        types_or: [python, pyi]
+        require_serial: true
+        stages: [pre-commit]
+
       - id: pyright
-        name: Pyright strict
-        entry: .venv/bin/pyright
+        name: pyright (strict)
+        entry: uv run --frozen --group dev pyright
         language: system
+        always_run: true
         pass_filenames: false
+        stages: [pre-commit]
+
       - id: deptry
-        name: Dependency declarations
-        entry: .venv/bin/deptry .
+        name: dependency declarations
+        entry: uv run --frozen --group dev deptry .
         language: system
+        always_run: true
         pass_filenames: false
-      - id: pytest
-        name: Pytest
-        entry: .venv/bin/pytest -q
+        stages: [pre-commit]
+
+      - id: docs-links
+        name: docs links and navigation
+        entry: uv run --frozen python scripts/check_docs_links.py
         language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: pytest-coverage
+        name: tests and branch coverage
+        entry: >-
+          uv run --frozen pytest
+          --cov=qpda_partlist_review
+          --cov-branch
+          --cov-report=xml:coverage.xml
+          --cov-report=term-missing
+        language: system
+        always_run: true
         pass_filenames: false
         stages: [pre-push]
+
+      - id: diff-cover
+        name: changed-line coverage
+        entry: uv run --frozen python scripts/diff_coverage.py
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: package-smoke
+        name: package smoke
+        entry: uv run --frozen python scripts/package_smoke.py
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: docs-strict
+        name: strict documentation build
+        # The guides are staged with the report pages first; zensical then builds docs/site-src.
+        entry: >-
+          sh -c 'uv run --frozen qpdac site > /dev/null
+          && cd docs && uv run --frozen --group docs zensical build --strict --clean'
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: viewer-tests
+        name: viewer tests
+        entry: npm --prefix viewer test
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: viewer-assets
+        name: viewer strict types and packaged assets
+        entry: npm --prefix viewer run check:assets
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: dependency-audit
+        name: dependency vulnerability audit
+        entry: uv run --frozen pip-audit --local --skip-editable --progress-spinner=off
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [manual]
+
+  # Tests mirror sources: the FGCZ template's shared hook, pinned by commit (it has no tags).
+  - repo: https://github.com/fgcz/fgcz_python_project_template
+    rev: 0177573d19b5b742b2114162cd722e5fd2d006f5
+    hooks:
+      - id: check-tests-structure
+        stages: [pre-commit]

@@ -1,0 +1,11 @@
+schema: 2
+tool: plater
+title: plater
+chapters: [general, sp]
+components:
+  - name: plater
+    repository: https://github.com/ropensci/plater
+    version: "03c07b6eab2ec3fbe7e2a62d4e4f53ddb0f7e08a"
+    licence: GPL-3.0-only
+    language: R
+papers: []

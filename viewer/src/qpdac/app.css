@@ -60,6 +60,21 @@ small { color: var(--muted); }
 .masthead h1 span { margin-left: 0.5em; font-size: 15px; font-weight: normal; color: var(--muted); }
 .masthead .status { color: var(--muted); font-size: 12px; }
 .masthead .error { color: var(--error); }
+.comparison-picker { font-weight: 600; color: var(--accent); max-width: 100%; }
+.comparison-picker select {
+  font: inherit;
+  color: var(--ink);
+  padding: 5px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  max-width: 100%;
+}
+.heatmap .coverage { display: block; font-size: 11px; font-variant-numeric: tabular-nums; }
+.benchmark { margin: 12px 0; padding: 10px 14px; background: var(--panel); }
+.benchmark h3 { margin-top: 0; }
+.benchmark details { padding-block: 4px; }
+.benchmark summary { cursor: pointer; }
 
 .tabs {
   display: flex;

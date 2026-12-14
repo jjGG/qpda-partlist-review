@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "tool": "plater",
+  "measured_on": "2026-12-14",
+  "components": [
+    {
+      "name": "plater",
+      "repository": "https://github.com/ropensci/plater",
+      "version": "03c07b6eab2ec3fbe7e2a62d4e4f53ddb0f7e08a",
+      "first_commit": "2014-11-21",
+      "last_commit": "2022-02-11",
+      "commits": 301,
+      "contributors": 9,
+      "tags": 9,
+      "stats": {
+        "revision": "03c07b6eab2ec3fbe7e2a62d4e4f53ddb0f7e08a",
+        "first_revision": "4cfe389748f6acd74695173ed7e2de39eac34726",
+        "last_revision": "03c07b6eab2ec3fbe7e2a62d4e4f53ddb0f7e08a",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 471,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/plater; git log 03c07b6eab2ec3fbe7e2a62d4e4f53ddb0f7e08a; git tag --merged 03c07b6eab2ec3fbe7e2a62d4e4f53ddb0f7e08a; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

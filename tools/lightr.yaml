@@ -1,0 +1,11 @@
+schema: 2
+tool: lightr
+title: lightr
+chapters: [general, sp]
+components:
+  - name: lightr
+    repository: https://github.com/ropensci/lightr
+    version: "d2aafa2518c992660ad9e9e9857da00a98848469"
+    licence: GPL-2.0-or-later
+    language: R
+papers: []

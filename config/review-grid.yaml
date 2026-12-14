@@ -18,7 +18,7 @@ models:
     effort: medium
     default_primary: false
 
-# Tools to review: "all" (every tools/*.yaml) or a list of tool ids.
+# Tools to review: "all" (every member of the selected set) or a list of tool ids.
 tools: all
 
 # Harnesses this machine runs: "all" or a list. The review host runs the local models,

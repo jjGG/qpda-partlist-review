@@ -10,6 +10,7 @@ import pytest
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.sessions import (
     claude_project_name,
+    codex_session_cwd,
     codex_session_meta,
     first_user_message,
     session_format,
@@ -82,6 +83,17 @@ def test_codex_session_meta() -> None:
     )
     with pytest.raises(QpdaError, match="not a Codex session file"):
         codex_session_meta(DATA / "repo" / BETA_RUN / "session.jsonl")
+
+
+def test_codex_session_cwd(tmp_path: Path) -> None:
+    meta: dict[str, object] = {"type": "session_meta", "payload": {"cwd": "/w"}}
+    assert codex_session_cwd(_write(tmp_path / "codex.jsonl", [meta])) == "/w"
+    no_cwd: dict[str, object] = {"type": "session_meta", "payload": {"cwd": 7}}
+    assert codex_session_cwd(_write(tmp_path / "no-cwd.jsonl", [no_cwd])) is None
+    assert codex_session_cwd(DATA / "repo" / BETA_RUN / "session.jsonl") is None
+    binary = tmp_path / "binary.jsonl"
+    binary.write_bytes(b"\xff\n")
+    assert codex_session_cwd(binary) is None
 
 
 def test_claude_code_skips_meta_and_tool_results(tmp_path: Path) -> None:
@@ -201,12 +213,20 @@ def test_tool_calls_of_each_format(tmp_path: Path) -> None:
                 "type": "response_item",
                 "payload": {"type": "custom_tool_call", "name": "exec", "input": "ls"},
             },
+            {
+                "type": "response_item",
+                "payload": {"type": "local_shell_call", "action": {"command": ["ls", "-a"]}},
+            },
             {"type": "response_item", "payload": {"type": "function_call_output", "output": "ok"}},
         ],
     )
     assert tool_calls(claude) == ['Read {"file_path": "src/a.R"}']
     assert tool_calls(pi) == ['bash {"command": "ls"}']
-    assert tool_calls(codex) == ['shell "nl -ba a.R"', 'exec "ls"']
+    assert tool_calls(codex) == [
+        'shell "nl -ba a.R"',
+        'exec "ls"',
+        'local_shell {"command": ["ls", "-a"]}',
+    ]
 
 
 def test_tool_calls_cut_long_arguments(tmp_path: Path) -> None:

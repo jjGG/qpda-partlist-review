@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import jsonschema
+import pytest
 
 from qpda_partlist_review.export import EXPORT_FILE, export_data, write_export
 from support import (
@@ -19,6 +19,11 @@ from support import (
     median_row,
     replace_in,
 )
+
+pytestmark = pytest.mark.usefixtures("verified")
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SCHEMA = REPO_ROOT / "schema" / "qpdac.schema.json"
 
@@ -50,7 +55,7 @@ def test_export_matches_the_schema(repo: Path) -> None:
     )
     data = _export(repo)
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    jsonschema.validate(data, schema, cls=jsonschema.Draft202012Validator)
+    jsonschema.validate(export_data(repo, now=NOW), schema, cls=jsonschema.Draft202012Validator)
     assert data["build"] == {"commit": None, "dirty": None, "generated": "2026-12-10T17:00:00Z"}
     raw = next(s for s in data["standards"] if s["code"] == "QP1.2")
     assert (raw["section"], raw["location"]) == ("QP1", "config/standards/qp.md#L13")
@@ -77,6 +82,7 @@ def test_export_matches_the_schema(repo: Path) -> None:
 def test_scores_count_y_verdicts_per_model_tool_and_chapter(repo: Path) -> None:
     data = _export(repo)
     assert _score(data, None, "alpha", "qp") == {
+        "set_id": "qpda",
         "model": None,
         "tool": "alpha",
         "chapter": "qp",
@@ -90,7 +96,7 @@ def test_scores_count_y_verdicts_per_model_tool_and_chapter(repo: Path) -> None:
     alpha_claude = _score(data, "claude-code-claude-opus-4-1", "alpha", None)
     assert (alpha_claude["ticks"], alpha_claude["votes"]) == (2, 4)
     assert (alpha_claude["percent"], alpha_claude["level"]) == (50, 2)
-    assert _score(data, None, "beta", None)["percent"] == 33
+    assert _score(data, None, "beta", None)["percent"] == 25
 
 
 def test_runs_carry_verdicts_features_and_adversary_findings(repo: Path) -> None:
@@ -128,7 +134,7 @@ def test_excluded_sections_stay_in_the_reviews_but_leave_the_scores(repo: Path) 
     assert (alpha["chapters"], alpha["excluded_sections"]) == (["general", "qp"], ["QP1"])
     assert len([r for r in data["reviews"] if r["tool"] == "alpha"]) == 2
     assert [s for s in data["scores"] if s["tool"] == "alpha"] == []
-    assert _score(data, None, "beta", "qp")["votes"] == 3
+    assert _score(data, None, "beta", "qp")["votes"] == 4
 
 
 def test_archived_tools_and_chapters_a_tool_leaves_out_are_dropped(repo: Path) -> None:
@@ -136,10 +142,82 @@ def test_archived_tools_and_chapters_a_tool_leaves_out_are_dropped(repo: Path) -
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
+    replace_in(repo / "config/set_tools.tsv", "qpda\tbeta\tmember\t\n", "")
     data = _export(repo)
     assert [tool["id"] for tool in data["tools"]] == ["alpha"]
     assert data["reviews"] == []
     assert data["scores"] == []
+
+
+def test_tools_carry_the_profile_of_each_measured_component(repo: Path) -> None:
+    history = {"first_commit": "2020-01-02", "last_commit": "2026-11-30", "commits": 120}
+    stats = {
+        "revision": "a1b2c3d",
+        "first_revision": "0f1e2d3",
+        "last_revision": "a1b2c3d",
+        "first_ai_date": "2025-03-04",
+        "first_ai_revision": "9a8b7c6",
+        "ai_commits": 7,
+        "source_lines": 5400,
+        "ci_paths": [".github/workflows/check.yaml", ".github/workflows/site.yaml"],
+        "coverage_configured": True,
+        "coverage_percent": 81.5,
+        "coverage_source": "codecov",
+    }
+    profile = {
+        "schema": 1,
+        "tool": "alpha",
+        "measured_on": "2026-12-01",
+        "components": [
+            {
+                "name": "alphalib",
+                "repository": "https://example.org/alpha/alphalib",
+                "version": "v1.2.0",
+                **history,
+                "contributors": 4,
+                "tags": 9,
+                "stats": stats,
+                "source": "git log v1.2.0",
+            },
+            {
+                "name": "alphaapp",
+                "repository": "https://example.org/alpha/alphaapp",
+                "version": "0123456789abcdef0123456789abcdef01234567",
+                **history,
+                "contributors": 1,
+                "tags": 0,
+                "stats": None,
+                "source": "git log",
+            },
+        ],
+        "papers": [{"doi": "10.1234/alpha.2024.1", "cited_by_count": 42, "source": "openalex"}],
+    }
+    (repo / "tools/alpha.profile.json").write_text(json.dumps(profile), encoding="utf-8")
+    data = _export(repo)
+    jsonschema.validate(
+        data, json.loads(SCHEMA.read_text(encoding="utf-8")), cls=jsonschema.Draft202012Validator
+    )
+    alpha = next(tool for tool in data["tools"] if tool["id"] == "alpha")
+    assert alpha["profiled_on"] == "2026-12-01"
+    assert alpha["papers"] == [{"doi": "10.1234/alpha.2024.1", "cited_by": 42}]
+    library, app = (component["profile"] for component in alpha["components"])
+    assert library == {
+        **history,
+        "contributors": 4,
+        "tags": 9,
+        "stats": {
+            **{key: value for key, value in stats.items() if key != "ci_paths"},
+            "ci_configs": 2,
+        },
+    }
+    assert app == {**history, "contributors": 1, "tags": 0, "stats": None}
+
+
+def test_a_review_without_its_prompt_is_preserved_and_excluded(repo: Path) -> None:
+    (repo / CODEX_RUN / "prompt.md").unlink()
+    data = _export(repo)
+    assert len(data["reviews"]) == 2
+    assert "prompt.md: not found" in data["issues"][0]["reason"]
 
 
 def test_tools_carry_their_yaml_source(repo: Path) -> None:
@@ -158,6 +236,9 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
         "run_sections",
         "features",
         "feature_terms",
+        "sets",
+        "set_tools",
+        "set_chapters",
     ]
     standards = tables["standards"]
     assert standards["path"] == "config/standards.tsv"
@@ -170,7 +251,7 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
 def test_write_export_creates_the_folder(repo: Path, tmp_path: Path) -> None:
     path = write_export(repo, tmp_path / "site" / "data")
     assert path == tmp_path / "site" / "data" / EXPORT_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 9
+    assert json.loads(path.read_text(encoding="utf-8"))["format"] == 10
 
 
 def test_chapters_carry_their_document(repo: Path) -> None:
@@ -195,7 +276,7 @@ def test_section_scores_add_up_to_the_chapter_score(repo: Path) -> None:
 def test_reviews_carry_their_task_and_the_prompt_text_they_were_sent(repo: Path) -> None:
     data = _export(repo)
     assert [prompt["id"] for prompt in data["prompts"]] == ["normalisation-1"]
-    assert data["prompts"][0]["text"] == '<file path="SKILL.md">\n# QPDA review\n</file>\n'
+    assert data["prompts"][0]["text"].startswith("# Rules")
     for review in data["reviews"]:
         recorded = (repo / review["report"]).with_name("prompt.md").read_text(encoding="utf-8")
         assert f"{review['task']}\n\n{data['prompts'][0]['text']}" == recorded
@@ -203,9 +284,9 @@ def test_reviews_carry_their_task_and_the_prompt_text_they_were_sent(repo: Path)
     assert "Tool: beta" in next(r["task"] for r in data["reviews"] if r["tool"] == "beta")
 
 
-def test_a_run_sent_two_prompt_texts_exports_both(repo: Path) -> None:
-    replace_in(repo / CODEX_RUN / "prompt.md", "# QPDA review", "# QPDA review, revised")
+def test_a_superseded_prompt_is_excluded(repo: Path) -> None:
+    replace_in(repo / CODEX_RUN / "prompt.md", "# Rules", "# Revised rules")
     data = _export(repo)
-    assert [prompt["id"] for prompt in data["prompts"]] == ["normalisation-1", "normalisation-2"]
-    codex = next(r for r in data["reviews"] if r["report"] == f"{CODEX_RUN}/report.md")
-    assert codex["prompt"] == "normalisation-2"
+    assert [prompt["id"] for prompt in data["prompts"]] == ["normalisation-1"]
+    assert data["issues"][0]["path"] == str(CODEX_RUN)
+    assert all(r["report"] != f"{CODEX_RUN}/report.md" for r in data["reviews"])

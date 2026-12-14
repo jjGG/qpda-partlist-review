@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,6 +20,9 @@ from qpda_partlist_review.reports import (
     load_review,
 )
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 ALPHA_BLOB = "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
 ALPHA_PINS = (
@@ -66,6 +69,7 @@ def test_review_with_features_found_and_new(repo: Path) -> None:
     new = review.feature("robust z-score")
     assert isinstance(new, NewFeature)
     assert new.found()
+    assert not new.unclear()
     assert review.feature("quantile normalisation") is None
 
 

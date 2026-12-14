@@ -7,12 +7,22 @@ not depend on what the model writes into the report.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import field, flag, mapping, one_of, optional_text, text
 from qpda_partlist_review.reports import PROMPT_CHECKS
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def model_slug(model: str) -> str:
+    """Return the model's portion of the run-folder label."""
+    return re.sub(r"[/:.]", "-", model.lower())
+
 
 RUN_INFO_FILE = "run.json"
 """File name of the run metadata, next to the copied report."""
@@ -85,7 +95,8 @@ def load_run_info(run_dir: Path) -> RunInfo | None:
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
-        raise QpdaError(f"{where}: invalid JSON: {error}") from error
+        msg = f"{where}: invalid JSON: {error}"
+        raise QpdaError(msg) from error
     data = mapping(value, where)
     tokens = data.get("tokens")
     return RunInfo(
@@ -108,5 +119,6 @@ def load_run_info(run_dir: Path) -> RunInfo | None:
 def _number(data: dict[str, object], key: str, where: str) -> float:
     value = field(data, key, where)
     if isinstance(value, bool) or not isinstance(value, int | float):
-        raise QpdaError(f"{where}.{key}: expected a number, got {value!r}")
+        msg = f"{where}.{key}: expected a number, got {value!r}"
+        raise QpdaError(msg)
     return float(value)

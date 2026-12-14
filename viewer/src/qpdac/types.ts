@@ -1,4 +1,4 @@
-// The export `qpda export` writes, as schema/qpdac.schema.json describes it. Projections and
+// The export `qpdac export` writes, as schema/qpdac.schema.json describes it. Projections and
 // the shell take these types and never fetch, so their tests run on inline data.
 
 export interface Build { commit: string | null; dirty: boolean | null; generated: string }
@@ -6,8 +6,8 @@ export interface Build { commit: string | null; dirty: boolean | null; generated
 /** The pinned rOpenSci statistical software standards; our copy is in standards/ of this repository. */
 export interface StandardsSource { url: string; repository: string; commit: string }
 
-/** A chapter of standards: rOpenSci's category (e.g. `general`) or QPDA's own (`qp`); `source` is for
- * citation. Its heading's line in our version, e.g. `config/standards/general.md#L4`. */
+/** A chapter of standards from rOpenSci or QPDA. Use `source` for citation and `location`
+ * for the heading in our version, e.g. `config/standards/general.md#L4`. */
 export interface Chapter {
   id: string
   title: string
@@ -191,6 +191,7 @@ export interface VerdictCounts { Y: number; N: number; NA: number }
 /** Share Y / (Y + N + NA) of verdicts for one model (null: all models), tool and chapter (null: every
  * chapter); verdicts on the tool's excluded sections are left out. */
 export interface Score {
+  set_id: string
   model: string | null
   tool: string
   chapter: string | null
@@ -203,7 +204,39 @@ export interface Score {
   level: number
 }
 
+export interface Coverage {
+  tool: string
+  model: string | null
+  chapter: string | null
+  expected: number
+  completed: number
+  checks: number
+}
+
+export interface Member {
+  tool: string
+  role: 'member' | 'reference'
+  review_url: string | null
+  chapters: string[]
+  runs: string[]
+}
+
+export interface ComparisonSet {
+  id: string
+  title: string
+  question: string
+  is_default: boolean
+  members: Member[]
+  chapters: string[]
+  coverage: Coverage[]
+}
+
+export interface ScopedExport extends Export { comparison: ComparisonSet }
+
 export interface Export {
+  sets: ComparisonSet[]
+  reviewers: Array<{ label: string; harness: string; model: string; effort: string | null; adversary: string | null; primary: boolean }>
+  issues: Array<{ tool: string; run: string; path: string; reason: string }>
   format: number
   title: string
   repository: string
@@ -226,7 +259,7 @@ export type ViewId = 'overview' | 'repositories' | 'comparison' | 'chapters' | '
 
 /** What the address names: a view and its selection. */
 export type Route =
-  | { view: 'overview'; model: string | null }
+  | { view: 'overview'; model: string | null; member?: string }
   | { view: 'repositories' }
   | { view: 'comparison'; chapter: string; section: string | null; tool: string | null }
   | { view: 'chapters'; chapter: string; line: number | null }

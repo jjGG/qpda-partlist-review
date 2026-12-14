@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("run", [ALPHA_RUN, ALPHA_ADVERSARY_RUN, BETA_RUN, CODEX_RUN])

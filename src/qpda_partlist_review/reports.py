@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import (
@@ -23,7 +23,11 @@ from qpda_partlist_review.fields import (
     texts,
     unique,
 )
-from qpda_partlist_review.partlist import Partlist, Run
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from qpda_partlist_review.partlist import Partlist, Run
 
 REPORT_SCHEMA = 2
 """Schema of the ``qpda:`` block: a report reviews one run."""
@@ -75,8 +79,10 @@ class Verdict:
 
 @dataclass(frozen=True)
 class Defect:
-    """A defect the reviewer noticed: code or output contradicting the documented design, or
-    code that breaks a standard outside the documented entry points the standard concerns.
+    """A defect the reviewer noticed.
+
+    Code or output contradicts the documented design, or code breaks a standard outside the
+    documented entry points the standard concerns.
 
     Defects never change a verdict; they are reported to the tool's authors.
     """
@@ -227,14 +233,17 @@ def front_matter(path: Path) -> dict[str, object]:
             matter is not a YAML mapping.
     """
     if not path.is_file():
-        raise QpdaError(f"{path}: file not found")
+        msg = f"{path}: file not found"
+        raise QpdaError(msg)
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines or lines[0].rstrip() != "---":
-        raise QpdaError(f"{path}: no front matter; the file must start with a line '---'")
+        msg = f"{path}: no front matter; the file must start with a line '---'"
+        raise QpdaError(msg)
     for end in range(1, len(lines)):
         if lines[end].rstrip() in ("---", "..."):
             return mapping(parse_yaml("\n".join(lines[1:end]), str(path)), f"{path}: front matter")
-    raise QpdaError(f"{path}: front matter is not closed by a line '---'")
+    msg = f"{path}: front matter is not closed by a line '---'"
+    raise QpdaError(msg)
 
 
 def qpda_header(path: Path, kind: str) -> dict[str, object]:
@@ -250,12 +259,12 @@ def qpda_header(path: Path, kind: str) -> dict[str, object]:
     where = f"{path}: qpda"
     header = mapping(field(front_matter(path), "qpda", str(path)), where)
     if integer(header, "schema", where) != REPORT_SCHEMA:
-        raise QpdaError(
-            f"{where}.schema: unsupported schema {header['schema']!r}; expected {REPORT_SCHEMA}"
-        )
+        msg = f"{where}.schema: unsupported schema {header['schema']!r}; expected {REPORT_SCHEMA}"
+        raise QpdaError(msg)
     found = text(header, "kind", where)
     if found != kind:
-        raise QpdaError(f'{where}.kind: expected "{kind}", found "{found}"')
+        msg = f'{where}.kind: expected "{kind}", found "{found}"'
+        raise QpdaError(msg)
     return header
 
 
@@ -382,20 +391,22 @@ def load_adversary(path: Path, partlist: Partlist) -> AdversaryReview:
 def _standard(data: dict[str, object], where: str, run: Run) -> str:
     code = text(data, "standard", where)
     if code not in run.standard_codes():
-        raise QpdaError(
+        msg = (
             f"{where}.standard: {code!r} is not a standard of run {run.id!r} "
             f"(sections {', '.join(run.section_ids())})"
         )
+        raise QpdaError(msg)
     return code
 
 
 def _finding(data: dict[str, object], where: str, run: Run) -> FeatureFinding:
     label = text(data, "label", where)
     if label not in run.feature_labels():
-        raise QpdaError(
+        msg = (
             f"{where}.label: {label!r} is not a feature row of run {run.id!r}; "
             "list a feature without a row under new_features"
         )
+        raise QpdaError(msg)
     status = one_of(text(data, "status", where), FEATURE_STATUSES, f"{where}.status")
     if status == "not found":
         return FeatureFinding(label, status)
@@ -432,37 +443,43 @@ def check_complete(
     """Check a fresh review against the current run and the resolved component pins."""
     missing = [code for code in run.standard_codes() if review.verdict(code) is None]
     if missing:
-        raise QpdaError(f"{where}: no verdict for {', '.join(missing)}")
+        msg = f"{where}: no verdict for {', '.join(missing)}"
+        raise QpdaError(msg)
     labels = run.feature_labels()
     known_proposals = set(labels).intersection(feature.label for feature in review.new_features)
     if known_proposals:
-        raise QpdaError(
+        msg = (
             f"{where}: {min(known_proposals)!r} is already a feature row of run {run.id!r}; "
             "list it under features"
         )
+        raise QpdaError(msg)
     rows = [label for label in labels if review.feature(label) is None]
     if rows:
-        raise QpdaError(f"{where}: no entry for the feature rows {'; '.join(rows)}")
+        msg = f"{where}: no entry for the feature rows {'; '.join(rows)}"
+        raise QpdaError(msg)
     submitted = {component.name: component for component in review.components}
     expected_names = {pin.name for pin in pins}
     _check_items([c.name for c in review.components], expected_names, "component", where)
     for pin in pins:
         actual = submitted[pin.name]
         if _repository(actual.repository) != _repository(pin.repository):
-            raise QpdaError(f"{where}: component {pin.name!r} must use repository {pin.repository}")
+            msg = f"{where}: component {pin.name!r} must use repository {pin.repository}"
+            raise QpdaError(msg)
         if actual.version != pin.version or actual.commit != pin.commit:
-            raise QpdaError(
+            msg = (
                 f"{where}: component {pin.name!r} must report version {pin.version!r} "
                 f"at commit {pin.commit}"
             )
+            raise QpdaError(msg)
     prefixes = tuple(f"{_repository(pin.repository)}/blob/{pin.commit}/" for pin in pins)
     for feature in (*review.features, *review.new_features):
         for link in (feature.evidence, feature.documentation):
             if link and not link.startswith(prefixes):
-                raise QpdaError(
+                msg = (
                     f"{where}: feature {feature.label!r}: {link} does not start with "
                     "<repository>/blob/<checked-out commit>/ of a reviewed component"
                 )
+                raise QpdaError(msg)
 
 
 def _repository(url: str) -> str:
@@ -474,9 +491,8 @@ def _check_items(actual: list[str], expected: set[str], what: str, where: str) -
     missing = expected.difference(actual)
     extra = set(actual) - expected
     if missing or extra:
-        raise QpdaError(
-            f"{where}: {what} mismatch: missing {sorted(missing)}, unexpected {sorted(extra)}"
-        )
+        msg = f"{where}: {what} mismatch: missing {sorted(missing)}, unexpected {sorted(extra)}"
+        raise QpdaError(msg)
 
 
 def check_adversary_complete(
@@ -484,10 +500,12 @@ def check_adversary_complete(
 ) -> None:
     """Validate a new adversary report against the review and prompt check it received."""
     if adversary.reviewed_report != ReviewedReport(review.harness, review.model):
-        raise QpdaError(f"{where}: reviewed_report must identify {review.harness} / {review.model}")
+        msg = f"{where}: reviewed_report must identify {review.harness} / {review.model}"
+        raise QpdaError(msg)
     prompt_check = "passed" if prompt_passed else "failed"
     if adversary.prompt_check != prompt_check:
-        raise QpdaError(f"{where}: prompt_check must match the recorded result ({prompt_check})")
+        msg = f"{where}: prompt_check must match the recorded result ({prompt_check})"
+        raise QpdaError(msg)
     _check_items(
         [check.standard for check in adversary.verdict_checks],
         {verdict.standard for verdict in review.verdicts},

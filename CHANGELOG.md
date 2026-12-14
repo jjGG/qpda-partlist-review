@@ -2,12 +2,23 @@
 
 ## 0.1.0
 
+- One site now serves both comparison sets. The selector and shareable links preserve the current view. Export format 10 includes set membership, scores, review coverage, expected reviewers and reasons for omitted evidence.
+- `qpdac grid`, `clone` and `prompts` accept `--set data_import` or `--set all`. The default remains `qpda`. Shared reviews use a single round manifest and are validated against the original pins and prompts before reuse.
+
 - The Docker image sets and verifies a 65,536-token output limit for Qwen and DeepSeek. Keep just their server URLs in `../endpoints.json` outside the checkout.
 - `qpdac grid` continues independent jobs after a failure and returns a failing status at the end.
+- Every active tool gets one Software Packaging and Usability run per model. Its [seven sections and 21 standards](config/standards/sp.md) draw on pyOpenSci's review guide and apply across languages.
+- Split grids now wait for a synced report, session and prompt before checking it. Snakemake can only start models selected by `HARNESSES`, even when a check depends on another machine’s review.
 - `source ./setup.sh [round-name]` prepares a fresh review shell, checks for the local pi configuration and previews the selected round without starting reviews.
 - The checkout includes `bin/qpdacdock` so Docker hosts can update the image and preview reviews without installing Python or uv.
 - `qpdacdock update` and `make image` install the latest GitHub image on this machine and keep the existing image if the download or runtime checks fail. All `qpdacdock` commands require a local Docker socket.
 - `qpdacdock grid all` runs the review host’s grid in Docker. It shares the selected round and keeps the Linux environment separate from the host’s Python environment.
+- The guides now link directly to each task, show a complete AlphaPeptTools configuration and explain overall scores, review status and PSI term requests. The README uses the full QPDAC workflow for review rounds.
+- The repository follows the FGCZ Python Project Reference: `uv.lock` is committed and every hook and CI step runs `--frozen`; Ruff checks the reference's rules (docstrings, security, pylint, pathlib and more); every source module has its own test module; tests cover 100% of lines and branches, with changed-line coverage, a package smoke test, a docs-link check and a strict documentation build in the pre-push stage. CI runs both hook stages, the tests on Python 3.12 with the lowest and on 3.14 with the highest dependency versions, and a weekly dependency audit. `make check` runs the two hook stages
+- `runner.run` (and `api.run`) takes a `RunRequest` with the tool, run, harness, model and run options instead of sixteen parameters
+- The Snakemake helpers moved from `workflow_helpers.py` into the package as `qpda_partlist_review.workflow`; `workflow.smk` imports them from there
+- Coding agents' instruction files in `docs/` (`AGENTS.md` and its links) are left off the published site
+- The console command is `qpdac`. `qpdac --help` and subcommand help use the FGCZ reference CLI format, with typed arguments, choices, and defaults. CLI errors are logged to stderr.
 - Reviews judge every standard of a tool's chapters with rOpenSci's nomenclature: chapters (rOpenSci's general, EDA, regression and unsupervised, and QPDA's own `qp`), numbered sections and standards, sub-items included. Each standard gets Y, N or NA, as rOpenSci's srr compliance assessment does, and a chapter's score is Y / (Y + N + NA). The 32 hand-picked rOpenSci standards, the criteria that bundled standards and the parts are gone: the ten parts are the sections QP1 to QP10 of the `qp` chapter, and QPDA's 16 standards are renumbered QP1.0 to QP10.0.
 - One review covers a run: a set of sections of one chapter, read together. The general chapter runs in two (documentation and tests; the code), `qp` in three (data preparation, statistical model, use and tracing); every other chapter in one. Reports (schema 2) name their `run`; reports of earlier rounds no longer load.
 - Reviewers read our versions of the chapters in `config/standards/`: 65 entries that name an R function, class or tool say what they check instead, each linking to its original in the vendored `standards/`, which now includes the unsupervised chapter. The prompt holds the chapter's intro and the full text of the run's sections, without references. QPDA's standards gain a Typical Y next to their Typical N.

@@ -1,7 +1,7 @@
 schema: 2
 tool: alphapepttools
 title: AlphaPeptTools
-chapters: [general, eda, regression, unsupervised, qp]
+chapters: [general, eda, regression, unsupervised, qp, sp]
 excluded_sections: [QP4, QP10]
 components:
   - name: alphapepttools

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -17,6 +17,9 @@ from qpda_partlist_review.prompts import (
     write_prompts,
 )
 from support import ALPHA_RUN, BETA_RUN, REPO_ROOT, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 ALPHA_TASK = """\
 # Task
@@ -168,12 +171,18 @@ def test_prompt_only_includes_components_configured_for_the_run(repo: Path) -> N
 def test_prompt_needs_current_clones(repo: Path) -> None:
     replace_in(repo / "tools/alpha.yaml", "version: v1.2.0", "version: v1.3.0")
     with pytest.raises(
-        QpdaError, match=r"no clone of alphalib at v1\.3\.0; run `qpda clone alpha`"
+        QpdaError, match=r"no clone of alphalib at v1\.3\.0; run `qpdac clone alpha`"
     ):
         render_prompt(repo, "review", "alpha", "normalisation")
     shutil.rmtree(repo / "clones" / "alpha")
-    with pytest.raises(QpdaError, match=r"clones\.json: not found; run `qpda clone alpha`"):
+    with pytest.raises(QpdaError, match=r"clones\.json: not found; run `qpdac clone alpha`"):
         render_prompt(repo, "review", "alpha", "normalisation")
+
+
+def test_rules_without_front_matter_are_quoted_whole(repo: Path) -> None:
+    (repo / "skills/qpda-review/SKILL.md").write_text("Plain rules.\n", encoding="utf-8")
+    prompt = render_prompt(repo, "review", "alpha", "normalisation")
+    assert "# Rules\n\nPlain rules.\n\n# Required standard IDs\n\n" in prompt
 
 
 def test_unknown_run_is_rejected(repo: Path) -> None:

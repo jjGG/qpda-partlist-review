@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tool": "lightr",
+  "measured_on": "2026-12-14",
+  "components": [
+    {
+      "name": "lightr",
+      "repository": "https://github.com/ropensci/lightr",
+      "version": "d2aafa2518c992660ad9e9e9857da00a98848469",
+      "first_commit": "2018-11-08",
+      "last_commit": "2026-07-06",
+      "commits": 853,
+      "contributors": 37,
+      "tags": 16,
+      "stats": {
+        "revision": "d2aafa2518c992660ad9e9e9857da00a98848469",
+        "first_revision": "4dcb21e72f6df71e2cc46d12244cde8dcc3e2635",
+        "last_revision": "d2aafa2518c992660ad9e9e9857da00a98848469",
+        "first_ai_date": "2025-07-25",
+        "first_ai_revision": "64bf76cf051da579da1e3f82dca5da1664a0accb",
+        "ai_commits": 2,
+        "source_lines": 1464,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/codemeta.yml",
+          ".github/workflows/lint-changed-files.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml",
+          ".github/workflows/touchstone-comment.yaml",
+          ".github/workflows/touchstone-receive.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/lightr; git log d2aafa2518c992660ad9e9e9857da00a98848469; git tag --merged d2aafa2518c992660ad9e9e9857da00a98848469; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

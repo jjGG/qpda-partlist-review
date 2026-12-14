@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "apb2",
+  "measured_on": "2026-12-14",
+  "components": [
+    {
+      "name": "apb2",
+      "repository": "https://github.com/anndata-omics-bridge/apb2",
+      "version": "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17",
+      "first_commit": "2026-08-14",
+      "last_commit": "2026-12-09",
+      "commits": 235,
+      "contributors": 3,
+      "tags": 5,
+      "stats": {
+        "revision": "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17",
+        "first_revision": "d5ce8574cf9f5e7de726615c89dff3965f64e457",
+        "last_revision": "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17",
+        "first_ai_date": "2026-10-20",
+        "first_ai_revision": "5170826de5e0d274b3a92d83ca17a8c2b8515c11",
+        "ai_commits": 45,
+        "source_lines": 19373,
+        "ci_paths": [
+          ".github/workflows/pages.yml",
+          ".github/workflows/publish.yml",
+          ".github/workflows/quality.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/anndata-omics-bridge/apb2; git log 5d66eaa34d14fdcaf41c24f6d0b52debf821dd17; git tag --merged 5d66eaa34d14fdcaf41c24f6d0b52debf821dd17; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

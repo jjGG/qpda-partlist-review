@@ -1,0 +1,11 @@
+schema: 2
+tool: treeio
+title: treeio
+chapters: [general, sp]
+components:
+  - name: treeio
+    repository: https://github.com/bioc/treeio
+    version: "b043dcebe5ae2a0324b90db9f9e0dcbfeb8a1363"
+    licence: Artistic-2.0
+    language: R
+papers: []

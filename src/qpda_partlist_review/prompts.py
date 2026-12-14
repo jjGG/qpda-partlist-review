@@ -11,8 +11,7 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from qpda_partlist_review.chapters import read_chapter
 from qpda_partlist_review.check import SESSION_FILE, check_prompt
@@ -21,8 +20,12 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import Run, load_partlist
 from qpda_partlist_review.reports import REPORT_FILE, load_review
 from qpda_partlist_review.sessions import tool_calls
+from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.sync import feature_rows
-from qpda_partlist_review.tools import load_tool, tool_ids
+from qpda_partlist_review.tools import load_tool
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 type PromptKind = Literal["review", "adversary"]
 """The two kinds of review: a review of a run, or an adversary review of such a review."""
@@ -63,7 +66,8 @@ def prompt_kind(value: str) -> PromptKind:
         return "review"
     if value == "adversary":
         return "adversary"
-    raise QpdaError(f'unknown kind {value!r}; expected "review" or "adversary"')
+    msg = f'unknown kind {value!r}; expected "review" or "adversary"'
+    raise QpdaError(msg)
 
 
 def components_block(clones: tuple[Clone, ...]) -> str:
@@ -81,7 +85,7 @@ def components_block(clones: tuple[Clone, ...]) -> str:
 
 
 def split_prompt(text: str) -> tuple[str, str]:
-    """Split a rendered prompt into its task and the rest, so that ``f"{task}\n\n{rest}"`` is it.
+    r"""Split a rendered prompt into its task and the rest, so that ``f"{task}\n\n{rest}"`` is it.
 
     The task names the tool and its components; the rest, from the rules on, depends only on
     the run and on the repository's skill and standards.
@@ -91,7 +95,8 @@ def split_prompt(text: str) -> tuple[str, str]:
     """
     ends = [index for end in TASK_ENDS if (index := text.find(end)) >= 0]
     if not ends:
-        raise QpdaError(f"the prompt has no {RULES!r} part after its task")
+        msg = f"the prompt has no {RULES!r} part after its task"
+        raise QpdaError(msg)
     return text[: min(ends)], text[min(ends) + 2 :]
 
 
@@ -120,13 +125,28 @@ def render_prompt(
         QpdaError: If a template, the tool entry, a clone or the reviewed review is missing or
             invalid, or the run is unknown.
     """
+    spec = load_partlist(root).run(run)
+    clones = load_clones(root, tool, load_tool(root, tool).components_for(spec))
+    return pinned_prompt(root, kind, tool, spec, clones, reviewed)
+
+
+def pinned_prompt(
+    root: Path,
+    kind: PromptKind,
+    tool: str,
+    run_spec: Run,
+    clones: tuple[Clone, ...],
+    reviewed: Path | None = None,
+) -> str:
+    """Render from resolved component identities, including on hosts without checkouts."""
+    run = run_spec.id
     if (kind == "adversary") != (reviewed is not None):
-        raise QpdaError("an adversary prompt needs the reviewed run, and a review prompt none")
+        msg = "an adversary prompt needs the reviewed run, and a review prompt none"
+        raise QpdaError(msg)
     template_path = root / PROMPTS_DIR / PROMPT_FILES[kind]
     if not template_path.is_file():
-        raise QpdaError(f"{template_path}: file not found")
-    run_spec = load_partlist(root).run(run)
-    clones = load_clones(root, tool, load_tool(root, tool).components_for(run_spec))
+        msg = f"{template_path}: file not found"
+        raise QpdaError(msg)
     task = (
         template_path.read_text(encoding="utf-8")
         .replace("{tool}", tool)
@@ -147,7 +167,7 @@ def render_prompt(
     return "\n\n".join(parts) + "\n"
 
 
-def write_prompts(root: Path, folder: Path) -> list[Path]:
+def write_prompts(root: Path, folder: Path, set_id: str | None = None) -> list[Path]:
     """Write the review prompt of every tool and run to ``<folder>/<tool>/<run>.md``.
 
     Each tool gets the runs of its chapters. The prompts can be read before a review grid; the
@@ -160,19 +180,18 @@ def write_prompts(root: Path, folder: Path) -> list[Path]:
         QpdaError: As :func:`render_prompt`, for example if a tool has no clones yet.
     """
     written: list[Path] = []
-    partlist = load_partlist(root)
-    for tool in tool_ids(root):
-        for run in load_tool(root, tool).runs(partlist):
-            path = folder / tool / f"{run.id}.md"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(render_prompt(root, "review", tool, run.id), encoding="utf-8")
-            written.append(path)
+    for entry, run in load_registry(root).select(set_id):
+        path = folder / entry.tool / f"{run.id}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(render_prompt(root, "review", entry.tool, run.id), encoding="utf-8")
+        written.append(path)
     return written
 
 
 def _read(path: Path) -> str:
     if not path.is_file():
-        raise QpdaError(f"{path}: file not found")
+        msg = f"{path}: file not found"
+        raise QpdaError(msg)
     return path.read_text(encoding="utf-8")
 
 
@@ -219,7 +238,8 @@ def _reviewed_run(root: Path, tool: str, run: str, reviewed: Path) -> list[str]:
     report = reviewed / REPORT_FILE
     review = load_review(report, load_partlist(root))
     if (review.tool, review.run) != (tool, run):
-        raise QpdaError(f"{report}: reviews {review.tool}/{review.run}, not {tool}/{run}")
+        msg = f"{report}: reviews {review.tool}/{review.run}, not {tool}/{run}"
+        raise QpdaError(msg)
     scope = {
         "reviewed_report": {"harness": review.harness, "model": review.model},
         "standard_codes": [verdict.standard for verdict in review.verdicts],

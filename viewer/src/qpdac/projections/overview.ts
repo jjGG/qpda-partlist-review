@@ -32,7 +32,7 @@ export function tiles (data: Export): Tile[] {
   return [
     { label: 'Tools compared', value: data.tools.length },
     { label: 'Chapters', value: data.chapters.length },
-    { label: 'Standards judged', value: data.standards.length },
+    { label: 'Standards in scope', value: data.standards.length },
     { label: 'Reviews', value: data.reviews.length },
     { label: 'Adversary checks', value: data.reviews.reduce((total, review) => total + review.adversaries.length, 0) }
   ]

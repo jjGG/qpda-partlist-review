@@ -6,12 +6,14 @@ to fix.
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
 
 from qpda_partlist_review.errors import QpdaError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def read_yaml(path: Path) -> object:
@@ -27,7 +29,8 @@ def read_yaml(path: Path) -> object:
         QpdaError: If the file is missing or is not valid YAML.
     """
     if not path.is_file():
-        raise QpdaError(f"{path}: file not found")
+        msg = f"{path}: file not found"
+        raise QpdaError(msg)
     return parse_yaml(path.read_text(encoding="utf-8"), str(path))
 
 
@@ -47,7 +50,8 @@ def parse_yaml(text: str, where: str) -> object:
     try:
         return yaml.safe_load(text)
     except yaml.YAMLError as error:
-        raise QpdaError(f"{where}: invalid YAML: {error}") from error
+        msg = f"{where}: invalid YAML: {error}"
+        raise QpdaError(msg) from error
 
 
 def mapping(value: object, where: str) -> dict[str, object]:
@@ -57,7 +61,8 @@ def mapping(value: object, where: str) -> dict[str, object]:
         QpdaError: If ``value`` is not a mapping.
     """
     if not isinstance(value, dict):
-        raise QpdaError(f"{where}: expected a mapping, got {value!r}")
+        msg = f"{where}: expected a mapping, got {value!r}"
+        raise QpdaError(msg)
     return cast("dict[str, object]", value)
 
 
@@ -75,7 +80,8 @@ def field(data: dict[str, object], key: str, where: str) -> object:
         QpdaError: If the key is missing.
     """
     if key not in data:
-        raise QpdaError(f"{where}: missing key {key!r}")
+        msg = f"{where}: missing key {key!r}"
+        raise QpdaError(msg)
     return data[key]
 
 
@@ -87,7 +93,8 @@ def text(data: dict[str, object], key: str, where: str) -> str:
     """
     value = field(data, key, where)
     if not isinstance(value, str):
-        raise QpdaError(f"{where}.{key}: expected a string, got {value!r}; quote it in YAML")
+        msg = f"{where}.{key}: expected a string, got {value!r}; quote it in YAML"
+        raise QpdaError(msg)
     return value
 
 
@@ -110,7 +117,8 @@ def integer(data: dict[str, object], key: str, where: str) -> int:
     """
     value = field(data, key, where)
     if isinstance(value, bool) or not isinstance(value, int):
-        raise QpdaError(f"{where}.{key}: expected an integer, got {value!r}")
+        msg = f"{where}.{key}: expected an integer, got {value!r}"
+        raise QpdaError(msg)
     return value
 
 
@@ -122,7 +130,8 @@ def flag(data: dict[str, object], key: str, where: str) -> bool:
     """
     value = field(data, key, where)
     if not isinstance(value, bool):
-        raise QpdaError(f"{where}.{key}: expected true or false, got {value!r}")
+        msg = f"{where}.{key}: expected true or false, got {value!r}"
+        raise QpdaError(msg)
     return value
 
 
@@ -144,7 +153,8 @@ def items(data: dict[str, object], key: str, where: str, optional: bool = False)
     if value is None:
         return []
     if not isinstance(value, list):
-        raise QpdaError(f"{where}.{key}: expected a list, got {value!r}")
+        msg = f"{where}.{key}: expected a list, got {value!r}"
+        raise QpdaError(msg)
     return cast("list[object]", value)
 
 
@@ -172,7 +182,8 @@ def texts(data: dict[str, object], key: str, where: str, optional: bool = False)
     values = items(data, key, where, optional)
     for index, value in enumerate(values):
         if not isinstance(value, str):
-            raise QpdaError(f"{where}.{key}[{index}]: expected a string, got {value!r}")
+            msg = f"{where}.{key}[{index}]: expected a string, got {value!r}"
+            raise QpdaError(msg)
     return tuple(cast("list[str]", values))
 
 
@@ -190,15 +201,18 @@ def read_tsv(path: Path, columns: tuple[str, ...]) -> list[tuple[dict[str, str],
         QpdaError: If the file is missing, the header differs, or a row has another cell count.
     """
     if not path.is_file():
-        raise QpdaError(f"{path}: file not found")
+        msg = f"{path}: file not found"
+        raise QpdaError(msg)
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines or tuple(lines[0].split("\t")) != columns:
-        raise QpdaError(f"{path}: expected the tab-separated columns {', '.join(columns)}")
+        msg = f"{path}: expected the tab-separated columns {', '.join(columns)}"
+        raise QpdaError(msg)
     rows: list[tuple[dict[str, str], str]] = []
     for number, line in enumerate(lines[1:], start=2):
         cells = line.split("\t")
         if len(cells) != len(columns):
-            raise QpdaError(f"{path}:{number}: expected {len(columns)} cells, found {len(cells)}")
+            msg = f"{path}:{number}: expected {len(columns)} cells, found {len(cells)}"
+            raise QpdaError(msg)
         rows.append((dict(zip(columns, cells, strict=True)), f"{path}:{number}"))
     return rows
 
@@ -211,7 +225,8 @@ def one_of(value: str, allowed: tuple[str, ...], where: str) -> str:
     """
     if value not in allowed:
         choices = ", ".join(f'"{choice}"' for choice in allowed)
-        raise QpdaError(f'{where}: "{value}" is not one of {choices}')
+        msg = f'{where}: "{value}" is not one of {choices}'
+        raise QpdaError(msg)
     return value
 
 
@@ -224,5 +239,6 @@ def unique(values: list[str], what: str, where: str) -> None:
     seen: set[str] = set()
     for value in values:
         if value in seen:
-            raise QpdaError(f"{where}: duplicate {what} {value!r}")
+            msg = f"{where}: duplicate {what} {value!r}"
+            raise QpdaError(msg)
         seen.add(value)

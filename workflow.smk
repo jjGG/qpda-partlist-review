@@ -1,5 +1,5 @@
 # By default, run missing primary reviews for the default models in config/review-grid.yaml.
-# The explicit "all" target runs the full review grid, adversaries and site build.
+# The "all" and "site" targets run the selected grid, then rebuild the shared site.
 #   .venv/bin/snakemake -s workflow.smk -n                              # what would run
 #   .venv/bin/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2
 # See docs/running.md.
@@ -7,11 +7,12 @@
 import os
 from pathlib import Path
 
-from workflow_helpers import (
+from qpda_partlist_review.workflow import (
     adversary_targets,
     codex_slots,
     default_review_targets,
     endpoint_slots,
+    local_label_pattern,
     review_targets,
     run_args,
     tool_ids,
@@ -20,7 +21,8 @@ from workflow_helpers import (
 configfile: "config/review-grid.yaml"
 
 ROOT = Path(workflow.basedir)
-QPDA = ".venv/bin/qpda"
+QPDAC = ".venv/bin/qpdac"
+LOCAL_LABELS = local_label_pattern(config)
 
 # Reviews live in a round folder outside git; reviews is a link to it (make round ROUND=<folder>).
 # Without the link, runs would land in an untracked folder of the checkout that no sync copies.
@@ -36,7 +38,7 @@ wildcard_constraints:
     tool="[a-z0-9_]+",
     run_id="[a-z_]+",
     label="[a-z0-9-]+",
-    adv="[a-z0-9-]+",
+    adv=LOCAL_LABELS,
 
 
 rule primary_reviews:
@@ -45,16 +47,42 @@ rule primary_reviews:
         default_review_targets(ROOT, config),
 
 
+REVIEWS = review_targets(ROOT, config)
+CHECKS = adversary_targets(ROOT, config)
+PROFILES = expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config))
+
+
+rule selected_review:
+    input: REVIEWS
+
+
+rule selected_adversary:
+    input: REVIEWS, CHECKS
+
+
+rule selected_profile:
+    input: PROFILES
+
+
+# The shared export also sees additions and removals outside this selection.
+# A rule with a shell command and no outputs runs every time it is requested.
 rule all:
-    input:
-        site="build/site/index.html",
+    input: REVIEWS, CHECKS, PROFILES
+    log: "logs/site.log"
+    shell: "make docs > {log:q} 2>&1"
+
+
+use rule all as site
 
 
 # Reviews are expensive: inputs are ancient(), so editing a tool entry, the chapters or a
 # prompt does not rerun finished reviews. Rerun deliberately with -R review or -f <report.md>.
-# qpda run checks out a tool's components itself on first use; the clones are no input here,
+# qpdac run checks out a tool's components itself on first use; the clones are no input here,
 # so cloning never makes finished reviews look outdated.
 rule review:
+    # A local adversary may read a synced review, but must never rerun its remote model.
+    wildcard_constraints:
+        label=LOCAL_LABELS,
     input:
         tool=ancient("tools/{tool}.yaml"),
         partlist=ancient("config/partlist.yaml"),
@@ -71,7 +99,7 @@ rule review:
     log:
         "logs/review/{tool}/{run_id}/{label}.log",
     shell:
-        "{QPDA} run {wildcards.tool} {wildcards.run_id} {params.args} > {log:q} 2>&1"
+        "{QPDAC} run {wildcards.tool} {wildcards.run_id} {params.args} > {log:q} 2>&1"
 
 
 rule adversary:
@@ -90,7 +118,7 @@ rule adversary:
     log:
         "logs/adversary/{tool}/{run_id}/{label}/{adv}.log",
     shell:
-        "{QPDA} run {wildcards.tool} {wildcards.run_id} --kind adversary"
+        "{QPDAC} run {wildcards.tool} {wildcards.run_id} --kind adversary"
         " --report {input.report:q} {params.args} > {log:q} 2>&1"
 
 
@@ -103,27 +131,4 @@ rule profile:
     log:
         "logs/profile/{tool}.log",
     shell:
-        "{QPDA} profile {wildcards.tool} > {log:q} 2>&1"
-
-
-rule site:
-    input:
-        partlist="config/partlist.yaml",
-        schema="config/schema.sql",
-        tables=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "config").glob("*.tsv")),
-        tools=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "tools").glob("*.yaml")),
-        reviews=review_targets(ROOT, config),
-        adversary=adversary_targets(ROOT, config),
-        profiles=expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config)),
-        config="docs/mkdocs.yml",
-        pages=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md")),
-        stylesheet="docs/assets/site.css",
-        footer="docs/overrides/main.html",
-        logos=sorted(str(path.relative_to(ROOT)) for path in (ROOT / "docs/assets/institutions").iterdir()),
-        viewer="src/qpda_partlist_review/viewer/web/index.html",
-    output:
-        site="build/site/index.html",
-    log:
-        "logs/site.log",
-    shell:
-        "make docs > {log:q} 2>&1"
+        "{QPDAC} profile {wildcards.tool} > {log:q} 2>&1"

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "tool": "treeio",
+  "measured_on": "2026-12-14",
+  "components": [
+    {
+      "name": "treeio",
+      "repository": "https://github.com/bioc/treeio",
+      "version": "b043dcebe5ae2a0324b90db9f9e0dcbfeb8a1363",
+      "first_commit": "2016-12-06",
+      "last_commit": "2026-11-23",
+      "commits": 640,
+      "contributors": 24,
+      "tags": 0,
+      "stats": {
+        "revision": "b043dcebe5ae2a0324b90db9f9e0dcbfeb8a1363",
+        "first_revision": "9aeffe990577d808cb40319eb45bebbe9fa32099",
+        "last_revision": "b043dcebe5ae2a0324b90db9f9e0dcbfeb8a1363",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2979,
+        "ci_paths": [
+          ".travis.yml",
+          "appveyor.yml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/bioc/treeio; git log b043dcebe5ae2a0324b90db9f9e0dcbfeb8a1363; git tag --merged b043dcebe5ae2a0324b90db9f9e0dcbfeb8a1363; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

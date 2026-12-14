@@ -1,0 +1,11 @@
+schema: 2
+tool: apb2
+title: APB2
+chapters: [general, sp]
+components:
+  - name: apb2
+    repository: https://github.com/anndata-omics-bridge/apb2
+    version: "5d66eaa34d14fdcaf41c24f6d0b52debf821dd17"
+    licence: MIT
+    language: Python
+papers: []

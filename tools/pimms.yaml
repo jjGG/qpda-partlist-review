@@ -1,7 +1,7 @@
 schema: 2
 tool: pimms
 title: PIMMS
-chapters: [general, eda, regression, unsupervised, qp]
+chapters: [general, eda, regression, unsupervised, qp, sp]
 excluded_sections: [QP4]
 components:
   - name: PIMMS

@@ -198,3 +198,24 @@ QP8.0	QP8	Recorded history of each value	config/standards/qp.md#L101
 QP8.1	QP8	Record of processing steps	config/standards/qp.md#L105
 QP9.0	QP9	Record of versions, parameters and seeds	config/standards/qp.md#L114
 QP10.0	QP10	Reuse of interface settings	config/standards/qp.md#L123
+SP1.0	SP1	Problem statement	config/standards/sp.md#L15
+SP1.1	SP1	Intended users and applications	config/standards/sp.md#L19
+SP1.2	SP1	Relationship to other tools	config/standards/sp.md#L23
+SP2.0	SP2	User installation instructions	config/standards/sp.md#L32
+SP2.1	SP2	Runtime and system requirements	config/standards/sp.md#L36
+SP2.2	SP2	Declared runtime dependencies	config/standards/sp.md#L40
+SP3.0	SP3	Quickstart workflow	config/standards/sp.md#L50
+SP3.1	SP3	Example data	config/standards/sp.md#L54
+SP3.2	SP3	Expected results	config/standards/sp.md#L58
+SP4.0	SP4	Discoverable documentation	config/standards/sp.md#L67
+SP4.1	SP4	Inputs, defaults and outputs	config/standards/sp.md#L71
+SP4.2	SP4	Usage examples	config/standards/sp.md#L75
+SP5.0	SP5	Local test instructions	config/standards/sp.md#L84
+SP5.1	SP5	Tests on proposed changes	config/standards/sp.md#L88
+SP5.2	SP5	Installed software checks	config/standards/sp.md#L92
+SP6.0	SP6	Problem reports and support	config/standards/sp.md#L101
+SP6.1	SP6	Development and submission instructions	config/standards/sp.md#L105
+SP6.2	SP6	Code of conduct	config/standards/sp.md#L109
+SP7.0	SP7	Software name and version	config/standards/sp.md#L118
+SP7.1	SP7	Authors, maintainers and contact	config/standards/sp.md#L122
+SP7.2	SP7	Citation instructions	config/standards/sp.md#L126

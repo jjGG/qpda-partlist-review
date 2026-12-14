@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// Copy the built viewer into the Python package's web root, which `qpda publish` copies to
+// Copy the built viewer into the Python package's web root, which `qpdac publish` copies to
 // the site root. With --check, fail when the packaged bundle differs from a fresh build.
 
 const viewer = fileURLToPath(new URL('../', import.meta.url))

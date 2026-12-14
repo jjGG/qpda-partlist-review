@@ -1,6 +1,6 @@
 # Runs
 
-<!-- Rendered from config/chapters.tsv, config/sections.tsv, config/standards.tsv, config/runs.tsv, config/run_sections.tsv, config/features.tsv and config/feature_terms.tsv by `qpda sync`. -->
+<!-- Rendered from config/chapters.tsv, config/sections.tsv, config/standards.tsv, config/runs.tsv, config/run_sections.tsv, config/features.tsv and config/feature_terms.tsv by `qpdac sync`. -->
 
 ## G docs & tests
 
@@ -538,3 +538,37 @@ No feature rows.
     - Scope. Provides a browser-based interface to the analysis tool.
 - interactive result exploration
     - Scope. Lets users interactively inspect analysis results.
+
+## Software packaging and usability
+
+- id: `sp`
+- chapter: Software Packaging and Usability (`sp`)
+- sections: SP1 Purpose and scope, SP2 Installation and dependencies, SP3 Getting started, SP4 Interface and usability, SP5 Automated quality assurance, SP6 Community and contribution, SP7 Metadata and citation
+
+### Standards
+
+- `SP1.0` Problem statement: [config/standards/sp.md#L15](config/standards/sp.md#L15)
+- `SP1.1` Intended users and applications: [config/standards/sp.md#L19](config/standards/sp.md#L19)
+- `SP1.2` Relationship to other tools: [config/standards/sp.md#L23](config/standards/sp.md#L23)
+- `SP2.0` User installation instructions: [config/standards/sp.md#L32](config/standards/sp.md#L32)
+- `SP2.1` Runtime and system requirements: [config/standards/sp.md#L36](config/standards/sp.md#L36)
+- `SP2.2` Declared runtime dependencies: [config/standards/sp.md#L40](config/standards/sp.md#L40)
+- `SP3.0` Quickstart workflow: [config/standards/sp.md#L50](config/standards/sp.md#L50)
+- `SP3.1` Example data: [config/standards/sp.md#L54](config/standards/sp.md#L54)
+- `SP3.2` Expected results: [config/standards/sp.md#L58](config/standards/sp.md#L58)
+- `SP4.0` Discoverable documentation: [config/standards/sp.md#L67](config/standards/sp.md#L67)
+- `SP4.1` Inputs, defaults and outputs: [config/standards/sp.md#L71](config/standards/sp.md#L71)
+- `SP4.2` Usage examples: [config/standards/sp.md#L75](config/standards/sp.md#L75)
+- `SP5.0` Local test instructions: [config/standards/sp.md#L84](config/standards/sp.md#L84)
+- `SP5.1` Tests on proposed changes: [config/standards/sp.md#L88](config/standards/sp.md#L88)
+- `SP5.2` Installed software checks: [config/standards/sp.md#L92](config/standards/sp.md#L92)
+- `SP6.0` Problem reports and support: [config/standards/sp.md#L101](config/standards/sp.md#L101)
+- `SP6.1` Development and submission instructions: [config/standards/sp.md#L105](config/standards/sp.md#L105)
+- `SP6.2` Code of conduct: [config/standards/sp.md#L109](config/standards/sp.md#L109)
+- `SP7.0` Software name and version: [config/standards/sp.md#L118](config/standards/sp.md#L118)
+- `SP7.1` Authors, maintainers and contact: [config/standards/sp.md#L122](config/standards/sp.md#L122)
+- `SP7.2` Citation instructions: [config/standards/sp.md#L126](config/standards/sp.md#L126)
+
+### Feature rows
+
+No feature rows.

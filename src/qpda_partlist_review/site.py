@@ -1,7 +1,7 @@
 """Stage the guides and report pages for the Zensical site under ``docs/site-src/``.
 
 The published site serves this build under ``docs/``; the comparison itself is the viewer,
-which reads ``qpda export``.
+which reads ``qpdac export``.
 """
 
 from __future__ import annotations
@@ -10,13 +10,16 @@ import json
 import re
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from qpda_partlist_review.assemble import load_comparison
 from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE
 from qpda_partlist_review.fields import as_mapping
-from qpda_partlist_review.partlist import Partlist, load_partlist
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, load_run_info
-from qpda_partlist_review.tools import tool_ids
+
+if TYPE_CHECKING:
+    from qpda_partlist_review.partlist import Partlist
 
 SITE_SOURCE = Path("docs/site-src")
 """Staged site source, relative to the repository root."""
@@ -32,12 +35,15 @@ title: Guides
 # QPDAC guides
 
 How the Quantitative Proteomics Downstream Analysis Comparison is built: the chapters, sections,
-standards and features a review fills in, how the reviews are run, and why. Every review report is a page of this
-site, linked from the comparison.
+standards and features a review fills in, how the reviews are run, and why. Every review report
+is a page of this site, linked from the comparison.
 
 <a href="../">Open the comparison</a>
 """
 """Start page of the guides; the link leads back to the viewer one folder up."""
+
+AGENT_FILES = frozenset({"AGENTS.md", "CLAUDE.md", "GEMINI.md"})
+"""Instructions for coding agents in ``docs/``; they are not guides and stay off the site."""
 
 ASSETS_DIR = "assets"
 """Folder of the site's style sheet and logos, below ``docs/``."""
@@ -71,8 +77,9 @@ def stage_site(root: Path) -> Path:
     """Collect the guides and report pages under ``docs/site-src/``.
 
     The folder is emptied first. It receives a start page, the guides from ``docs/`` at its
-    root, their style sheet and logos, and every review and adversary review of an active
-    tool at its path under ``reviews/``, with its session file and ``run.json`` next to it.
+    root (not the coding agents' instruction files), their style sheet and logos, and every
+    review and adversary review of an active tool at its path under ``reviews/``, with its
+    session file and ``run.json`` next to it.
     Reviews of tools archived under ``tools/archived/`` stay in the repository but are left
     off the site. Report pages are rewritten for reading, see :func:`report_page`; the files
     under ``reviews/`` stay as the agents wrote them.
@@ -86,25 +93,22 @@ def stage_site(root: Path) -> Path:
     Raises:
         QpdaError: If the chapters are invalid or a report has no valid front matter.
     """
-    partlist = load_partlist(root)
+    comparison = load_comparison(root)
+    partlist = comparison.partlist
     target = root / SITE_SOURCE
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
     _write(target / INDEX_PAGE, INDEX)
     for page in sorted((root / "docs").glob("*.md")):
-        shutil.copyfile(page, target / page.name)
+        if page.name not in AGENT_FILES:
+            shutil.copyfile(page, target / page.name)
     if (root / "docs" / ASSETS_DIR).is_dir():
         shutil.copytree(root / "docs" / ASSETS_DIR, target / ASSETS_DIR)
-    reports = (
-        report
-        for tool in tool_ids(root)
-        for report in sorted((root / "reviews" / tool).glob(f"*/*/{REPORT_FILE}"))
-    )
-    for report in reports:
-        run_dir = report.parent
-        staged = target / run_dir.relative_to(root)
-        adversaries = sorted(run_dir.glob(f"adversary/*/{ADVERSARY_FILE}"))
+    for run in comparison.runs:
+        run_dir = (root / run.path).parent
+        staged = target / run.path.parent
+        adversaries = [root / check.path for check in run.adversaries]
         links = [
             f"[{model_name(path.parent)}](adversary/{path.parent.name}/{ADVERSARY_FILE})"
             for path in adversaries
@@ -142,7 +146,8 @@ def escape_tags(text: str) -> str:
                 BARE_BRACKETS.sub(r"\\[\1\\]", TAG_START.sub("&lt;", piece))
                 for piece in pieces[::2]
             ]
-            line = "`".join(pieces)
+            lines.append("`".join(pieces))
+            continue
         lines.append(line)
     return "\n".join(lines)
 
@@ -241,8 +246,7 @@ def _stage_run(run_dir: Path, staged: Path, name: str, partlist: Partlist, note:
         (SESSION_FILE, SESSION_FILE),
         (RUN_INFO_FILE, RUN_INFO_FILE),
     ):
-        if (run_dir / file).is_file():
-            shutil.copyfile(run_dir / file, staged / copy)
+        shutil.copyfile(run_dir / file, staged / copy)
     _write(staged / name, report_page(run_dir / name, partlist, note))
 
 

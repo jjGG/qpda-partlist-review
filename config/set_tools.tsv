@@ -1,0 +1,14 @@
+set_id	tool	role	review_url
+qpda	alphapepttools	member	
+qpda	dapar	member	
+qpda	deprot	member	
+qpda	msmu	member	
+qpda	pimms	member	
+qpda	prolfqua	member	
+qpda	proteobridge	member	
+qpda	proteopy	member	
+data_import	apb2	member	
+data_import	proteobridge	member	
+data_import	lightr	reference	https://github.com/ropensci/software-review/issues/267
+data_import	treeio	reference	https://github.com/ropensci/software-review/issues/179
+data_import	plater	reference	https://github.com/ropensci/software-review/issues/60

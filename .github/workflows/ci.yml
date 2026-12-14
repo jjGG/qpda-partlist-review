@@ -1,0 +1,90 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DIFF_COVER_BASE: ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'main' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install
+
+      - name: Sync locked environment
+        run: uv sync --frozen --group docs
+
+      # The viewer hooks type-check, test and rebuild the TypeScript viewer.
+      - name: Install Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0, as in apb-studio
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+
+      - name: Install viewer dependencies
+        run: npm --prefix viewer ci
+
+      - name: Run pre-commit checks
+        run: uv run --no-sync pre-commit run --hook-stage pre-commit --all-files
+
+      - name: Run pre-push checks
+        run: uv run --no-sync pre-commit run --hook-stage pre-push --all-files
+
+  tests-matrix:
+    name: tests (py${{ matrix.python }}, ${{ matrix.resolution }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.12"
+            resolution: "lowest-direct"
+          - python: "3.14"
+            resolution: "highest"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install ${{ matrix.python }}
+
+      - name: Sync environment (${{ matrix.resolution }})
+        run: uv sync --python ${{ matrix.python }} --resolution ${{ matrix.resolution }}
+
+      - name: Run tests with branch coverage
+        # The 100% threshold comes from [tool.coverage.report] in pyproject.toml,
+        # the same source the pytest-coverage hook uses -- not a duplicated flag.
+        run: >-
+          uv run --no-sync python -m pytest
+          --cov=qpda_partlist_review
+          --cov-branch
+          --cov-report=term-missing

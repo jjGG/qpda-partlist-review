@@ -31,11 +31,15 @@ OPENALEX_WORKS = "https://api.openalex.org/works/doi:"
 USER_AGENT = "qpda-partlist-review"
 """User agent sent with HTTP requests."""
 
+MAX_PERCENT = 100
+"""The largest coverage percentage a report or log can state."""
+
 ATTRIBUTION_TRAILERS = (
     "%(trailers:key=Assisted-by,key=AI-assisted-by,key=Generated-by,key=Co-authored-by)"
 )
 AI_ATTRIBUTION = re.compile(
-    r"^AI-assisted-by:|\b(?:AI (?:coding agent|assistant)|Codex|ChatGPT|OpenAI|Claude Code|Claude (?:Opus|Sonnet|Haiku)|"
+    r"^AI-assisted-by:|\b(?:AI (?:coding agent|assistant)|Codex|ChatGPT|OpenAI|Claude Code|"
+    r"Claude (?:Opus|Sonnet|Haiku)|"
     r"Anthropic|Copilot|Gemini|Cursor Bot)\b|cursoragent@|cursor\.com|@anthropic\.com",
     re.IGNORECASE | re.MULTILINE,
 )
@@ -170,13 +174,15 @@ def fetch_json(url: str) -> object:
     Raises:
         QpdaError: If the URL cannot be read or the body is not JSON.
     """
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    # File URLs are allowed on purpose: tests and offline profiles read saved responses.
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
             body: bytes = response.read()
         return json.loads(body)
     except (OSError, ValueError) as error:
-        raise QpdaError(f"{url}: {error}") from error
+        msg = f"{url}: {error}"
+        raise QpdaError(msg) from error
 
 
 def git_history(repository: str, version: str) -> GitHistory:
@@ -211,7 +217,8 @@ def _measure_repository(repository: str, version: str, clone: Path) -> GitHistor
     fields = log.split("\0")[:-1]
     commits = list(zip(fields[::4], fields[1::4], fields[2::4], fields[3::4], strict=True))
     if not commits:
-        raise QpdaError(f"{repository} at {version}: no commits")
+        msg = f"{repository} at {version}: no commits"
+        raise QpdaError(msg)
     first = min(commits, key=lambda commit: commit[1])
     last = max(commits, key=lambda commit: commit[1])
     attributed = [commit for commit in commits if AI_ATTRIBUTION.search(commit[3])]
@@ -313,7 +320,8 @@ def _coverage(
         if not _regular(clone / path):
             continue
         try:
-            report = ET.parse(clone / path).getroot()
+            # A checked-out tool's own coverage report; defusedxml would add a dependency.
+            report = ET.parse(clone / path).getroot()  # noqa: S314
             percent = _percentage(float(report.attrib["line-rate"]) * 100)
         except (ET.ParseError, KeyError, ValueError):
             continue
@@ -354,17 +362,17 @@ def _workflow_coverage(
             run_id = integer(run, "id", where)
             jobs_endpoint = f"{api}/runs/{run_id}/jobs?per_page=50"
             jobs = mappings(mapping(json.loads(_gh(gh, jobs_endpoint)), api), "jobs", api)
-            for job, where in jobs:
+            for job, job_where in jobs:
                 if job.get("conclusion") != "success":
                     continue
-                steps = mappings(job, "steps", where, optional=True)
+                steps = mappings(job, "steps", job_where, optional=True)
                 if not any(
                     "coverage" in text(step, "name", label).lower()
                     and step.get("conclusion") == "success"
                     for step, label in steps
                 ):
                     continue
-                job_id = integer(job, "id", where)
+                job_id = integer(job, "id", job_where)
                 log = _gh(gh, f"{api}/jobs/{job_id}/logs")
                 match = LOG_COVERAGE.search(log)
                 if match and (percent := _percentage(match[1])) is not None:
@@ -375,7 +383,7 @@ def _workflow_coverage(
 
 
 def _gh(executable: str, endpoint: str) -> str:
-    return subprocess.check_output(
+    return subprocess.check_output(  # noqa: S603 (argument list, no shell)
         [executable, "api", endpoint],
         text=True,
         errors="replace",
@@ -390,7 +398,7 @@ def _percentage(value: object) -> float | None:
             number = float(value)
         except (ValueError, OverflowError):
             return None
-        if math.isfinite(number) and 0 <= number <= 100:
+        if math.isfinite(number) and 0 <= number <= MAX_PERCENT:
             return number
     return None
 
@@ -465,7 +473,8 @@ def load_profile(root: Path, tool_id: str) -> ToolProfile | None:
     try:
         data = mapping(json.loads(path.read_text(encoding="utf-8")), where)
     except json.JSONDecodeError as error:
-        raise QpdaError(f"{where}: invalid JSON: {error}") from error
+        msg = f"{where}: invalid JSON: {error}"
+        raise QpdaError(msg) from error
     return ToolProfile(
         tool=text(data, "tool", where),
         measured_on=text(data, "measured_on", where),
@@ -551,7 +560,7 @@ def _profile_json(profile: ToolProfile) -> dict[str, object]:
 
 def _git(*arguments: str) -> str:
     command = ["git", *arguments]
-    completed = subprocess.run(
+    completed = subprocess.run(  # noqa: S603 (argument list, no shell)
         command,
         capture_output=True,
         text=True,
@@ -560,5 +569,6 @@ def _git(*arguments: str) -> str:
         check=False,
     )
     if completed.returncode != 0:
-        raise QpdaError(f"{' '.join(command)} failed: {completed.stderr.strip()}")
+        msg = f"{' '.join(command)} failed: {completed.stderr.strip()}"
+        raise QpdaError(msg)
     return completed.stdout

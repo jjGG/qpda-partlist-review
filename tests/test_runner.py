@@ -15,10 +15,11 @@ from fake_harness import CODEX_ACCOUNT_ID, CODEX_USER_ID
 from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.prompts import render_prompt
-from qpda_partlist_review.runinfo import load_run_info
+from qpda_partlist_review.runinfo import load_run_info, model_slug
 from qpda_partlist_review.runner import (
     CLAUDE_ALLOWED_TOOLS,
     Harness,
+    RunRequest,
     claude_command,
     claude_config_dir,
     codex_command,
@@ -28,7 +29,6 @@ from qpda_partlist_review.runner import (
     find_codex_session,
     find_pi_session,
     harness_usage,
-    model_slug,
     parse_harness,
     pi_agent_dir_default,
     pi_command,
@@ -192,7 +192,10 @@ def test_dry_run_copies_the_code_read_only_and_passes_the_whole_prompt(
     repo: Path, tmp_path: Path
 ) -> None:
     result = run(
-        repo, "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path, execute=False
+        repo,
+        RunRequest(
+            "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path, execute=False
+        ),
     )
     assert result.destination is None
     assert result.run_dir.parent == tmp_path
@@ -214,13 +217,15 @@ def test_dry_run_copies_the_code_read_only_and_passes_the_whole_prompt(
 def test_dry_run_of_pi_loads_no_skill(repo: Path, tmp_path: Path) -> None:
     result = run(
         repo,
-        "beta",
-        "normalisation",
-        "pi",
-        "anthropic/m",
-        workdir_base=tmp_path,
-        pi_agent_dir=tmp_path / "agent",
-        execute=False,
+        RunRequest(
+            "beta",
+            "normalisation",
+            "pi",
+            "anthropic/m",
+            workdir_base=tmp_path,
+            pi_agent_dir=tmp_path / "agent",
+            execute=False,
+        ),
     )
     command = list(result.command)
     assert "--skill" not in command
@@ -233,14 +238,16 @@ def test_dry_run_of_codex_has_only_the_code(repo: Path, tmp_path: Path, kind: st
     report = repo / ALPHA_RUN / "report.md"
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "codex",
-        "gpt-6.2-sol",
-        kind="review" if kind == "review" else "adversary",
-        report=None if kind == "review" else report,
-        workdir_base=tmp_path,
-        execute=False,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "codex",
+            "gpt-6.2-sol",
+            kind="review" if kind == "review" else "adversary",
+            report=None if kind == "review" else report,
+            workdir_base=tmp_path,
+            execute=False,
+        ),
     )
     assert [path.name for path in result.run_dir.iterdir()] == ["src"]
     prompt = render_prompt(
@@ -259,12 +266,14 @@ def test_review_run_with_fake_claude(
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "claude-code",
-        "claude-opus-4-1",
-        force=True,
-        workdir_base=_linked_base(tmp_path),
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "claude-code",
+            "claude-opus-4-1",
+            force=True,
+            workdir_base=_linked_base(tmp_path),
+        ),
     )
     destination = repo / ALPHA_RUN
     assert result.destination == destination
@@ -301,16 +310,43 @@ def test_run_produces_report_for_an_excluded_section(
 
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "claude-code",
-        "claude-opus-4-1",
-        force=True,
-        workdir_base=tmp_path,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "claude-code",
+            "claude-opus-4-1",
+            force=True,
+            workdir_base=tmp_path,
+        ),
     )
 
     assert result.destination == report.parent
     assert report.is_file()
+
+
+@pytest.mark.usefixtures("verified")
+@pytest.mark.parametrize("external", [True, False])
+def test_adversary_rechecks_its_dependency_at_launch(
+    repo: Path, tmp_path: Path, external: bool
+) -> None:
+    path = repo / CODEX_RUN / "report.md"
+    if external:
+        path = path.rename(tmp_path / "report.md")
+    else:
+        (path.parent / "prompt.md").unlink()
+    with pytest.raises(QpdaError, match="from this round" if external else "prompt.md: not found"):
+        run(
+            repo,
+            RunRequest(
+                "alpha",
+                "normalisation",
+                "claude-code",
+                "claude-opus-4-1",
+                kind="adversary",
+                report=path,
+                workdir_base=tmp_path,
+            ),
+        )
 
 
 def test_adversary_run_with_fake_pi(
@@ -329,14 +365,16 @@ def test_adversary_run_with_fake_pi(
     (repo / ALPHA_ADVERSARY_RUN / "adversary.md").unlink()
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "pi",
-        "anthropic/claude-sonnet-4-5",
-        kind="adversary",
-        report=repo / ALPHA_RUN / "report.md",
-        force=True,
-        workdir_base=tmp_path,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "pi",
+            "anthropic/claude-sonnet-4-5",
+            kind="adversary",
+            report=repo / ALPHA_RUN / "report.md",
+            force=True,
+            workdir_base=tmp_path,
+        ),
     )
     destination = repo / ALPHA_ADVERSARY_RUN
     assert result.destination == destination
@@ -372,14 +410,16 @@ def test_invalid_adversary_is_rejected_before_saving(
     with pytest.raises(QpdaError, match=message):
         run(
             repo,
-            "alpha",
-            "normalisation",
-            "pi",
-            "anthropic/claude-sonnet-4-5",
-            kind="adversary",
-            report=repo / ALPHA_RUN / "report.md",
-            force=True,
-            workdir_base=tmp_path,
+            RunRequest(
+                "alpha",
+                "normalisation",
+                "pi",
+                "anthropic/claude-sonnet-4-5",
+                kind="adversary",
+                report=repo / ALPHA_RUN / "report.md",
+                force=True,
+                workdir_base=tmp_path,
+            ),
         )
     assert not (destination / "adversary.md").exists()
 
@@ -394,7 +434,10 @@ def test_review_with_wrong_resolved_commit_is_rejected_before_saving(
         "commit: main",
     )
     with pytest.raises(QpdaError, match=r"alphalib.*at commit a1b2"):
-        run(repo, "alpha", "normalisation", "claude-code", "new-model", workdir_base=tmp_path)
+        run(
+            repo,
+            RunRequest("alpha", "normalisation", "claude-code", "new-model", workdir_base=tmp_path),
+        )
     assert not (repo / ALPHA_RUN.parent / "claude-code-new-model").exists()
 
 
@@ -410,12 +453,14 @@ def test_review_checks_only_component_pins_for_the_run(
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "claude-code",
-        "claude-opus-4-1",
-        force=True,
-        workdir_base=tmp_path,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "claude-code",
+            "claude-opus-4-1",
+            force=True,
+            workdir_base=tmp_path,
+        ),
     )
     assert result.destination == repo / ALPHA_RUN
 
@@ -427,12 +472,14 @@ def test_run_info_records_a_failed_prompt_check(
     monkeypatch.setenv("FAKE_PROMPT", "Review alpha, please.")
     run(
         repo,
-        "alpha",
-        "normalisation",
-        "claude-code",
-        "claude-opus-4-1",
-        force=True,
-        workdir_base=tmp_path,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "claude-code",
+            "claude-opus-4-1",
+            force=True,
+            workdir_base=tmp_path,
+        ),
         harness_version=lambda program: None,
     )
     info = load_run_info(repo / ALPHA_RUN)
@@ -477,13 +524,15 @@ def test_review_run_with_fake_codex(
     codex_home = tmp_path / "codex-home"
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "codex",
-        "gpt-6.2-sol",
-        force=True,
-        workdir_base=_linked_base(tmp_path),
-        codex_home=codex_home,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "codex",
+            "gpt-6.2-sol",
+            force=True,
+            workdir_base=_linked_base(tmp_path),
+            codex_home=codex_home,
+        ),
         r_libs_user=lambda: "/me/R/library",
     )
     destination = repo / CODEX_RUN
@@ -520,7 +569,7 @@ def test_codex_run_without_a_session_fails(
     script = 'test "$1" = --version || cp "$FAKE_REPORT" report.md'
     make_executable(tmp_path / "bin", "codex", script)
     with pytest.raises(QpdaError, match=r"no Codex session for .* since the run started"):
-        run(repo, "alpha", "normalisation", "codex", "m", workdir_base=tmp_path)
+        run(repo, RunRequest("alpha", "normalisation", "codex", "m", workdir_base=tmp_path))
 
 
 @pytest.mark.parametrize(
@@ -542,7 +591,9 @@ def test_failed_harness_runs_are_reported(
     for key, value in environment.items():
         monkeypatch.setenv(key, value)
     with pytest.raises(QpdaError, match=message):
-        run(repo, "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path)
+        run(
+            repo, RunRequest("alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path)
+        )
 
 
 def test_report_on_another_tool_is_rejected(
@@ -550,7 +601,7 @@ def test_report_on_another_tool_is_rejected(
 ) -> None:
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     with pytest.raises(QpdaError, match="reports on alpha/normalisation, not beta/normalisation"):
-        run(repo, "beta", "normalisation", "claude-code", "opus", workdir_base=tmp_path)
+        run(repo, RunRequest("beta", "normalisation", "claude-code", "opus", workdir_base=tmp_path))
 
 
 def test_missing_harness_is_reported(
@@ -558,29 +609,41 @@ def test_missing_harness_is_reported(
 ) -> None:
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     with pytest.raises(QpdaError, match="claude: not found on PATH"):
-        run(repo, "alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path)
+        run(
+            repo, RunRequest("alpha", "normalisation", "claude-code", "opus", workdir_base=tmp_path)
+        )
 
 
 def test_report_argument_must_match_the_kind(repo: Path, tmp_path: Path) -> None:
     report = repo / ALPHA_RUN / "report.md"
     with pytest.raises(QpdaError, match="a review run takes no report"):
-        run(repo, "alpha", "normalisation", "pi", "a/m", report=report, workdir_base=tmp_path)
+        run(
+            repo,
+            RunRequest("alpha", "normalisation", "pi", "a/m", report=report, workdir_base=tmp_path),
+        )
     with pytest.raises(QpdaError, match="an adversary run needs the checked report"):
-        run(repo, "alpha", "normalisation", "pi", "a/m", kind="adversary", workdir_base=tmp_path)
+        run(
+            repo,
+            RunRequest(
+                "alpha", "normalisation", "pi", "a/m", kind="adversary", workdir_base=tmp_path
+            ),
+        )
 
 
 def test_adversary_inputs_are_validated(repo: Path, tmp_path: Path) -> None:
     with pytest.raises(QpdaError, match="reviews beta/normalisation, not alpha/normalisation"):
         run(
             repo,
-            "alpha",
-            "normalisation",
-            "pi",
-            "a/m",
-            kind="adversary",
-            report=repo / BETA_RUN / "report.md",
-            workdir_base=tmp_path,
-            execute=False,
+            RunRequest(
+                "alpha",
+                "normalisation",
+                "pi",
+                "a/m",
+                kind="adversary",
+                report=repo / BETA_RUN / "report.md",
+                workdir_base=tmp_path,
+                execute=False,
+            ),
         )
     for name, message in (
         ("prompt.md", r"prompt\.md: not found; the run predates recorded prompts"),
@@ -590,14 +653,16 @@ def test_adversary_inputs_are_validated(repo: Path, tmp_path: Path) -> None:
         with pytest.raises(QpdaError, match=message):
             run(
                 repo,
-                "alpha",
-                "normalisation",
-                "pi",
-                "a/m",
-                kind="adversary",
-                report=repo / ALPHA_RUN / "report.md",
-                workdir_base=tmp_path,
-                execute=False,
+                RunRequest(
+                    "alpha",
+                    "normalisation",
+                    "pi",
+                    "a/m",
+                    kind="adversary",
+                    report=repo / ALPHA_RUN / "report.md",
+                    workdir_base=tmp_path,
+                    execute=False,
+                ),
             )
 
 
@@ -648,12 +713,9 @@ def test_run_stops_a_harness_that_exceeds_the_time_limit(
     with pytest.raises(QpdaError, match=r"pi stopped after 0\.2 s"):
         run(
             repo,
-            "alpha",
-            "normalisation",
-            "pi",
-            "anthropic/m",
-            workdir_base=tmp_path,
-            timeout_s=0.2,
+            RunRequest(
+                "alpha", "normalisation", "pi", "anthropic/m", workdir_base=tmp_path, timeout_s=0.2
+            ),
         )
 
 
@@ -684,7 +746,12 @@ def test_effort_is_for_claude_code_and_from_a_fixed_list(
     repo: Path, tmp_path: Path, harness: Harness, effort: str
 ) -> None:
     with pytest.raises(QpdaError, match="effort is one of low, medium, high, xhigh, max"):
-        run(repo, "alpha", "normalisation", harness, "a/m", workdir_base=tmp_path, effort=effort)
+        run(
+            repo,
+            RunRequest(
+                "alpha", "normalisation", harness, "a/m", workdir_base=tmp_path, effort=effort
+            ),
+        )
 
 
 def test_effort_is_recorded_in_run_json(
@@ -693,13 +760,15 @@ def test_effort_is_recorded_in_run_json(
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     result = run(
         repo,
-        "alpha",
-        "normalisation",
-        "claude-code",
-        "claude-opus-4-1",
-        force=True,
-        workdir_base=_linked_base(tmp_path),
-        effort="medium",
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "claude-code",
+            "claude-opus-4-1",
+            force=True,
+            workdir_base=_linked_base(tmp_path),
+            effort="medium",
+        ),
     )
     assert result.destination is not None
     info = load_run_info(result.destination)
@@ -714,7 +783,12 @@ def test_a_saved_session_is_not_replaced_without_force(
     _fake_report(tmp_path, repo / ALPHA_RUN / "report.md", monkeypatch)
     session = (repo / ALPHA_RUN / "session.jsonl").read_bytes()
     with pytest.raises(QpdaError, match="holds a session, which git does not keep"):
-        run(repo, "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path)
+        run(
+            repo,
+            RunRequest(
+                "alpha", "normalisation", "claude-code", "claude-opus-4-1", workdir_base=tmp_path
+            ),
+        )
     assert (repo / ALPHA_RUN / "session.jsonl").read_bytes() == session
     assert not list(tmp_path.glob("qpda-run-*"))
 
@@ -734,14 +808,16 @@ def test_every_run_redacts_the_local_model_hosts(
     monkeypatch.setenv("CODEX_HOME", str(fake_bin / ".codex"))
     run(
         repo,
-        "alpha",
-        "normalisation",
-        "codex",
-        "gpt-6.2-sol",
-        workdir_base=tmp_path,
-        codex_home=tmp_path / "codex-home",
-        pi_agent_dir=agent_dir,
-        force=True,
+        RunRequest(
+            "alpha",
+            "normalisation",
+            "codex",
+            "gpt-6.2-sol",
+            workdir_base=tmp_path,
+            codex_home=tmp_path / "codex-home",
+            pi_agent_dir=agent_dir,
+            force=True,
+        ),
     )
     saved = (repo / CODEX_RUN / "report.md").read_text(encoding="utf-8")
     saved_session = (repo / CODEX_RUN / "session.jsonl").read_text(encoding="utf-8")

@@ -5,27 +5,48 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import shlex
 import subprocess
-from pathlib import Path
+import sys
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.profile import (
     GitHistory,
+    RepositoryStats,
     fetch_json,
     git_history,
     load_profile,
     openalex_url,
     profile_tool,
 )
-from support import DATA
+from support import DATA, make_executable, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 WORK = DATA / "openalex" / "work.json"
 """Recorded OpenAlex works response."""
 
 HISTORY = GitHistory(
     first_commit="2019-03-01", last_commit="2026-11-30", commits=812, contributors=9, tags=41
+)
+
+STATS = RepositoryStats(
+    revision="a" * 40,
+    first_revision="b" * 40,
+    last_revision="a" * 40,
+    first_ai_date="2025-02-03",
+    first_ai_revision="c" * 40,
+    ai_commits=3,
+    source_lines=1200,
+    ci_paths=(".github/workflows/check.yml",),
+    coverage_configured=True,
+    coverage_percent=81.5,
+    coverage_source="coverage.xml",
 )
 
 
@@ -59,6 +80,44 @@ def test_profile_tool_writes_measurements_and_sources(repo: Path) -> None:
     assert profile is not None
     assert profile.components[1].history == HISTORY
     assert profile.papers[0].cited_by_count == 42
+
+
+def _profile_with_stats(repo: Path) -> Path:
+    history = replace(HISTORY, stats=STATS)
+    return profile_tool(repo, "alpha", fetch=_recorded_openalex, git=lambda _r, _v: history)
+
+
+def test_repository_stats_survive_writing_and_reading(repo: Path) -> None:
+    _profile_with_stats(repo)
+    profile = load_profile(repo, "alpha")
+    assert profile is not None
+    assert [component.history.stats for component in profile.components] == [STATS, STATS]
+
+
+@pytest.mark.parametrize(
+    ("stored", "expected"),
+    [
+        ("100", 100.0),
+        ('"81.5"', 81.5),
+        ("null", None),
+        ("true", None),
+        ('"n/a"', None),
+        ("1" + "0" * 400, None),
+        ("NaN", None),
+        ("100.5", None),
+        ("-1", None),
+    ],
+)
+def test_stored_coverage_must_be_a_percentage(
+    repo: Path, stored: str, expected: float | None
+) -> None:
+    path = _profile_with_stats(repo)
+    replace_in(path, '"coverage_percent": 81.5', f'"coverage_percent": {stored}')
+    profile = load_profile(repo, "alpha")
+    assert profile is not None
+    stats = profile.components[0].history.stats
+    assert stats is not None
+    assert stats.coverage_percent == expected
 
 
 def test_unexpected_openalex_response_is_reported(repo: Path) -> None:
@@ -216,7 +275,8 @@ def test_coverage_uses_the_successful_job_at_the_exact_pin(
         return "/test/gh"
 
     def no_codecov(url: str) -> object:
-        raise QpdaError(f"No Codecov report for {url}")
+        msg = f"No Codecov report for {url}"
+        raise QpdaError(msg)
 
     monkeypatch.setattr("qpda_partlist_review.profile._git", git_command)
     monkeypatch.setattr("qpda_partlist_review.profile.fetch_json", no_codecov)
@@ -228,3 +288,204 @@ def test_coverage_uses_the_successful_job_at_the_exact_pin(
         86.0,
         "https://github.com/org/repo/actions/runs/20/job/31",
     )
+
+
+def _pin(repository: Path) -> str:
+    """Commit what is staged and return the new revision."""
+    _commit(repository, "Ada", "2022-07-10T10:00:00")
+    return subprocess.check_output(
+        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True
+    ).strip()
+
+
+def test_git_history_rejects_a_version_without_commits(local_repository: Path) -> None:
+    with pytest.raises(QpdaError, match=r"at v2\.\.v1: no commits"):
+        git_history(str(local_repository), "v2..v1")
+
+
+def test_symlinked_files_are_not_read(local_repository: Path) -> None:
+    (local_repository / "reports").mkdir()
+    (local_repository / "coverage.xml").rename(local_repository / "reports" / "coverage.xml")
+    (local_repository / "coverage.xml").symlink_to("reports/coverage.xml")
+    (local_repository / "R" / "link.R").symlink_to("analysis.R")
+    _git(local_repository, "add", "-A")
+    stats = git_history(str(local_repository), _pin(local_repository)).stats
+    assert stats is not None
+    assert stats.source_lines == 2
+    assert (stats.coverage_percent, stats.coverage_source) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        "<coverage",
+        "<coverage/>",
+        '<coverage line-rate="high"/>',
+        '<coverage line-rate="1.5"/>',
+        '<report line-rate="0.5"/>',
+    ],
+    ids=["not XML", "no line rate", "not a number", "above 100%", "not a coverage report"],
+)
+def test_unusable_coverage_reports_are_skipped(local_repository: Path, report: str) -> None:
+    (local_repository / "coverage.xml").write_text(report, encoding="utf-8")
+    (local_repository / "coverage").mkdir()
+    (local_repository / "coverage" / "coverage.xml").write_text(
+        '<coverage line-rate="0.5"/>', encoding="utf-8"
+    )
+    _git(local_repository, "add", ".")
+    stats = git_history(str(local_repository), _pin(local_repository)).stats
+    assert stats is not None
+    assert (stats.coverage_percent, stats.coverage_source) == (50.0, "coverage/coverage.xml")
+
+
+GITHUB = "https://github.com/org/repo"
+"""Repository URL that the ``github`` fixture serves from ``local_repository``."""
+
+ACTIONS = "repos/org/repo/actions"
+"""GitHub API prefix of the workflow runs of ``GITHUB``."""
+
+PIN = "<revision>"
+"""Stands for the pinned revision in the responses given to ``_respond``."""
+
+RUNS = f"{ACTIONS}/runs?head_sha={PIN}&status=success&per_page=30"
+"""Endpoint listing the successful workflow runs at the pinned revision."""
+
+CHECK = ".github/workflows/check.yml"
+"""The workflow of ``local_repository`` that measures coverage."""
+
+COVERAGE_STEP = {"name": "Report coverage", "conclusion": "success"}
+"""A successful job step that measured coverage."""
+
+
+def _no_codecov(url: str) -> object:
+    msg = f"No Codecov report for {url}"
+    raise QpdaError(msg)
+
+
+def _respond(tmp_path: Path, revision: str, responses: dict[str, object]) -> None:
+    """Make the fake ``gh`` answer each endpoint with its body, JSON-encoded unless a string."""
+    bodies = {
+        endpoint: body if isinstance(body, str) else json.dumps(body)
+        for endpoint, body in responses.items()
+    }
+    (tmp_path / "gh.json").write_text(json.dumps(bodies).replace(PIN, revision), "utf-8")
+
+
+@pytest.fixture
+def github(local_repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Serve ``local_repository``, without its coverage report, as ``GITHUB``.
+
+    git clones ``GITHUB`` from ``local_repository``; Codecov has no report; a fake ``gh`` first
+    on PATH prints the body ``_respond`` gave for ``gh api <endpoint>`` and fails for others.
+
+    Returns:
+        The pinned revision.
+    """
+    _git(local_repository, "rm", "-q", "coverage.xml")
+    revision = _pin(local_repository)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{local_repository}.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", GITHUB)
+    answer = "import json, sys; sys.stdout.write(json.load(open(sys.argv[1]))[sys.argv[2]])"
+    make_executable(
+        tmp_path / "bin",
+        "gh",
+        f"exec {shlex.quote(sys.executable)} -c {shlex.quote(answer)} "
+        f'{shlex.quote(str(tmp_path / "gh.json"))} "$2"',
+    )
+    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr("qpda_partlist_review.profile.fetch_json", _no_codecov)
+    return revision
+
+
+def test_coverage_from_codecov(github: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    def codecov(url: str) -> object:
+        assert url == f"https://api.codecov.io/api/v2/github/org/repo/totals/?sha={github}"
+        return {"totals": {"coverage": 91.25}}
+
+    monkeypatch.setattr("qpda_partlist_review.profile.fetch_json", codecov)
+    stats = git_history(GITHUB, github).stats
+    assert stats is not None
+    assert (stats.coverage_percent, stats.coverage_source) == (
+        91.25,
+        f"https://app.codecov.io/gh/org/repo/commit/{github}",
+    )
+
+
+def test_workflow_logs_skip_runs_and_jobs_without_a_figure(
+    github: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def codecov_without_figure(url: str) -> object:
+        return {"totals": {"coverage": None}, "url": url}
+
+    monkeypatch.setattr("qpda_partlist_review.profile.fetch_json", codecov_without_figure)
+    failed_job = {"id": 21, "conclusion": "failure", "steps": [COVERAGE_STEP]}
+    skipped_step = {"name": "Coverage", "conclusion": "skipped"}
+    _respond(
+        tmp_path,
+        github,
+        {
+            RUNS: {
+                "workflow_runs": [
+                    {"path": ".github/workflows/lint.yml", "head_sha": PIN, "id": 10},
+                    {"path": CHECK, "head_sha": PIN, "id": 20},
+                    {"path": CHECK, "head_sha": PIN, "id": 30},
+                ]
+            },
+            f"{ACTIONS}/runs/20/jobs?per_page=50": {
+                "jobs": [
+                    failed_job,
+                    {"id": 22, "conclusion": "success"},
+                    {"id": 23, "conclusion": "success", "steps": [skipped_step]},
+                    {"id": 24, "conclusion": "success", "steps": [COVERAGE_STEP]},
+                    {"id": 25, "conclusion": "success", "steps": [COVERAGE_STEP]},
+                ]
+            },
+            f"{ACTIONS}/jobs/24/logs": "All tests passed\n",
+            f"{ACTIONS}/jobs/25/logs": "TOTAL    10    0   101%\n",
+            f"{ACTIONS}/runs/30/jobs?per_page=50": {
+                "jobs": [{"id": 31, "conclusion": "success", "steps": [COVERAGE_STEP]}]
+            },
+            f"{ACTIONS}/jobs/31/logs": "Coverage: 77.5%\n",
+        },
+    )
+    stats = git_history(GITHUB, github).stats
+    assert stats is not None
+    assert (stats.coverage_percent, stats.coverage_source) == (
+        77.5,
+        "https://github.com/org/repo/actions/runs/30/job/31",
+    )
+
+
+@pytest.mark.parametrize(
+    "responses",
+    [
+        {},
+        {RUNS: "not JSON"},
+        {RUNS: {"runs": []}},
+        {RUNS: {"workflow_runs": [{"path": ".github/workflows/lint.yml", "head_sha": PIN}]}},
+    ],
+    ids=["gh fails", "invalid JSON", "unexpected shape", "no run of a coverage workflow"],
+)
+def test_workflow_logs_without_a_figure_give_no_coverage(
+    github: str, tmp_path: Path, responses: dict[str, object]
+) -> None:
+    _respond(tmp_path, github, responses)
+    stats = git_history(GITHUB, github).stats
+    assert stats is not None
+    assert stats.coverage_configured
+    assert (stats.coverage_percent, stats.coverage_source) == (None, None)
+
+
+def test_coverage_configured_outside_github_workflows_is_not_looked_up(
+    github: str, local_repository: Path
+) -> None:
+    _git(local_repository, "rm", "-q", CHECK)
+    (local_repository / ".gitlab-ci.yml").write_text(
+        "test:\n  script: coverage run -m pytest\n", encoding="utf-8"
+    )
+    _git(local_repository, "add", ".")
+    stats = git_history(GITHUB, _pin(local_repository)).stats
+    assert stats is not None
+    assert (stats.ci_paths, stats.coverage_configured) == ((".gitlab-ci.yml",), True)
+    assert (stats.coverage_percent, stats.coverage_source) == (None, None)

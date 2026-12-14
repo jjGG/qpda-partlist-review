@@ -1,27 +1,39 @@
 """Assembly of the reviews into the comparison: which tools, runs and reviews it shows.
 
-``qpda export`` writes the result as data; the viewer draws it.
+``qpdac export`` writes the result as data; the viewer draws it.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
+from qpda_partlist_review.check import check_prompt
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Partlist, load_partlist
 from qpda_partlist_review.profile import ToolProfile, load_profile
+from qpda_partlist_review.prompts import pinned_prompt
 from qpda_partlist_review.reports import (
     ADVERSARY_FILE,
     REPORT_FILE,
     AdversaryReview,
     Review,
+    ReviewedComponent,
+    check_adversary_complete,
+    check_complete,
     load_adversary,
     load_review,
 )
+from qpda_partlist_review.rounds import Round, load_round
 from qpda_partlist_review.runinfo import RunInfo, load_run_info
-from qpda_partlist_review.tools import ARCHIVED_TOOLS_DIR, ToolEntry, load_tool, tool_ids
+from qpda_partlist_review.sets import ComparisonSet, load_registry
+from qpda_partlist_review.tools import ARCHIVED_TOOLS_DIR, ToolEntry, tool_ids
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from qpda_partlist_review.clones import Clone
+    from qpda_partlist_review.partlist import Partlist, Run
 
 IDENTIFIER = re.compile(
     r"(?<![\w.$:/\"'])[A-Za-z][A-Za-z0-9_]*(?:(?:\.|::|\$)[A-Za-z_][A-Za-z0-9_]*)*"
@@ -48,8 +60,11 @@ class AdversaryRun:
 
 @dataclass(frozen=True)
 class ReviewRun:
-    """A review, with its folder name, path relative to the repository root, adversaries, and
-    the runner's ``run.json`` if the folder has one."""
+    """A review with its folder, adversaries and run record.
+
+    The folder is given by name and by path relative to the repository root; the run record is
+    the runner's ``run.json`` if the folder has one.
+    """
 
     label: str
     path: Path
@@ -83,73 +98,157 @@ class ReviewRun:
         return frozenset(label for run in self.adversaries for label in run.review.false_claims())
 
 
-def collect_runs(root: Path, partlist: Partlist) -> list[ReviewRun]:
-    """Read every review under ``reviews/`` with its adversary reviews.
+@dataclass(frozen=True)
+class Issue:
+    """Preserved evidence omitted from the current scores."""
 
-    Reviews are ordered by tool, run and folder name.
-
-    Raises:
-        QpdaError: If a report is invalid, or its tool or run disagrees with its folder.
-    """
-    runs: list[ReviewRun] = []
-    for report in sorted((root / "reviews").glob(f"*/*/*/{REPORT_FILE}")):
-        review = load_review(report, partlist)
-        _check_place(report, root, review.tool, review.run)
-        adversaries: list[AdversaryRun] = []
-        for path in sorted(report.parent.glob(f"adversary/*/{ADVERSARY_FILE}")):
-            adversary = load_adversary(path, partlist)
-            _check_place(path, root, adversary.tool, adversary.run)
-            adversaries.append(AdversaryRun(path.parent.name, path.relative_to(root), adversary))
-        runs.append(
-            ReviewRun(
-                report.parent.name,
-                report.relative_to(root),
-                review,
-                tuple(adversaries),
-                load_run_info(report.parent),
-            )
-        )
-    return runs
+    tool: str
+    run: str
+    path: str
+    reason: str
 
 
 @dataclass(frozen=True)
 class Comparison:
-    """The active tools, their profiles, and the reviews the comparison shows."""
+    """The active registry and the eligible evidence shared by its sets."""
 
     partlist: Partlist
     entries: tuple[ToolEntry, ...]
     profiles: dict[str, ToolProfile | None]
     runs: tuple[ReviewRun, ...]
-    """Reviews of active tools on the runs of their chapters, ordered by run."""
+    sets: tuple[ComparisonSet, ...]
+    manifest: Round
+    issues: tuple[Issue, ...]
+
+
+@dataclass
+class Evidence:
+    """Validate a single round without requiring local tool checkouts."""
+
+    root: Path
+    book: Partlist
+    manifest: Round
+    issues: list[Issue]
+
+    def reject(self, folder: Path, error: QpdaError) -> None:
+        """Expose the reason without local filesystem prefixes."""
+        relative = folder.relative_to(self.root)
+        self.issues.append(
+            Issue(
+                relative.parts[1],
+                relative.parts[2],
+                relative.as_posix(),
+                str(error).replace(f"{self.root}/", ""),
+            )
+        )
+
+    def identity(self, folder: Path, expected: str) -> RunInfo:
+        """Match the runner's record to the intended reviewer."""
+        info = load_run_info(folder)
+        intended = self.manifest.reviewers.get(expected)
+        if (
+            not info
+            or not intended
+            or folder.name != expected
+            or (info.harness, info.model, info.effort)
+            != (intended.harness, intended.model, intended.effort)
+        ):
+            msg = f"Missing or mismatched reviewer record for {expected}"
+            raise QpdaError(msg)
+        return info
+
+    def pins(self, entry: ToolEntry, run: Run) -> tuple[Clone, ...]:
+        """Require matching selection, repositories and requested versions."""
+        key = f"{entry.tool}/{run.id}"
+        pins = self.manifest.pins.get(key, ())
+        if [(c.name, c.repository, c.version) for c in entry.components_for(run)] != [
+            (p.name, p.repository, p.version) for p in pins
+        ]:
+            msg = f"Missing or changed round pins for {key}"
+            raise QpdaError(msg)
+        return pins
+
+    def primary(self, folder: Path, entry: ToolEntry, run: Run) -> ReviewRun:
+        """Collect a matching report and independently check its adversary evidence."""
+        path = folder / REPORT_FILE
+        report = load_review(path, self.book)
+        _check_place(path, self.root, report.tool, report.run)
+        pins = self.pins(entry, run)
+        info = self.identity(folder, folder.name)
+        reviewer = self.manifest.reviewers[folder.name]
+        if not reviewer.primary:
+            msg = "Reviewer outside the primary roster"
+            raise QpdaError(msg)
+        check_complete(
+            report,
+            run,
+            tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in pins),
+            str(path),
+        )
+        _verify_message(folder, pinned_prompt(self.root, "review", entry.tool, run, pins))
+        checks: list[AdversaryRun] = []
+        for sub in sorted(folder.glob("adversary/*")):
+            if not has_evidence(sub):
+                continue
+            try:
+                self.identity(sub, reviewer.adversary or "")
+                checked = load_adversary(sub / ADVERSARY_FILE, self.book)
+                _check_place(sub / ADVERSARY_FILE, self.root, checked.tool, checked.run)
+                check_adversary_complete(checked, report, True, str(sub))
+                _verify_message(
+                    sub, pinned_prompt(self.root, "adversary", entry.tool, run, pins, folder)
+                )
+            except QpdaError as error:
+                self.reject(sub, error)
+            else:
+                checks.append(
+                    AdversaryRun(sub.name, (sub / ADVERSARY_FILE).relative_to(self.root), checked)
+                )
+        return ReviewRun(folder.name, path.relative_to(self.root), report, tuple(checks), info)
+
+
+def _verify_message(folder: Path, expected: str) -> None:
+    result = check_prompt(folder)
+    if not result.passed or result.expected != expected.strip():
+        msg = "Saved prompt or first message differs from the expected prompt"
+        raise QpdaError(msg)
+
+
+def has_evidence(folder: Path) -> bool:
+    """Empty job directories left by interrupted jobs have no evidence to preserve."""
+    return folder.is_dir() and any(folder.iterdir())
 
 
 def load_comparison(root: Path) -> Comparison:
-    """Read the chapters and runs, the active tool entries and their profiles, and every review.
-
-    Raises:
-        QpdaError: If any input is invalid, or reviews exist for a tool with neither an active
-            nor an archived entry.
-    """
-    partlist = load_partlist(root)
-    entries = tuple(load_tool(root, tool_id) for tool_id in tool_ids(root))
-    by_tool = {entry.tool: entry for entry in entries}
-    profiles = {entry.tool: load_profile(root, entry.tool) for entry in entries}
-    runs = collect_runs(root, partlist)
-    inactive = {run.review.tool for run in runs} - set(profiles)
-    unknown = sorted(
-        tool for tool in inactive if not (root / ARCHIVED_TOOLS_DIR / f"{tool}.yaml").is_file()
+    """Assemble eligible evidence once for all sets, preserving reasons for rejected reports."""
+    active = set(tool_ids(root))
+    for path in (root / "reviews").glob(f"*/*/*/{REPORT_FILE}"):
+        tool = path.relative_to(root).parts[1]
+        if tool not in active and not (root / ARCHIVED_TOOLS_DIR / f"{tool}.yaml").is_file():
+            msg = f"reviews of {tool} have no tool entry in tools/"
+            raise QpdaError(msg)
+    registry = load_registry(root)
+    profiles = {e.tool: load_profile(root, e.tool) for e in registry.entries}
+    evidence = Evidence(root, registry.partlist, load_round(root), [])
+    runs: list[ReviewRun] = []
+    pairs = registry.select("all")
+    for entry, run in sorted(pairs, key=lambda pair: registry.partlist.run_ids().index(pair[1].id)):
+        for folder in sorted((root / "reviews" / entry.tool / run.id).glob("*")):
+            if not has_evidence(folder):
+                continue
+            try:
+                runs.append(evidence.primary(folder, entry, run))
+            except QpdaError as error:
+                evidence.reject(folder, error)
+    return Comparison(
+        registry.partlist,
+        registry.entries,
+        profiles,
+        tuple(runs),
+        registry.sets,
+        evidence.manifest,
+        tuple(evidence.issues),
     )
-    if unknown:
-        raise QpdaError(f"reviews of {', '.join(unknown)} have no tool entry in tools/")
-    ordered = tuple(
-        run
-        for spec in partlist.runs
-        for run in runs
-        if run.review.run == spec.id
-        and run.review.tool in by_tool
-        and spec.chapter.id in by_tool[run.review.tool].chapters
-    )
-    return Comparison(partlist, entries, profiles, ordered)
 
 
 def short_name(implementation: str) -> str:
@@ -178,9 +277,8 @@ def short_name(implementation: str) -> str:
 def _check_place(path: Path, root: Path, tool: str, run: str) -> None:
     folder_tool, folder_run = path.relative_to(root).parts[1:3]
     if (tool, run) != (folder_tool, folder_run):
-        raise QpdaError(
-            f"{path}: reports on {tool}/{run} but is filed under {folder_tool}/{folder_run}"
-        )
+        msg = f"{path}: reports on {tool}/{run} but is filed under {folder_tool}/{folder_run}"
+        raise QpdaError(msg)
 
 
 def adversary_findings(run: AdversaryRun, target: Review) -> list[str]:

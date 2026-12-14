@@ -6,13 +6,18 @@ import json
 import shutil
 import zipfile
 from datetime import UTC, datetime
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.snapshot import write_snapshot
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN
+
+pytestmark = pytest.mark.usefixtures("verified")
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 NOW = datetime(2026, 12, 10, 17, 0, tzinfo=UTC)
 
@@ -50,6 +55,13 @@ def test_snapshot_holds_the_compared_tools_reviews_and_the_export(
     for run in (ALPHA_RUN, BETA_RUN, CODEX_RUN):
         for name in ("report.md", "prompt.md", "session.jsonl"):
             assert f"{run.as_posix()}/{name}" in names
+    assert {
+        "reviews/round.json",
+        "config/sets.tsv",
+        "config/set_tools.tsv",
+        "config/set_chapters.tsv",
+    } <= names
+    assert export["sets"][0]["id"] == "qpda"
     assert not any(name.startswith("reviews/gamma/") for name in names)
     assert export["build"]["generated"] == "2026-12-10T17:00:00Z"
     assert "# QPDAC review round 2026-12-10" in readme

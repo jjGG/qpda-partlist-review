@@ -1,6 +1,7 @@
-"""The chapters of standards, their sections, the feature rows and the runs: the tables in
-``config/``, declared in ``config/schema.sql``, and the manifest naming the pinned rOpenSci
-standards and the PSI vocabularies.
+"""The chapters of standards, their sections, the feature rows and the runs.
+
+They are the tables in ``config/``, declared in ``config/schema.sql``, and the manifest naming
+the pinned rOpenSci standards and the PSI vocabularies.
 
 Every table is loaded into an in-memory SQLite database built from the schema, so its keys,
 foreign keys and allowed values are checked where they are declared.
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import integer, mapping, read_tsv, read_yaml, text, texts
@@ -21,11 +22,14 @@ from qpda_partlist_review.vocabulary import (
     term_reference,
 )
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 PARTLIST_FILE = "config/partlist.yaml"
 """Manifest, relative to the repository root."""
 
 PARTLIST_SCHEMA = 4
-"""Manifest schema: chapters, sections, standards, runs and features are tables of ``SCHEMA_FILE``."""
+"""Manifest schema: chapters, sections, standards, runs and features are ``SCHEMA_FILE`` tables."""
 
 SCHEMA_FILE = "config/schema.sql"
 """Declaration of the tables: one ``CREATE TABLE`` per file ``config/<table>.tsv``."""
@@ -102,7 +106,7 @@ class Section:
 
 @dataclass(frozen=True)
 class Chapter:
-    """One chapter of standards: an rOpenSci category such as ``general``, or QPDA's ``qp``."""
+    """One chapter of standards from rOpenSci or QPDA."""
 
     id: str
     title: str
@@ -189,7 +193,8 @@ class Partlist:
             if chapter.id == chapter_id:
                 return chapter
         known = ", ".join(chapter.id for chapter in self.chapters)
-        raise QpdaError(f"unknown chapter {chapter_id!r}; {CONFIG_DIR}/chapters.tsv has: {known}")
+        msg = f"unknown chapter {chapter_id!r}; {CONFIG_DIR}/chapters.tsv has: {known}"
+        raise QpdaError(msg)
 
     def run_ids(self) -> tuple[str, ...]:
         """Return the run ids in table order."""
@@ -205,7 +210,8 @@ class Partlist:
             if run.id == run_id:
                 return run
         known = ", ".join(self.run_ids())
-        raise QpdaError(f"unknown run {run_id!r}; {CONFIG_DIR}/runs.tsv has: {known}")
+        msg = f"unknown run {run_id!r}; {CONFIG_DIR}/runs.tsv has: {known}"
+        raise QpdaError(msg)
 
 
 def find_root(start: Path) -> Path:
@@ -218,7 +224,8 @@ def find_root(start: Path) -> Path:
     for directory in (start, *start.parents):
         if (directory / PARTLIST_FILE).is_file():
             return directory
-    raise QpdaError(f"no {PARTLIST_FILE} in {start} or any parent; pass --root")
+    msg = f"no {PARTLIST_FILE} in {start} or any parent; pass --root"
+    raise QpdaError(msg)
 
 
 def load_partlist(root: Path) -> Partlist:
@@ -239,9 +246,8 @@ def load_partlist(root: Path) -> Partlist:
     manifest = root / PARTLIST_FILE
     data = mapping(read_yaml(manifest), where)
     if integer(data, "schema", where) != PARTLIST_SCHEMA:
-        raise QpdaError(
-            f"{where}: unsupported schema {data['schema']!r}; expected {PARTLIST_SCHEMA}"
-        )
+        msg = f"{where}: unsupported schema {data['schema']!r}; expected {PARTLIST_SCHEMA}"
+        raise QpdaError(msg)
     source = mapping(data.get("standards_source"), f"{where}.standards_source")
     standards_source = StandardsSource(
         repository=text(source, "repository", f"{where}.standards_source"),
@@ -256,7 +262,8 @@ def load_partlist(root: Path) -> Partlist:
     standards: dict[str, list[Standard]] = {}
     for row, where in rows["standards"]:
         if row["code"].split(".", 1)[0] != row["section"]:
-            raise QpdaError(f"{where}: {row['code']} is not a standard of section {row['section']}")
+            msg = f"{where}: {row['code']} is not a standard of section {row['section']}"
+            raise QpdaError(msg)
         standards.setdefault(row["section"], []).append(_standard(row))
     sections: dict[str, list[Section]] = {}
     for row, _ in rows["sections"]:
@@ -300,15 +307,17 @@ def _runs(
     for row, where in rows["run_sections"]:
         section = by_id[row["section"]]
         if section.chapter != chapter_of[row["run"]]:
-            raise QpdaError(
+            msg = (
                 f"{where}: section {section.id} is in chapter {section.chapter}, "
                 f"not in run {row['run']}'s chapter {chapter_of[row['run']]}"
             )
+            raise QpdaError(msg)
         members.setdefault(row["run"], []).append(section.id)
     covered = {section for ids in members.values() for section in ids}
     for row, where in rows["sections"]:
         if row["id"] not in covered:
-            raise QpdaError(f"{where}: section {row['id']} is in no run of run_sections.tsv")
+            msg = f"{where}: section {row['id']} is in no run of run_sections.tsv"
+            raise QpdaError(msg)
     runs: list[Run] = []
     for row, where in rows["runs"]:
         run = Run(
@@ -324,7 +333,8 @@ def _runs(
         labels = run.feature_labels()
         repeated = sorted({label for label in labels if labels.count(label) > 1})
         if repeated:
-            raise QpdaError(f"{where}: feature labels repeat across its sections: {repeated}")
+            msg = f"{where}: feature labels repeat across its sections: {repeated}"
+            raise QpdaError(msg)
         runs.append(run)
     return tuple(runs)
 
@@ -344,7 +354,8 @@ def load_tables(root: Path) -> tuple[Table, ...]:
     """
     schema = root / SCHEMA_FILE
     if not schema.is_file():
-        raise QpdaError(f"{schema}: file not found")
+        msg = f"{schema}: file not found"
+        raise QpdaError(msg)
     database = sqlite3.connect(":memory:")
     try:
         database.executescript(schema.read_text(encoding="utf-8"))
@@ -364,12 +375,13 @@ def _load_table(root: Path, database: sqlite3.Connection, name: str) -> Table:
     columns = tuple(str(row[1]) for row in database.execute(f'PRAGMA table_info("{name}")'))
     path = f"{CONFIG_DIR}/{name}.tsv"
     rows = read_tsv(root / path, columns)
-    insert = f'INSERT INTO "{name}" VALUES ({", ".join("?" * len(columns))})'
+    insert = f'INSERT INTO "{name}" VALUES ({", ".join("?" * len(columns))})'  # noqa: S608 (identifiers from the database's own schema)
     for row, where in rows:
         try:
             database.execute(insert, [row[column] or None for column in columns])
         except sqlite3.IntegrityError as error:
-            raise QpdaError(f"{where}: {error}") from None
+            msg = f"{where}: {error}"
+            raise QpdaError(msg) from None
     return Table(name, path, columns, tuple(tuple(row[c] for c in columns) for row, _ in rows))
 
 
@@ -383,11 +395,11 @@ def _check_foreign_keys(root: Path, database: sqlite3.Connection) -> None:
         for row in database.execute(f'PRAGMA foreign_key_list("{table}")')
         if row[0] == key
     )
-    (value,) = database.execute(
-        f'SELECT "{column}" FROM "{table}" WHERE rowid = ?', (rowid,)
-    ).fetchone()
+    query = f'SELECT "{column}" FROM "{table}" WHERE rowid = ?'  # noqa: S608 (schema identifiers)
+    (value,) = database.execute(query, (rowid,)).fetchone()
     path = root / CONFIG_DIR / f"{table}.tsv"
-    raise QpdaError(f"{path}:{rowid + 1}: {column} {value!r} is not in {parent}")
+    msg = f"{path}:{rowid + 1}: {column} {value!r} is not in {parent}"
+    raise QpdaError(msg)
 
 
 def _records(table: Table) -> list[tuple[dict[str, str], str]]:

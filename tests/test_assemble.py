@@ -3,13 +3,24 @@
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from qpda_partlist_review.assemble import adversary_findings, load_comparison, short_name
+from qpda_partlist_review.assemble import (
+    AdversaryRun,
+    adversary_findings,
+    load_comparison,
+    short_name,
+)
 from qpda_partlist_review.errors import QpdaError
-from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
+from qpda_partlist_review.reports import load_adversary
+from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
+
+pytestmark = pytest.mark.usefixtures("verified")
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_comparison_holds_the_runs_of_active_tools_by_part(repo: Path) -> None:
@@ -38,6 +49,7 @@ def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
+    replace_in(repo / "config/set_tools.tsv", "qpda\tbeta\tmember\t\n", "")
     comparison = load_comparison(repo)
     assert [entry.tool for entry in comparison.entries] == ["alpha"]
     assert all(run.review.tool == "alpha" for run in comparison.runs)
@@ -46,8 +58,8 @@ def test_archived_tools_are_excluded_from_the_comparison(repo: Path) -> None:
 def test_misfiled_report_is_rejected(repo: Path) -> None:
     misfiled = repo / "reviews" / "beta" / "normalisation" / "claude-code-x"
     shutil.copytree(repo / ALPHA_RUN, misfiled)
-    with pytest.raises(QpdaError, match="reports on alpha/normalisation but is filed under beta"):
-        load_comparison(repo)
+    (issue,) = load_comparison(repo).issues
+    assert "reports on alpha/normalisation but is filed under beta" in issue.reason
 
 
 def test_reviews_need_a_tool_entry(repo: Path) -> None:
@@ -63,6 +75,33 @@ def test_adversary_findings_count_disputes_and_false_claims(repo: Path) -> None:
         "1 of 4 verdicts disputed",
         "1 false feature claim",
         "1 unchecked feature",
+    ]
+
+
+def test_adversary_findings_name_a_failed_prompt_check_and_unchecked_verdicts(repo: Path) -> None:
+    adversary_report = repo / ALPHA_ADVERSARY_RUN / "adversary.md"
+    replace_in(adversary_report, 'prompt_check: "passed"', 'prompt_check: "failed"')
+    replace_in(
+        adversary_report,
+        '    - standard: QP1.3\n      outcome: "confirmed"\n'
+        '      reason: "No uncertainty in this part. See 3."\n',
+        "",
+    )
+    replace_in(adversary_report, 'outcome: "false claim"', 'outcome: "confirmed"')
+    replace_in(adversary_report, 'outcome: "not checked"', 'outcome: "confirmed"')
+    comparison = load_comparison(repo)
+    (run,) = [run for run in comparison.runs if run.path.parent == ALPHA_RUN]
+    assert not run.adversaries
+    assert len(comparison.issues) == 1
+    adversary = AdversaryRun(
+        ALPHA_ADVERSARY_RUN.name,
+        adversary_report,
+        load_adversary(adversary_report, comparison.partlist),
+    )
+    assert adversary_findings(adversary, run.review) == [
+        "1 of 3 verdicts disputed",
+        "prompt check failed",
+        "1 unchecked verdict",
     ]
 
 

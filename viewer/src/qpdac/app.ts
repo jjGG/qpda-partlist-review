@@ -7,7 +7,8 @@ import { configTable } from './projections/tables.js'
 import { toolList } from './projections/tools.js'
 import { mountConfigTable, mountDisagreements, mountReviews } from './render/tabulator.js'
 import './render/yaml-block.js'
-import { parseRoute } from './routes.js'
+import { scopeExport, scopedRoute } from './projections/sets.js'
+import { parseRoute, routeHash, setFromHash } from './routes.js'
 import type { Route } from './types.js'
 import './shell/qpdac-app.js'
 import '../shared/attribution.js'
@@ -20,8 +21,9 @@ async function main (): Promise<void> {
   const app = document.querySelector('qpdac-app')
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
-    const data = await loadExport(exportUrl())
-    const defaults = { chapter: data.chapters[0]?.id ?? '', run: data.runs[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
+    const full = await loadExport(exportUrl())
+    const defaultId = full.sets.find(s => s.is_default)?.id ?? null
+    let data = scopeExport(full, setFromHash(window.location.hash))
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
 
     // The table a route shows: its host key and how to build it; null for views without one.
@@ -31,8 +33,8 @@ async function main (): Promise<void> {
         return { key: 'disagreements', build: async host => await mountDisagreements(host, disagreementRows(data)) }
       }
       if (route.view !== 'tables') return null
-      const config = configTable(data, route.table)
-      return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config, data.chapters) } : null
+      const config = configTable(full, route.table)
+      return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config, full.chapters) } : null
     }
 
     const mount = async (): Promise<void> => {
@@ -49,17 +51,28 @@ async function main (): Promise<void> {
       table = { key: wanted.key, host, table: await wanted.build(host) }
     }
     const report = (error: unknown): void => { app.error = String(error) }
-    const navigate = (): void => {
+    const navigate = async (): Promise<void> => {
       const before = app.route.view
-      app.route = parseRoute(window.location.hash, defaults)
+      const id = setFromHash(window.location.hash)
+      if ((id ?? defaultId) !== data.comparison.id) {
+        table?.table.destroy()
+        table = null
+        data = scopeExport(full, id)
+      }
+      app.data = data
+      const defaults = { chapter: data.chapters[0]?.id ?? '', run: data.runs[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
+      const requested = parseRoute(window.location.hash, defaults)
+      app.route = scopedRoute(data, requested)
+      // Replace an unavailable selection so a copied address describes the visible page.
+      if (id && (data.comparison.id !== id || routeHash(requested) !== routeHash(app.route))) {
+        history.replaceState(null, '', routeHash(app.route, data.comparison.id))
+      }
       if (app.route.view !== before) window.scrollTo(0, 0)
-      void mount().catch(report)
+      await mount()
     }
 
-    app.data = data
-    app.route = parseRoute(window.location.hash, defaults)
-    window.addEventListener('hashchange', navigate)
-    await mount()
+    window.addEventListener('hashchange', () => { void navigate().catch(report) })
+    await navigate()
   } catch (error) {
     app.error = String(error)
     throw error

@@ -121,3 +121,49 @@ def test_pi_provider_settings_are_redacted_from_command_output(tmp_path: Path) -
         'Settings:\n{"providers": {"local-model": {"baseUrl": "<pi-provider-url>", '
         '"apiKey": "<pi-provider-key>"}}}\nReferenced host: <pi-provider-host>\nnone'
     )
+
+
+def test_pi_endpoints_need_a_host(tmp_path: Path) -> None:
+    assert pi_endpoint_replacements(tmp_path) == {}
+    providers = {
+        "local": {"baseUrl": "http://gpu.example.org:8000/v1"},
+        "relative": {"baseUrl": "/v1"},
+        "numeric": {"baseUrl": 8000},
+        "broken": "not a mapping",
+    }
+    (tmp_path / "models.json").write_text(json.dumps({"providers": providers}), encoding="utf-8")
+    assert pi_endpoint_replacements(tmp_path) == {
+        "http://gpu.example.org:8000/v1": "<pi-provider-url>",
+        "gpu.example.org": "<pi-provider-host>",
+    }
+
+
+def test_api_keys_are_removed_only_from_text_blocks_of_tool_results(tmp_path: Path) -> None:
+    endpoint = "http://private.example.org:8000/v1"
+    settings = json.dumps({"providers": {"local": {"baseUrl": endpoint, "apiKey": "secret"}}})
+    prompt = {"message": {"role": "user", "content": f"Use {settings}"}}
+    blocks: list[object] = [{"type": "image"}, "junk", {"type": "text", "text": settings}]
+    result = {"message": {"role": "toolResult", "content": blocks}}
+    session = tmp_path / "session.jsonl"
+    session.write_text(f"{json.dumps(prompt)}\n{json.dumps(result)}\n", encoding="utf-8")
+
+    redact_pi_settings(session, {endpoint: "<pi-provider-url>"})
+
+    kept_prompt, cleaned_result = map(json.loads, session.read_text(encoding="utf-8").splitlines())
+    redacted = settings.replace(endpoint, "<pi-provider-url>")
+    assert kept_prompt["message"]["content"] == f"Use {redacted}"
+    assert cleaned_result["message"]["content"] == [
+        {"type": "image"},
+        "junk",
+        {"type": "text", "text": redacted.replace('"secret"', '"<pi-provider-key>"')},
+    ]
+
+
+def test_pi_session_is_left_alone_without_its_endpoints(tmp_path: Path) -> None:
+    redact_pi_settings(tmp_path / "never-read.jsonl", {})
+    session = tmp_path / "session.jsonl"
+    content = '{"message": {"role": "user", "content": "http://other.example.org"}}\n'
+    session.write_text(content, encoding="utf-8")
+    session.chmod(0o444)
+    redact_pi_settings(session, {"http://private.example.org:8000/v1": "<pi-provider-url>"})
+    assert session.read_text(encoding="utf-8") == content

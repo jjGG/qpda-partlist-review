@@ -1,27 +1,21 @@
 # Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
 
-*An agentic comparison of analysis tools against chapters of standards*
+QPDAC compares tools that turn precursor, peptide or protein quantification tables into processed matrices or differential-expression results. [Open the comparison](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/) to follow a verdict back to the reviewed code.
 
-QPDAC compares quantitative proteomics downstream analysis (QPDA) tools. A QPDA tool takes quantification tables (precursor, peptide or protein) and returns a preprocessed matrix, differential-expression results, or both. Tool papers usually compare such tools in a feature table ticked by hand, without versions or evidence ([an example](docs/negative_example.md)). Here every cell is backed by a code review that a reader can trace.
+Use **Comparison set** to switch between proteomics downstream analysis (`qpda`, the default) and scientific data import (`data_import`). The latter compares standalone APB2 and the ProteoBridge suite with lightr, treeio and plater. Each address keeps the selected set, including [the importer overview](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/#/overview?set=data_import).
 
-The comparison gives no overall score or ranking. It shows what a tool offers and whether its documented design is sound. Performance on data with known truth needs a benchmark, which this project does not provide.
-
-Site: <https://fgcz-ms.uzh.ch/public/qpda-partlist-review/>
+**Overview** orders tools by their **Overall** score. It pools the included verdicts across each tool’s chapters. Four Y, one N and one NA give 4/6, displayed as **67%**. Tools can cover different chapters, so check the scope before comparing scores.
 
 ## How a review works
 
-- Standards come in [chapters](config/chapters.tsv), numbered sections and standards, as in the [rOpenSci statistical software standards](https://stats-devguide.ropensci.org/standards.html): rOpenSci's general, EDA, regression and unsupervised chapters, and QPDA's own chapter [qp](config/standards/qp.md), whose ten sections run from IO to UI
-- One agent run reviews one [run](config/runs.tsv) of one tool, a set of sections of one chapter, at a pinned commit. Each tool names the [chapters](docs/tool-entry.md) it is reviewed in
-- Every standard of the run's sections is judged on its own, Y, N or NA, as rOpenSci's srr compliance assessment does; the score of a chapter is Y / (Y + N + NA)
-- The prompt holds everything the agent reads: the task, the review skill, the chapter's intro and the full text of the run's sections, the feature rows, the report template. It is the same for every model
-- The agent reads a read-only copy of the code. It never installs or runs it, and has no network
-- [Feature rows](config/features.tsv) record what the tool offers, with links to code and documentation, and carry no verdict
-- Several models review each run; a different model then tries to refute each review
-- Citations and repository history are measured by a script (OpenAlex and git)
+1. A [tool entry](docs/tool-entry.md) selects the repositories, versions and chapters. Each [run](config/runs.tsv) covers a group of sections from one chapter.
+2. Each model gets the same prompt and reads the same code without executing it. It records [features](config/features.tsv) and judges each standard Y, N or NA.
+3. A different model can check each report as soon as its session is available. The report links to that check when available.
+4. QPDAC calculates **Y / (Y + N + NA)** from the original verdicts. Excluded sections, features, Git statistics and OpenAlex citations do not affect the score.
 
-The reasons behind these choices: [docs/decisions.md](docs/decisions.md).
+The reviews assess documented design. Measuring performance against known results requires a separate benchmark. See [Decisions and their reasons](docs/decisions.md) and [Why not a ticked table](docs/negative_example.md).
 
-## Tools in scope
+## Tools in scope for proteomics downstream analysis
 
 - Open source under an OSI licence, with source and tests public
 - Bottom-up mass spectrometry, label-free or isobaric, DDA or DIA
@@ -34,16 +28,18 @@ Out of scope: search engines, quantification from raw spectra or chromatograms, 
 
 Each tool has one [tool entry](docs/tool-entry.md): repositories, pinned versions, papers.
 
-- In the comparison and the review grid ([tools/](tools/)): [AlphaPeptTools](tools/alphapepttools.yaml), [DAPAR + ProStaR](tools/dapar.yaml), [DEprot](tools/deprot.yaml), [mSMU](tools/msmu.yaml), [PIMMS](tools/pimms.yaml), [prolfqua + prolfquapp](tools/prolfqua.yaml), [ProteoBridge](tools/proteobridge.yaml), [ProteoPy](tools/proteopy.yaml)
+- Proteomics downstream analysis ([tools/](tools/)): [AlphaPeptTools](tools/alphapepttools.yaml), [DAPAR + ProStaR](tools/dapar.yaml), [DEprot](tools/deprot.yaml), [mSMU](tools/msmu.yaml), [PIMMS](tools/pimms.yaml), [prolfqua + prolfquapp](tools/prolfqua.yaml), [ProteoBridge](tools/proteobridge.yaml), [ProteoPy](tools/proteopy.yaml)
+- Scientific data import includes [APB2](tools/apb2.yaml), [ProteoBridge](tools/proteobridge.yaml), [lightr](tools/lightr.yaml), [treeio](tools/treeio.yaml) and [plater](tools/plater.yaml).
 - Reviewed, outside the current grid ([tools/archived/](tools/archived/)): [AlphaPeptStats](tools/archived/alphapeptstats.yaml), [DEP](tools/archived/dep.yaml), [directLFQ](tools/archived/directlfq.yaml), [MS-DAP](tools/archived/msdap.yaml), [MSstats + MSstatsTMT](tools/archived/msstats.yaml), [NormalyzerDE](tools/archived/normalyzerde.yaml), [Pirat](tools/archived/pirat.yaml), [PrePAIReD](tools/archived/prepaired.yaml), [proBatch](tools/archived/probatch.yaml), [ProteinBatcher](tools/archived/proteinbatcher.yaml), [QFeatures](tools/archived/qfeatures.yaml)
 
-Their reports stay in the review rounds. Moving an entry between the two folders adds it to the grid and the site or takes it out; nothing is deleted.
+Each active tool needs at least one membership. Archive its entry when the last membership ends. Prior reports stay in the review round.
 
 | File | What it sets |
 | --- | --- |
+| [config/sets.tsv](config/sets.tsv), [set_tools.tsv](config/set_tools.tsv), [set_chapters.tsv](config/set_chapters.tsv) | Comparison questions, default set, tool membership, reference reviews and ordered chapters |
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
 | [config/schema.sql](config/schema.sql) | Declares every table below: columns, primary and foreign keys, allowed values |
-| [config/standards/](config/standards/) | The chapter documents reviewers read: our versions of rOpenSci's chapters, with entries and prose that name an R construct reworded for any language, and QPDA's own [qp.md](config/standards/qp.md) |
+| [config/standards/](config/standards/) | Four rOpenSci chapters adapted for any language and QPDA's own chapters on [quantitative proteomics downstream analysis](config/standards/qp.md) and [software packaging and usability](config/standards/sp.md) |
 | [config/chapters.tsv](config/chapters.tsv), [config/sections.tsv](config/sections.tsv) | The chapters and their numbered sections, with the line of each heading |
 | [config/standards.tsv](config/standards.tsv) | Every standard: its section, label and the line of its entry |
 | [config/runs.tsv](config/runs.tsv), [config/run_sections.tsv](config/run_sections.tsv) | The runs: which sections of a chapter one review covers |
@@ -53,20 +49,34 @@ Their reports stay in the review rounds. Moving an entry between the two folders
 | [skills/qpda-review/](skills/qpda-review/SKILL.md), [skills/qpda-adversary-review/](skills/qpda-adversary-review/SKILL.md) | Instructions inlined into every prompt |
 | [workflow.smk](workflow.smk) | Schedules reviews and adversary reviews |
 
-Every load builds an SQLite database from [config/schema.sql](config/schema.sql) and the tables, so each key and allowed value is checked; the viewer shows the tables under **Tables**. `qpda sync` checks every heading and standard against the chapter documents and renders the skill references; `make check` fails on drift.
+Every load builds an SQLite database from [config/schema.sql](config/schema.sql) and the tables, so each key and allowed value is checked; the viewer shows the tables under **Tables**. `qpdac sync` checks every heading and standard against the chapter documents and renders the skill references; the tests fail on drift.
 
 ## Run a review round
 
+From the repository root, choose a folder outside the checkout. Reuse the folder to resume a round or choose an empty one to repeat all reviews.
+
 ```bash
-uv sync --group dev --group workflow --group docs
-make round ROUND=<round folder>                              # link reviews to the round
-.venv/bin/snakemake -s workflow.smk -n                       # what would run
-.venv/bin/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2
-.venv/bin/qpda snapshot                                      # the round as one zip, sessions included
-make docs                                                    # the site, in build/site/
+uv sync --frozen --group workflow --group docs
+source .venv/bin/activate
+make round ROUND="$HOME/qpdac-rounds/example"
+qpdac grid all --dry-run
+qpdac grid review --set data_import --dry-run
+qpdac grid all --set all --dry-run
 ```
 
-Snakemake runs the missing reviews of every tool in `tools/` with the models in [config/review-grid.yaml](config/review-grid.yaml). Reviews are not committed: each review round is a folder outside git, linked as `reviews` (`make round ROUND=<folder>`), and the site offers each round as a zip. Single runs, adversary reviews, rounds and the site: [docs/running.md](docs/running.md).
+The preview lists pending jobs without starting any models. After checking the list, run the full workflow once.
+
+```bash
+qpdac grid all
+```
+
+Snakemake runs missing reviews and checks, updates tool profiles and builds the local site in `build/site/`. Each adversary check can start when its own report and session are ready, while other reviews continue.
+
+- `qpdac view` serves the local site at `localhost:8102`.
+- `qpdac snapshot` archives the round, including sessions. Run `qpdac build-site` to include the new archive on the site.
+- `qpdac deploy` publishes the built site to the configured server.
+
+See [Running reviews](docs/running.md) for the workflow diagram, model pairings and what to rerun after editing Markdown.
 
 ### Run the grid in Docker
 
@@ -86,7 +96,7 @@ Run `source ./setup.sh` without a name to reuse the selected round. The only hos
 ## Contribute a review
 
 1. Add or update `tools/<tool>.yaml` ([tool entry](docs/tool-entry.md))
-2. Run every run of its chapters with `qpda run` ([docs/running.md](docs/running.md))
+2. Run every run of its chapters with `qpdac run` ([docs/running.md](docs/running.md))
 3. Add the proposed feature rows to [config/features.tsv](config/features.tsv) and open a pull request; the [template](.github/pull_request_template.md) has the checklist
 4. Before merging, two people from outside the tool's team each add an adversary review
 
@@ -99,6 +109,10 @@ Run `source ./setup.sh` without a name to reuse the selected round. The only hos
 ## Development
 
 ```bash
-uv sync --group dev --group workflow --group docs
-make check
+make sync
+uv run --frozen pre-commit install --install-hooks
+uv run --frozen pre-commit run --hook-stage pre-commit --all-files   # fast checks
+uv run --frozen pre-commit run --hook-stage pre-push --all-files     # full gate, as `make check`
 ```
+
+The project follows the [FGCZ Python Project Reference](https://github.com/fgcz/fgcz_python_project_template): uv with the committed `uv.lock`, Ruff with the reference's rules, strict Pyright, deptry, tests mirroring the sources, 100% line and branch coverage, changed-line coverage, a package smoke test and a strict documentation build. `.pre-commit-config.yaml` holds every check; CI runs the same two hook stages, plus the tests on Python 3.12 with the lowest dependency versions and on 3.14 with the highest, and a weekly dependency audit. The `qpdac` CLI uses Cyclopts for commands and Loguru for diagnostics. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).

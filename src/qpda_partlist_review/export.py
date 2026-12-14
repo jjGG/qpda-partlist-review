@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import asdict
 from datetime import UTC, datetime
 from fractions import Fraction
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.assemble import (
     PROJECT_TITLE,
@@ -24,15 +24,19 @@ from qpda_partlist_review.assemble import (
     short_name,
 )
 from qpda_partlist_review.check import PROMPT_FILE
-from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.partlist import Chapter, Partlist, Run, Section, Standard
-from qpda_partlist_review.profile import ComponentProfile, ToolProfile
 from qpda_partlist_review.prompts import split_prompt
 from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
 from qpda_partlist_review.tools import ToolEntry, tool_path
 
-EXPORT_FORMAT = 9
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from qpda_partlist_review.partlist import Chapter, Partlist, Run, Section, Standard
+    from qpda_partlist_review.profile import ComponentProfile, ToolProfile
+    from qpda_partlist_review.sets import ComparisonSet
+
+EXPORT_FORMAT = 10
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
@@ -88,6 +92,13 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
         ],
         "vocabularies": _vocabularies(partlist),
         "models": _models(comparison.runs),
+        "reviewers": [
+            {"label": label, **asdict(r)}
+            for label, r in comparison.manifest.reviewers.items()
+            if r.primary
+        ],
+        "issues": [asdict(issue) for issue in comparison.issues],
+        "sets": [_comparison_set(comparison, group) for group in comparison.sets],
         "tools": [
             _tool(root, entry, comparison.profiles[entry.tool]) for entry in comparison.entries
         ],
@@ -95,7 +106,7 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
         "reviews": [
             _review(run, *prompt) for run, prompt in zip(comparison.runs, sent, strict=True)
         ],
-        "scores": _scores(comparison),
+        "scores": [row for group in comparison.sets for row in _scores(comparison, group)],
     }
 
 
@@ -253,16 +264,16 @@ def _component_profile(component: ComponentProfile | None) -> Json | None:
 
 
 def _prompts(root: Path, runs: tuple[ReviewRun, ...]) -> tuple[list[Json], list[tuple[str, str]]]:
-    """The prompts the reviews were sent: each run's distinct texts after the task, numbered per
-    run in order of first appearance (``<run>-1``), and per review its task and the id of its text.
+    """The prompts the reviews were sent.
+
+    Each run's distinct texts after the task are numbered per run in order of first appearance
+    (``<run>-1``); each review gets its task and the id of its text.
     """
     ids: dict[tuple[str, str], str] = {}
     texts: list[Json] = []
     sent: list[tuple[str, str]] = []
     for run in runs:
         path = root / run.path.parent / PROMPT_FILE
-        if not path.is_file():
-            raise QpdaError(f"{path}: file not found")
         task, rest = split_prompt(path.read_text(encoding="utf-8"))
         key = (run.review.run, rest)
         if key not in ids:
@@ -347,17 +358,64 @@ def _review(run: ReviewRun, task: str, prompt: str) -> Json:
     }
 
 
-def _scores(comparison: Comparison) -> list[Json]:
-    """Return the share of Y verdicts, Y / (Y + N + NA), with the Y, N and NA counts, per model
-    (``None``: all models), tool, chapter (``None``: every chapter) and section (``None``: the
-    whole chapter), for every combination with at least one verdict. Verdicts on a section the
-    tool excludes are left out."""
+def _comparison_set(comparison: Comparison, group: ComparisonSet) -> Json:
+    """Export the ordered scopes as JSON arrays, including for in-process callers."""
+    return {
+        "id": group.id,
+        "title": group.title,
+        "question": group.question,
+        "is_default": group.is_default,
+        "chapters": list(group.chapters),
+        "members": [
+            {**asdict(m), "chapters": list(m.chapters), "runs": list(m.runs)} for m in group.members
+        ],
+        "coverage": _coverage(comparison, group),
+    }
+
+
+def _coverage(comparison: Comparison, group: ComparisonSet) -> list[Json]:
+    """Count expected and eligible primary reports per tool, chapter and reviewer."""
+    roster = [label for label, r in comparison.manifest.reviewers.items() if r.primary]
+    completed = {
+        (r.review.tool, r.review.run, r.label): len(r.adversaries) for r in comparison.runs
+    }
+    chapters = {run.id: run.chapter.id for run in comparison.partlist.runs}
+    result: list[Json] = []
+    for member in group.members:
+        for chapter in (None, *member.chapters):
+            runs = [rid for rid in member.runs if chapter is None or chapters[rid] == chapter]
+            for model in (None, *roster):
+                labels = roster if model is None else [model]
+                keys = [(member.tool, rid, label) for rid in runs for label in labels]
+                result.append(
+                    {
+                        "tool": member.tool,
+                        "chapter": chapter,
+                        "model": model,
+                        "expected": len(keys),
+                        "completed": sum(key in completed for key in keys),
+                        "checks": sum(completed.get(key, 0) for key in keys),
+                    }
+                )
+    return result
+
+
+def _scores(comparison: Comparison, group: ComparisonSet) -> list[Json]:
+    """Return the share of Y verdicts, Y / (Y + N + NA), with the Y, N and NA counts.
+
+    Shares are per model (``None``: all models), tool, chapter (``None``: every chapter) and
+    section (``None``: the whole chapter), for every combination with at least one verdict.
+    Verdicts on a section the tool excludes are left out.
+    """
     section_of = {s.code: s.section for s in comparison.partlist.standards()}
     chapter_of = {run.id: run.chapter.id for run in comparison.partlist.runs}
     excluded = {entry.tool: set(entry.excluded_sections) for entry in comparison.entries}
     counts: dict[tuple[str | None, str, str | None, str | None], Counter[str]] = {}
+    pairs = group.pairs()
     for run in comparison.runs:
         review = run.review
+        if (review.tool, review.run) not in pairs:
+            continue
         chapter = chapter_of[review.run]
         for verdict in review.verdicts:
             section = section_of[verdict.standard]
@@ -367,7 +425,7 @@ def _scores(comparison: Comparison) -> list[Json]:
                 for scope, part in ((None, None), (chapter, None), (chapter, section)):
                     key = (model, review.tool, scope, part)
                     counts.setdefault(key, Counter())[verdict.verdict] += 1
-    return [_score(key, tally) for key, tally in counts.items()]
+    return [{"set_id": group.id, **_score(key, tally)} for key, tally in counts.items()]
 
 
 def _score(key: tuple[str | None, str, str | None, str | None], tally: Counter[str]) -> Json:

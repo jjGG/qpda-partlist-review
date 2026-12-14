@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from qpda_partlist_review.api import load_partlist, load_tool, model_slug
+from qpda_partlist_review.assemble import has_evidence, load_comparison
+from qpda_partlist_review.rounds import ROUND, Identity, read_round
+from qpda_partlist_review.runinfo import model_slug
+from qpda_partlist_review.sets import load_registry
+
+ADVERSARY_MIN_REVIEWERS = 2
+"""An adversary review needs a second reviewer to check the first."""
 
 
 @dataclass(frozen=True)
@@ -21,7 +28,7 @@ class Reviewer:
 
     @property
     def label(self) -> str:
-        """Run-folder name, as `qpda run` names it: ``<harness>-<model slug>``."""
+        """Run-folder name, as `qpdac run` names it: ``<harness>-<model slug>``."""
         return f"{self.harness}-{model_slug(self.model)}"
 
 
@@ -44,7 +51,8 @@ def reviewer(config: dict[str, Any], label: str) -> Reviewer:
     for candidate in reviewers(config):
         if candidate.label == label:
             return candidate
-    raise ValueError(f"no model in config/review-grid.yaml has the run label {label!r}")
+    msg = f"no model in config/review-grid.yaml has the run label {label!r}"
+    raise ValueError(msg)
 
 
 def runs_here(config: dict[str, Any], r: Reviewer) -> bool:
@@ -57,6 +65,12 @@ def runs_here(config: dict[str, Any], r: Reviewer) -> bool:
     return harnesses == "all" or r.harness in harnesses
 
 
+def local_label_pattern(config: dict[str, Any]) -> str:
+    """Match only the reviewer labels this machine may run, even for indirect dependencies."""
+    labels = (re.escape(r.label) for r in reviewers(config) if runs_here(config, r))
+    return "|".join(labels) or "(?!)"
+
+
 def adversary_of(config: dict[str, Any], label: str) -> Reviewer:
     """Return the next reviewer in rotation order, which checks ``label``'s reports."""
     order = reviewers(config)
@@ -65,20 +79,36 @@ def adversary_of(config: dict[str, Any], label: str) -> Reviewer:
 
 
 def tool_ids(root: Path, config: dict[str, Any]) -> list[str]:
-    """Return the tools to review: every tools/*.yaml, or the list in the review grid."""
-    if config["tools"] == "all":
-        return sorted(path.stem for path in (root / "tools").glob("*.yaml"))
-    return list(config["tools"])
+    """Select each tool once for profiling."""
+    return list(dict.fromkeys(tool for tool, _ in tool_runs(root, config)))
 
 
 def tool_runs(root: Path, config: dict[str, Any]) -> list[tuple[str, str]]:
-    """Return each tool and run the grid reviews: every run of the chapters in the tool's entry."""
-    partlist = load_partlist(root)
+    """Restrict the selected pairs to the local tool filter."""
     return [
-        (tool, run.id)
-        for tool in tool_ids(root, config)
-        for run in load_tool(root, tool).runs(partlist)
+        (entry.tool, run.id)
+        for entry, run in load_registry(root).select(config.get("comparison_set"))
+        if config["tools"] == "all" or entry.tool in config["tools"]
     ]
+
+
+def _assignments(root: Path, config: dict[str, Any]) -> dict[str, Identity]:
+    """Apply the recorded roster before host filters, retaining the frozen rotation."""
+    if (root / ROUND).is_file():
+        return read_round(root / ROUND).reviewers
+    return {
+        r.label: Identity(r.harness, r.model, r.effort, adversary_of(config, r.label).label)
+        for r in reviewers(config)
+    }
+
+
+def _matches(r: Reviewer, roster: dict[str, Identity]) -> bool:
+    assigned = roster.get(r.label)
+    return assigned is not None and (r.harness, r.model, r.effort) == (
+        assigned.harness,
+        assigned.model,
+        assigned.effort,
+    )
 
 
 def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = False) -> list[str]:
@@ -87,15 +117,20 @@ def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = F
     Excluded sections are reviewed like any other; only the scores leave them out. Only
     reviewers this machine runs (:func:`runs_here`) count.
     """
+    roster = _assignments(root, config)
     models = [
         r
         for r in reviewers(config)
-        if (r.default_primary or not default_only) and runs_here(config, r)
+        if (r.default_primary or not default_only)
+        and runs_here(config, r)
+        and _matches(r, roster)
+        and roster[r.label].primary
     ]
     return [
         f"reviews/{tool}/{run}/{r.label}/report.md"
         for tool, run in tool_runs(root, config)
         for r in models
+        if not has_evidence(root / "reviews" / tool / run / r.label)
     ]
 
 
@@ -114,22 +149,28 @@ def adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
     Only adversaries this machine runs count, and a review another machine writes only once it
     is in the round: the sync brings it, and the next run checks it.
     """
-    if not config.get("adversary") or len(reviewers(config)) < 2:
+    if not config.get("adversary") or len(reviewers(config)) < ADVERSARY_MIN_REVIEWERS:
         return []
+    roster = _assignments(root, config)
+    eligible = {str(run.path.parent) for run in load_comparison(root).runs}
+    pending = {str(Path(t).parent) for t in review_targets(root, config)}
+    local = {r.label for r in reviewers(config) if runs_here(config, r) and _matches(r, roster)}
     targets: list[str] = []
     for tool, run in tool_runs(root, config):
-        for r in reviewers(config):
-            adversary = adversary_of(config, r.label)
-            folder = f"reviews/{tool}/{run}/{r.label}"
-            if runs_here(config, adversary) and (
-                runs_here(config, r) or (root / folder / "report.md").is_file()
+        for label, identity in roster.items():
+            folder = f"reviews/{tool}/{run}/{label}"
+            check = f"{folder}/adversary/{identity.adversary}"
+            if (
+                identity.adversary in local
+                and (folder in eligible or folder in pending)
+                and not has_evidence(root / check)
             ):
-                targets.append(f"{folder}/adversary/{adversary.label}/adversary.md")
+                targets.append(f"{check}/adversary.md")
     return targets
 
 
 def run_args(config: dict[str, Any], label: str) -> str:
-    """Return the `qpda run` options selecting the harness and model of ``label``."""
+    """Return the `qpdac run` options selecting the harness and model of ``label``."""
     r = reviewer(config, label)
     args = f"--harness {r.harness} --model {r.model}"
     if config.get("timeout_min"):

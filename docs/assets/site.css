@@ -36,6 +36,20 @@
   width: 100%;
 }
 
+/* Let labels wrap on small screens without changing the report tables. */
+@media (max-width: 40rem) {
+  .md-typeset:has(> :is(#qpdac-guides, #tool-entry, #decisions-and-their-reasons, #why-not-a-ticked-table)) table {
+    th {
+      white-space: normal;
+    }
+
+    td:first-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 .qpda-attribution {
   border-top: 1px solid var(--md-default-fg-color--lightest);
   background: var(--md-default-bg-color);

@@ -54,7 +54,7 @@ const section = (id, chapter, title, location, standards, features = []) => ({ i
 const standard = (code, section, label, location) => ({ code, section, label, location })
 
 export const DATA = {
-  format: 9,
+  format: 10,
   title: 'QPDAC',
   repository: 'https://github.com/wolski/qpda-partlist-review',
   build: { commit: 'abcdef1234567', dirty: false, generated: '2026-12-10T17:00:00Z' },

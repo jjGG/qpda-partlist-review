@@ -4,3 +4,4 @@ eda	Exploratory Data Analysis and Summary Statistics	EDA	EA	rOpenSci	config/stan
 regression	Regression and Supervised Learning	Regression	RE	rOpenSci	config/standards/regression.md#L3
 unsupervised	Dimensionality Reduction, Clustering, and Unsupervised Learning	Unsupervised	UL	rOpenSci	config/standards/unsupervised.md#L3
 qp	QPDA Standards for Quantitative Proteomics Downstream Analysis	QP	QP	QPDA	config/standards/qp.md#L1
+sp	Software Packaging and Usability	SP	SP	QPDA	config/standards/sp.md#L1

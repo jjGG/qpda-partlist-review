@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 
-// `npm run dev` serves the viewer at /qpdac/; `qpda view` serves the export and the guides,
+// `npm run dev` serves the viewer at /qpdac/; `qpdac view` serves the export and the guides,
 // which the dev server forwards.
 const QPDA_VIEW = 'http://127.0.0.1:8102'
 

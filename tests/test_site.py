@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.site import (
@@ -17,16 +19,22 @@ from qpda_partlist_review.site import (
 )
 from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
+pytestmark = pytest.mark.usefixtures("verified")
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
 LINK = re.compile(r"\]\(([^)#]+)(?:#[^)]*)?\)")
 
 
 def test_site_has_an_index_the_guides_assets_and_reports(repo: Path) -> None:
     (repo / "docs" / "assets").mkdir(parents=True)
     (repo / "docs" / "assets" / "site.css").write_text("body {}\n", encoding="utf-8")
-    for name in ("partlist.md", "criteria.md", "running.md"):
+    for name in ("partlist.md", "criteria.md", "running.md", "AGENTS.md"):
         (repo / "docs" / name).write_text("# Page\n", encoding="utf-8")
     site = stage_site(repo)
     assert site == repo / "docs" / "site-src"
+    assert not (site / "AGENTS.md").exists()
     index = (site / INDEX_PAGE).read_text(encoding="utf-8")
     assert index.startswith("---\ntitle: Guides\n---\n")
     assert '<a href="../">Open the comparison</a>' in index
@@ -47,6 +55,7 @@ def test_site_leaves_out_archived_tool_reports(repo: Path) -> None:
     archived = repo / "tools/archived"
     archived.mkdir()
     (repo / "tools/beta.yaml").rename(archived / "beta.yaml")
+    replace_in(repo / "config/set_tools.tsv", "qpda\tbeta\tmember\t\n", "")
     site = stage_site(repo)
     assert not (site / "reviews/beta").exists()
     assert (repo / BETA_RUN / "report.md").is_file()
@@ -68,9 +77,9 @@ def test_report_page_has_a_title_and_a_line_about_the_run(repo: Path) -> None:
     )
     assert "\n# alpha: Normalisation, review\n" in report
     assert (
-        "By claude-opus-4-1 with claude-code 2.1.309, 2026-12-05. Checked by: "
-        "[pi-anthropic-claude-sonnet-4-5](adversary/pi-anthropic-claude-sonnet-4-5/adversary.md). "
-        "Run files: [prompt.txt](prompt.txt), [session.jsonl](session.jsonl)."
+        "By claude-opus-4-1 with claude-code 2.1.309, 2026-12-08. Checked by: "
+        "[claude-sonnet-4-5](adversary/pi-anthropic-claude-sonnet-4-5/adversary.md). "
+        "Run files: [prompt.txt](prompt.txt), [session.jsonl](session.jsonl), [run.json](run.json)."
     ) in report
     codex = (site / CODEX_RUN / "report.md").read_text(encoding="utf-8")
     assert "By gpt-6.2-sol with codex 0.174.0, 2026-12-08. No adversary review yet." in codex
@@ -79,7 +88,7 @@ def test_report_page_has_a_title_and_a_line_about_the_run(repo: Path) -> None:
     ) in codex
     adversary = (site / ALPHA_ADVERSARY_RUN / "adversary.md").read_text(encoding="utf-8")
     assert "\n# alpha: Normalisation, adversary review\n" in adversary
-    assert "Checks the [review by claude-code-claude-opus-4-1](../../report.md)." in adversary
+    assert "Checks the [review by claude-opus-4-1](../../report.md)." in adversary
 
 
 def test_report_page_shows_results_before_the_prompt(repo: Path) -> None:
@@ -89,7 +98,10 @@ def test_report_page_shows_results_before_the_prompt(repo: Path) -> None:
 
 
 def test_results_first_reorders_sections_and_lowers_headings() -> None:
-    body = "intro\n# Prompt\np\n## Sub\n# Method\n```\n# not a heading\n```\n# Verdicts\nv\n# Headline\nh"
+    body = (
+        "intro\n# Prompt\np\n## Sub\n# Method\n```\n# not a heading\n```\n"
+        "# Verdicts\nv\n# Headline\nh"
+    )
     assert results_first(body).split("\n") == [
         "intro",
         "## Headline",
@@ -143,7 +155,8 @@ def test_escape_tags_leaves_code_comments_and_autolinks() -> None:
 def test_bare_brackets_are_escaped_and_links_kept() -> None:
     text = "it document[s] this [link](a.md) ![img](b.png) [ref][r] `x[1]` - [ ] todo\n[r]: c.md"
     assert escape_tags(text) == (
-        "it document\\[s\\] this [link](a.md) ![img](b.png) [ref][r] `x[1]` - \\[ \\] todo\n[r]: c.md"
+        "it document\\[s\\] this [link](a.md) ![img](b.png) [ref][r] `x[1]` - \\[ \\] todo"
+        "\n[r]: c.md"
     )
 
 

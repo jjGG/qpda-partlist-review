@@ -16,4 +16,4 @@ def main(argv: Sequence[str] | None = None) -> int:
     launcher = Path(__file__).with_name("qpdacdock")
     args = sys.argv[1:] if argv is None else argv
     command = ["bash", str(launcher), *args]
-    return subprocess.run(command, check=False).returncode
+    return subprocess.run(command, check=False).returncode  # noqa: S603 (fixed launcher, separate args)

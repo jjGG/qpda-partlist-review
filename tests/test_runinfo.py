@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.runinfo import RunInfo, load_run_info, write_run_info
 from support import ALPHA_RUN, CODEX_RUN, DATA
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_fixture_run_info() -> None:

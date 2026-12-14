@@ -1,7 +1,7 @@
 schema: 2
 tool: proteobridge
 title: ProteoBridge
-chapters: [general, qp]
+chapters: [general, qp, sp]
 excluded_sections: [QP3, QP4, QP6, QP7]
 components:
   - name: apb2

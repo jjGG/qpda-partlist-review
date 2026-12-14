@@ -1,55 +1,69 @@
 # Running reviews
 
-A review is one agent run on one run of one tool: the sections of one chapter that one session covers. It starts in a fresh directory that holds a read-only copy of the tool's code at the pinned commit, from one prompt that holds everything else the agent reads. The reviewer's own instruction files, skills, memories and MCP servers are switched off. The agent needs no network and never installs or runs the tool's code.
+The **grid** lists who reviews what. Each job pairs one tool, one run (a group of standards) and one model. Four models review the same code independently.
 
-Each review saves four files in `reviews/<tool>/<run>/<harness>-<model>/` of the current [review round](#review-rounds):
+## Choose a comparison set
 
-- `prompt.md`: the prompt
-- `report.md`: the report
-- `session.jsonl`: what the agent read and did
-- `run.json`: model, harness version, commit of this repository, result of the prompt check
+The default `qpda` compares proteomics downstream analysis tools. Select `data_import` for APB2, ProteoBridge and the three scientific data importers. Select `all` to schedule the union once. For example, ProteoBridge has six runs per model in `qpda` and three in `data_import`. All three also belong to `qpda`, so scheduling both sets still gives the suite six runs per model.
 
-## Setup
-
-```bash
-uv sync --group dev --group workflow --group docs
+```sh
+qpdac grid review --dry-run
+qpdac grid review --set data_import --dry-run
+qpdac grid all --set all --dry-run
 ```
 
-`qpda` is this repository's command line; `.venv/bin/qpda --help` lists its commands. `workflow.smk` schedules reviews for the models and tools in [review-grid.yaml](https://github.com/wolski/qpda-partlist-review/blob/main/config/review-grid.yaml).
+The stage and the set are independent. `qpdac grid all --set data_import` schedules jobs for that comparison and rebuilds the shared site from all eligible evidence, even when the selected jobs are complete. Use `qpdac build-site` to refresh the site alone after a sync. Bulk `qpdac clone` and `qpdac prompts` accept the same set selection. A single `qpdac run` still takes a tool and a run.
 
-## Review rounds
+## Review pipeline
 
-A round is one folder outside git, named by its start date, e.g. `2026-12-11`, holding `reviews/` with every run of that round. `reviews` in the checkout is a link to it; the grid refuses to run without the link. A new round starts empty, so every review runs again at that round's pins.
+Install the workflow and documentation tools once with `uv sync --frozen --group workflow --group docs` from the repository root. [Select a round](#review-rounds) to tell QPDAC where to save reports.
 
-```bash
-make round ROUND=/path/to/rounds/2026-12-22   # creates the folder if new and links reviews to it
+```mermaid
+---
+config:
+    flowchart:
+        nodeSpacing: 16
+        rankSpacing: 24
+        subGraphTitleMargin:
+            bottom: 20
+        padding: 6
+        wrappingWidth: 310
+---
+flowchart TD
+    accTitle: Review pipeline
+    accDescr: Activate the environment and preview the jobs. The full grid runs reviews and checks alongside repository statistics, then builds the local site. Inspect the result before publishing.
+
+    activate["<b>Activate the environment</b><br/><code>source .venv/bin/activate</code>"]
+    preview["<b>Preview the jobs</b><br/><code>qpdac grid all --dry-run</code>"]
+    prompts["<b>Inspect prompts (optional)</b><br/><code>qpdac clone</code><br/><code>qpdac prompts</code>"]
+    subgraph grid["<code>qpdac grid all</code>"]
+        review["<b>Review and check each report</b><br/><code>qpdac grid adversary</code>"]
+        profile["<b>Collect repository statistics</b><br/><code>qpdac grid profile</code>"]
+        build["<b>Score and build the local site</b><br/><code>qpdac build-site</code>"]
+        review & profile --> build
+    end
+    view["<b>Inspect the local site</b><br/><code>qpdac view</code>"]
+    deploy["<b>Publish the site</b><br/><code>qpdac deploy</code>"]
+
+    activate --> preview
+    activate -.-> prompts
+    preview --> review & profile
+    build --> view --> deploy
 ```
 
-Two machines share a round. The review host runs the local models with pi, holds the main copy of every round and builds the site; a workstation runs Codex and Claude Code with personal logins. Each writes only its own run folders, named by harness and model, so copying new runs both ways never overwrites one.
+**`qpdac grid all`** runs the shaded steps in one Snakemake workflow. It schedules **review → adversary check** for each report, updates repository statistics and builds the local site.
 
-| Step | Review host | Workstation |
-| --- | --- | --- |
-| Reviews | `make docker-grid HARNESSES='[pi]'` | `make grid HARNESSES='[codex, claude-code]'` |
-| Exchange runs | | `make sync-round`, with `QPDA_SYNC_TARGET=<user>@<host>:<round folder>` |
-| Site | `make publish-site`, with `QPDA_SITE_DIR=<folder the web server serves>` | |
+- `source .venv/bin/activate` selects this checkout’s Python and QPDAC.
+- `qpdac grid all --dry-run` lists pending jobs without starting them.
+- `qpdac clone` clones each tool’s Git repositories into `clones/<tool>/<component>/` and checks out the tag or commit specified in `tools/<tool>.yaml`.
+- `qpdac prompts` writes one Markdown prompt per tool and run to `build/prompts/<tool>/<run>.md`.
+- `qpdac grid adversary` runs the same workflow through the checks. Each check can start as soon as its own `report.md` and `session.jsonl` are ready, while other reviews continue.
+- `qpdac grid profile` collects repository statistics and citation counts.
+- `qpdac build-site` scores saved reports and writes the site to `build/site/`.
+- `qpdac view` serves the local site at `localhost:8102`.
+- `qpdac deploy` copies the local site to the public server.
 
-An adversary review whose report comes from the other machine runs once a sync has brought that report. Exchange runs while no grid is running.
-
-1. Commit. `run.json` records the commit and whether the tree had uncommitted changes, the only link between a report and the skill version that wrote it
-2. Run the grid on both machines, `make sync-round`, run both again for the adversary reviews, sync again
-3. On the review host: `make docker-snapshot` writes `build/snapshots/qpdac-reviews-<date>.zip`; copy it into the B-Fabric ProteoBench project as a backup
-4. `make publish-site`: the site serves every zip in `build/snapshots/` under `rounds/`, linked as Review rounds
-5. `git tag round-<date>` and push the tag
-
-The zips move to Zenodo once the reviews have improved and the tool developers have given feedback.
-
-The zip holds `reviews/<tool>/` for each tool in `tools/`, the export `qpdac.json` and a README with the commit, layout and licence. `qpda snapshot` writes nothing when a run lacks its session or a file names a local model host: an FGCZ compute node (`fgcz-c-*`) or a host of the pi providers.
-
-Until the zip exists, the round folders are the only copy:
-
-- Snakemake treats a missing session as an unfinished review and runs it again; adversary reviews read it
-- `qpda run` refuses a run folder that holds a session; `--force` replaces it
-- Snakemake deletes a job's outputs, session included, before rerunning it with `-f` or `-R`: snapshot first
+**For reviews and checks, run `qpdac grid adversary` once.** Skip `qpdac grid review` unless you want to stop after primary reviews.
 
 ## Running in Docker
 
@@ -78,156 +92,38 @@ source ./setup.sh 2026-12-12-entrypoints
 
 The checkout supplies the standards and prompts. Setup uses `../home` for the runtime cache and `../site` for the site. Keep the checkout, rounds, cache and URL file on a disk Docker can read.
 
-## The grid
+For a split round, use `HARNESSES='[codex, claude-code]' qpdac grid adversary` on the workstation. Once both machines are idle, use `make sync-round` with `QPDA_SYNC_TARGET` set to the other round folder. Sync compares the two manifests before copying evidence, merges compatible pins and leaves existing evidence in place. A conflict stops the transfer. Check the two round selections and resolve the conflicting assignments or pins before retrying. Repeat the grids to check reports received from the other machine.
 
-```bash
-.venv/bin/snakemake -s workflow.smk -n                                              # what would run
-.venv/bin/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2
-.venv/bin/snakemake -s workflow.smk -f reviews/<tool>/<run>/<label>/report.md -j 1   # redo one review
-```
+## How one report reaches the site
 
-The default target reads the tool entries in `tools/` when it starts and runs their missing reviews with the default models. The `all` target builds the site, and with it every review of every model, every adversary review and the repository statistics. Each tool gets the runs of the chapters its entry names; sections it excludes are reviewed and left out of its scores only.
+Does DAPAR + ProStaR keep the original intensities after normalisation? Standard **QP3.0** asks this in the **data preparation** run (sections QP1–QP4).
 
-| Setting | Where | What it does |
-| --- | --- | --- |
-| `models` | `config/review-grid.yaml` | The reviewing models, in the order of the adversary ring |
-| `default_primary: false` | per model | Reserves a model for explicit targets and `all` |
-| `local_endpoint` | per local model | Names its endpoint resource; `--resources qwen=2 deepseek=2` allows two jobs per endpoint |
-| `effort` | per Claude Code model | Effort level, recorded in `run.json` |
-| `tools` | `config/review-grid.yaml` | `all` (every entry in `tools/`) or a list of tool ids |
-| `harnesses` | `config/review-grid.yaml`, or `--config 'harnesses=[pi]'` | `all` or the harnesses this machine runs; reviews and adversary reviews of other harnesses are left to the other machine |
-| `timeout_min` | `config/review-grid.yaml` | Stops a hung run and counts it as failed |
-| `pi_agent_dir` | `config/review-grid.yaml` | pi agent folder with the local providers; every run redacts their hosts |
-| `--resources codex=2` | command line | Limits how many Codex runs are active at once |
+1. **Prepare the prompt.** `qpdac run` checks out both repositories from the [tool entry](tool-entry.md) in `clones/dapar/DAPAR/` and `clones/dapar/Prostar/`. It combines the instructions, standards, feature questions and report template. The optional preview writes `build/prompts/dapar/data_preparation.md`.
+2. **Review the code.** Each model answers Y, N or NA for QP3.0. QPDAC verifies the prompt and checks the report for missing answers and invalid feature links.
+3. **Check the evidence.** As soon as Qwen’s report and session are ready, DeepSeek can verify Qwen’s answer against the code. This *adversary review* can start while other models are still writing.
+4. **Score the chapter.** `qpdac build-site` calculates **Y / (Y + N + NA)** from the original verdicts in included sections. The site shows disputes separately. Features are unscored. `qpdac export` writes the comparison to `build/data/qpdac.json`.
 
-- Finished reviews are kept: editing a tool entry, the chapters or a prompt reruns nothing. Rerun on purpose with `-f <report>` or `-R review`
-- Logs are in `logs/<rule>/`; a failed run keeps its run directory, which the log names
-- Put explicit targets before `--resources`, which takes every following word as a resource. In zsh, keep several targets in an array (`"${targets[@]}"`)
-- With Snakemake metadata from before the move into `config/`, add `--rerun-triggers code mtime params software-env`, or the moved manifest reschedules finished reviews
+`config/review-grid.yaml` pairs each reviewer with the model that checks its report.
 
-## One review
-
-```bash
-.venv/bin/qpda run <tool> <run> --harness pi --model <provider>/<model>
-.venv/bin/qpda run <tool> <run> --harness claude-code --model <claude model> --effort medium
-.venv/bin/qpda run <tool> <run> --harness codex --model <openai model>
-```
-
-`qpda run` renders the prompt, copies the code into a fresh run directory, starts the harness, checks the report and the prompt, redacts local paths and saves the four files.
-
-A fresh report must give one verdict, Y, N or NA, per standard of the run's sections and answer every feature row of those sections. It lists each component configured for the run once, with its repository, version and the commit `qpda clone` resolved. Every feature link must start with `<repository>/blob/<commit>/` of a listed component, or the report is not saved.
-
-## Adversary reviews
-
-An adversary review tries to refute one report. Its prompt adds the report, the report's prompt check, the scope and a digest of the review session, one line per tool call. It opens every cited line and marks each verdict as confirmed or disputed, and each found feature as confirmed or a false claim.
-
-```bash
-.venv/bin/qpda run <tool> <run> --kind adversary \
-  --report reviews/<tool>/<run>/<label>/report.md --harness pi --model <provider>/<model>
-```
-
-- Saved in `adversary/<harness>-<model>/` below the checked run
-- Never by the model that wrote the report: the models in `config/review-grid.yaml` form a ring, and each model's reports are checked by the next
-- The runner checks that the report names the review it received, agrees with the measured prompt check, and has one check per verdict and per found or proposed feature. For reports saved earlier, the comparison shows unchecked items
-- Only runs with a `prompt.md` can be checked
-
-## Clones and prompts
-
-```bash
-.venv/bin/qpda clone [<tool> ...]     # check out each component once; default: every tool
-.venv/bin/qpda prompts                # write every review prompt to build/prompts/<tool>/<run>.md
-.venv/bin/qpda render-prompt <tool> <run>
-```
-
-- `qpda clone` checks out each component of a [tool entry](tool-entry.md) at its pinned version into `clones/<tool>/<component>/` (git-ignored) and records the resolved commits in `clones/<tool>/clones.json`
-- A clone is kept until its pin changes. `qpda run` clones what is missing, under a lock, so a grid needs no separate setup
-- Each run gets a read-only copy of the working trees, without `.git`, in `./src/<component>`
-- The prompt of a tool and run is the same for every model, plain Markdown in five parts: Task; Rules, the review skill's `SKILL.md`; Standards, the chapter's intro and the full text of the run's sections without their references, links or anchors; Feature rows; and Report template. It needs nothing outside itself and the code. The skill in `skills/` stays the source
-- `qpda check-prompt <run dir>` compares the session's first user message with `prompt.md`; `qpda run` does this itself and writes the result to `run.json`
-
-## Redaction and export
-
-- Run directory, home directory and this repository's folder become `<run-dir>`, `<home>` and `<repository>`
-- Hosts of the pi providers become `<pi-provider-host>` in every run. They are read from the pi agent folder: `--pi-agent-dir`, else `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`; the workflow sets the variable from `pi_agent_dir`
-- Codex runs also lose the account and user ids in the session metadata
-- `qpda export` writes the chapters, sections, standards and runs, the tables cell by cell, the active tool entries and every review the comparison shows to `qpdac.json`, in the structure of `schema/qpdac.schema.json`. It computes the scores, so every reader shows the same numbers
-
-## The site
-
-```bash
-make build-web                                                # build the viewer into the Python package
-make docs                                                     # build the guides, publish build/site/
-make docs-serve                                               # look at it on localhost:8102
-QPDA_DEPLOY_TARGET=user@web-host.example.org:/srv/www/site/ .venv/bin/qpda deploy
-```
-
-The published site in `build/site/` has three parts:
-
-- the comparison viewer at the root: Overview, Comparison, Reviews, Disagreements, Tool configurations, Features catalog and Tables, which shows each table in `config/` as its file holds it
-- `data/qpdac.json`, the export the viewer reads
-- `docs/`, the guides and every report page
-
-How it is built:
-
-- `qpda site` stages the guides and every report of an active tool, with its session and `run.json`, in `docs/site-src/`; [Zensical](https://zensical.org/docs/setup/basics/) renders them into `docs/site/` with `docs/mkdocs.yml`
-- `qpda publish build/site` copies the viewer, writes the export, copies the guides, and copies the round zips from `build/snapshots/` into `rounds/` with an index page. The zips must be in the site: `qpda deploy` deletes what the site lacks
-- The viewer is a TypeScript application in `viewer/`, built with Vite. `make build-web` copies the bundle into `src/qpda_partlist_review/viewer/web/`, which is committed; `make check-web-assets` fails when it differs from the sources. `npm --prefix viewer run dev` serves it with live reload
-- The build is not strict: model-written text such as `[3-6]` in a search pattern reads as a broken link. A test checks the links of the hand-written pages instead
-- Report pages show the results first and the prompt and command log last. Text a browser would read as an HTML tag is escaped, so `<run-dir>` stays visible and a report cannot inject markup. The files under `reviews/` stay as the agents wrote them
-- `qpda deploy` copies `build/site/` with rsync over SSH and makes the files readable for the web server. The target comes from `QPDA_DEPLOY_TARGET` or `--target` and is not stored in this repository
-
-## How each harness is isolated
-
-### Claude Code
-
-```bash
-claude -p --setting-sources project,local --permission-mode acceptEdits \
-  --allowedTools "Read,Glob,Grep,Write,Edit,Bash(ls *),..." --strict-mcp-config \
-  --system-prompt-snapshot on --model <model> \
-  --output-format stream-json --verbose "<prompt>"
-```
-
-| Flag | Effect |
+| Primary reviewer | Adversary reviewer |
 | --- | --- |
-| `--setting-sources project,local` | Leaves out the user's CLAUDE.md, skills, hooks and plugins, and keeps the subscription login. `--bare` would do the same but accepts only an API key |
-| `--strict-mcp-config` | With no config file, loads no MCP server |
-| `--allowedTools` | Allows reading and writing the report. Everything else is refused, which keeps the tool's code from being installed or run and the network unused |
-| `--system-prompt-snapshot on` | Writes the full context into the session file |
+| Qwen4-35B-A3B-FP8 | DeepSeek-V4-Flash-DSpark |
+| DeepSeek-V4-Flash-DSpark | gpt-6.2-sol |
+| gpt-6.2-sol | claude-opus-5-5 |
+| claude-opus-5-5 | Qwen4-35B-A3B-FP8 |
 
-### pi, for local models
+## Review rounds
 
-```bash
-pi -p --no-context-files --no-skills --no-extensions --no-mcp \
-  --no-prompt-templates --agent-dir <pi agent dir> --session-dir <run>/session \
-  --model <provider>/<model> "<prompt>"
-```
+`make round ROUND=/path/to/round` links `reviews/` to a folder outside the repository. An existing round resumes where it left off. Editing Markdown leaves completed reviews in place.
 
-Docker configures Pi automatically. For a native run, use a separate Pi agent directory and give the providers neutral names. For example, the Qwen entry in `models.json` looks like this.
+Run `qpdac prepare-round` to record the full roster and resolved commits in `reviews/round.json`. For a smaller primary roster, pass the desired reviewer folder labels at creation, for example `qpdac prepare-round codex-gpt-6-2-sol`. The configured rotation still identifies the checker. Without preparation the first executed job records the configured roster and workers append their pins as needed. Rerunning preparation after adding tools appends the new pins. Local harness and tool filters leave coverage targets unchanged.
 
-```json
-{
-  "providers": {
-    "local-qwen": {
-      "name": "Local Qwen",
-      "baseUrl": "http://gpu-host.example.org:8002/v1",
-      "api": "openai-completions",
-      "apiKey": "<key>",
-      "models": [{"id": "Qwen/Qwen4-35B-A3B-FP8", "name": "qwen4", "contextWindow": 1048576, "maxTokens": 65536}]
-    }
-  }
-}
-```
+For a round that predates the manifest, confirm the intended reviewer labels and check tagged versions against trusted checkouts before running `qpdac prepare-round`. Synchronise the manifest with the reports. A receiving host needs no checkouts to validate them. Each scored report must have matching component pins, complete answers, matching runner metadata and a saved prompt that agrees with both the current instructions and the session’s first message. The Overview lists the reasons for excluded records.
 
-Set `maxTokens`: without it pi allows a custom model 16384 output tokens per reply, and a report on a chapter with many standards is cut off.
+The grid leaves occupied review folders alone, including incomplete or obsolete evidence. Check the reported reason and preserve the original round before replacing work. A missing or invalid adversary check leaves the original score intact.
 
-pi has no command allowlist and no network sandbox. For local models the rules against running the tool's code and using the network are instructions in the prompt, and the adversary review reports a session that broke them.
-
-### Codex
-
-```bash
-codex exec --ignore-user-config --skip-git-repo-check -s workspace-write \
-  -c approval_policy="never" \
-  -m <model> --json "<prompt>"
-```
-
-Codex runs with `HOME` set to a directory that holds only `.codex/auth.json`, a link to the login. `--ignore-user-config` alone still loads `~/.codex/AGENTS.md` and the skills in `~/.agents/skills`. The sandbox allows writing in the run directory and no network.
+| What changed? | What to rerun |
+| --- | --- |
+| Guide text in `docs/` | `qpdac build-site` reuses the saved reviews. |
+| Review instructions, standards or report template | Select a new, empty round. Preview it, then run `qpdac grid all` to repeat reviews and checks. |
+| Only the adversary instructions | Copy the original runs into a new round without their `adversary/` folders. Run `qpdac grid all` to regenerate the checks and site. |

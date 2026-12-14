@@ -34,3 +34,10 @@ QP7	qp	Differential expression	config/standards/qp.md#L78
 QP8	qp	Transparency	config/standards/qp.md#L97
 QP9	qp	Workflow	config/standards/qp.md#L110
 QP10	qp	UI	config/standards/qp.md#L119
+SP1	sp	Purpose and scope	config/standards/sp.md#L11
+SP2	sp	Installation and dependencies	config/standards/sp.md#L28
+SP3	sp	Getting started	config/standards/sp.md#L46
+SP4	sp	Interface and usability	config/standards/sp.md#L63
+SP5	sp	Automated quality assurance	config/standards/sp.md#L80
+SP6	sp	Community and contribution	config/standards/sp.md#L97
+SP7	sp	Metadata and citation	config/standards/sp.md#L114

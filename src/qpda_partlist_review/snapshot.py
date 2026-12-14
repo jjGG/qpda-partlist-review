@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 import re
 import zipfile
-from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.check import SESSION_FILE
 from qpda_partlist_review.errors import QpdaError
@@ -20,8 +20,12 @@ from qpda_partlist_review.export import EXPORT_FILE, Json, export_data
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.redact import pi_endpoint_replacements
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
+from qpda_partlist_review.rounds import ROUND
 from qpda_partlist_review.runner import REVIEWS_DIR, pi_agent_dir_default
 from qpda_partlist_review.tools import tool_ids
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 SNAPSHOT_DIR = Path("build/snapshots")
 """Default folder of the zips, relative to the repository root; git ignores ``build/``."""
@@ -57,11 +61,17 @@ def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Pat
         for path in sorted((root / REVIEWS_DIR / tool).rglob("*"))
         if path.is_file()
     ]
+    files.extend(
+        root / "config" / name for name in ("sets.tsv", "set_tools.tsv", "set_chapters.tsv")
+    )
+    if (root / ROUND).is_file():
+        files.append(root / ROUND)
     runs = [path.parent for path in files if path.name in (REPORT_FILE, ADVERSARY_FILE)]
     missing = [run for run in runs if not (run / SESSION_FILE).is_file()]
     if missing:
         names = [str(run.relative_to(root)) for run in missing]
-        raise QpdaError(f"runs without {SESSION_FILE}: {_shown(names)}")
+        msg = f"runs without {SESSION_FILE}: {_shown(names)}"
+        raise QpdaError(msg)
     hosts = _model_hosts()
     leaks = [
         f"{path.relative_to(root)} ({match})"
@@ -69,7 +79,8 @@ def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Pat
         if (match := _host_in(path.read_text(encoding="utf-8", errors="replace"), hosts))
     ]
     if leaks:
-        raise QpdaError(f"files naming a local model host: {_shown(leaks)}")
+        msg = f"files naming a local model host: {_shown(leaks)}"
+        raise QpdaError(msg)
     build = as_mapping(data.get("build")) or {}
     date = str(build.get("generated"))[:10]
     folder.mkdir(parents=True, exist_ok=True)
@@ -114,7 +125,9 @@ QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares down
 
 ## Layout
 
-- `{EXPORT_FILE}`: the comparison as data: tools, runs, verdicts, features, defects, adversary checks and scores, as `schema/qpdac.schema.json` in the repository describes them
+- `{EXPORT_FILE}` contains eligible reports, set-specific scores and coverage. Its `issues` list explains why preserved records were omitted.
+- `config/sets.tsv`, `config/set_tools.tsv` and `config/set_chapters.tsv` define the comparison sets.
+- `reviews/round.json` records the intended reviewers, adversary assignments and resolved commits for rounds with a manifest.
 - `reviews/<tool>/<run>/<harness>-<model>/`: one review
     - `report.md`: the review
     - `prompt.md`: the full prompt the run started from, for runs since commit fe2bbe7; earlier reports quote their prompt in their Prompt section
@@ -125,4 +138,4 @@ QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares down
 ## Licence
 
 The reports, prompts, run records and `{EXPORT_FILE}` are released under CC-BY 4.0. Source code quoted in reports and sessions keeps the licence of the tool it comes from.
-"""
+"""  # noqa: E501 (page text, one paragraph per line)

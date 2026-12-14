@@ -1,9 +1,9 @@
 import type { Export } from './types.js'
 
-// The export as `qpda export` writes it, read as one file beside the viewer.
+// The export as `qpdac export` writes it, read as one file beside the viewer.
 
 /** The structure version of the export this viewer reads. */
-export const EXPORT_FORMAT = 9
+export const EXPORT_FORMAT = 10
 
 /** The export: in `data/` beside the viewer, or the file `?data=` names. */
 export function exportUrl (): string {
@@ -17,7 +17,7 @@ export async function loadExport (url: string): Promise<Export> {
   if (!response.ok) throw new Error(`Cannot read ${url}: ${response.status} ${response.statusText}`)
   const data = await response.json() as Export
   if (data.format !== EXPORT_FORMAT) {
-    throw new Error(`Export format ${String(data.format)}; this viewer reads format ${EXPORT_FORMAT}: rerun qpda export`)
+    throw new Error(`Export format ${String(data.format)}; this viewer reads format ${EXPORT_FORMAT}: rerun qpdac export`)
   }
   return data
 }

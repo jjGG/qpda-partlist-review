@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import (
@@ -17,6 +17,9 @@ from qpda_partlist_review.fields import (
     unique,
 )
 from qpda_partlist_review.partlist import Partlist, Run, load_partlist
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TOOLS_DIR = "tools"
 """Folder of the tool entries, relative to the repository root."""
@@ -79,11 +82,12 @@ def tool_ids(root: Path) -> list[str]:
     return sorted(path.stem for path in (root / TOOLS_DIR).glob("*.yaml"))
 
 
-def load_tool(root: Path, tool_id: str) -> ToolEntry:
+def load_tool(root: Path, tool_id: str, *, book: Partlist | None = None) -> ToolEntry:
     """Read and validate a tool entry.
 
     Args:
         root: Repository root.
+        book: Already validated chapters and runs when reading the full registry.
         tool_id: Tool id, the file name of ``tools/<tool_id>.yaml`` without extension.
 
     Returns:
@@ -98,7 +102,8 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
     where = f"{TOOLS_DIR}/{path.name}"
     data = mapping(read_yaml(path), where)
     if integer(data, "schema", where) != TOOL_SCHEMA:
-        raise QpdaError(f"{where}: unsupported schema {data['schema']!r}; expected {TOOL_SCHEMA}")
+        msg = f"{where}: unsupported schema {data['schema']!r}; expected {TOOL_SCHEMA}"
+        raise QpdaError(msg)
     entry = ToolEntry(
         tool=text(data, "tool", where),
         title=text(data, "title", where),
@@ -113,16 +118,19 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
         excluded_sections=texts(data, "excluded_sections", where, optional=True),
     )
     if entry.tool != tool_id:
-        raise QpdaError(f"{where}: tool is {entry.tool!r}, but the file name says {tool_id!r}")
+        msg = f"{where}: tool is {entry.tool!r}, but the file name says {tool_id!r}"
+        raise QpdaError(msg)
     if not entry.components:
-        raise QpdaError(f"{where}.components: expected at least one repository")
+        msg = f"{where}.components: expected at least one repository"
+        raise QpdaError(msg)
     unique([component.name for component in entry.components], "component", where)
-    partlist = load_partlist(root)
+    partlist = book or load_partlist(root)
     unique(list(entry.chapters), "chapter", f"{where}.chapters")
     for chapter in entry.chapters:
         one_of(chapter, tuple(c.id for c in partlist.chapters), f"{where}.chapters")
     if REQUIRED_CHAPTER not in entry.chapters:
-        raise QpdaError(f"{where}.chapters: must include {REQUIRED_CHAPTER!r}")
+        msg = f"{where}.chapters: must include {REQUIRED_CHAPTER!r}"
+        raise QpdaError(msg)
     own_sections = tuple(
         section.id
         for chapter in partlist.chapters
@@ -137,7 +145,8 @@ def load_tool(root: Path, tool_id: str) -> ToolEntry:
             one_of(section, own_sections, f"{where}: component {component.name!r} sections")
     uncovered = [run.id for run in entry.runs(partlist) if not entry.components_for(run)]
     if uncovered:
-        raise QpdaError(f"{where}: no component configured for {', '.join(uncovered)}")
+        msg = f"{where}: no component configured for {', '.join(uncovered)}"
+        raise QpdaError(msg)
     return entry
 
 
@@ -146,7 +155,8 @@ def _component(data: dict[str, object], where: str) -> Component:
     if "sections" in data:
         sections = texts(data, "sections", where)
         if not sections:
-            raise QpdaError(f"{where}.sections: expected at least one section id")
+            msg = f"{where}.sections: expected at least one section id"
+            raise QpdaError(msg)
         unique(list(sections), "section", f"{where}.sections")
     return Component(
         name=text(data, "name", where),

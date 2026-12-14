@@ -1,8 +1,10 @@
-"""The published site: the viewer at the root, the export in ``data/``, the guides in ``docs/``,
-the review rounds' zips in ``rounds/``.
+"""The published site: viewer, export, guides and the review rounds' zips.
 
-The folder holds only files, so any plain file server serves it; ``qpda view`` serves it
-locally and ``qpda deploy`` copies it to the web host.
+The viewer sits at the root, the export in ``data/``, the guides in ``docs/`` and the review
+rounds' zips in ``rounds/``.
+
+The folder holds only files, so any plain file server serves it; ``qpdac view`` serves it
+locally and ``qpdac deploy`` copies it to the web host.
 """
 
 from __future__ import annotations
@@ -12,6 +14,8 @@ from functools import partial
 from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+from loguru import logger
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import write_export
@@ -36,15 +40,17 @@ ROUNDS_DIR = "rounds"
 """Folder of the review rounds' zips and their index page in the published site."""
 
 ROUND_ZIPS = "qpdac-reviews-*.zip"
-"""Names of the zips ``qpda snapshot`` writes."""
+"""Names of the zips ``qpdac snapshot`` writes."""
 
 VIEW_PORT = 8102
-"""Port of ``qpda view``."""
+"""Port of ``qpdac view``."""
 
 
 def publish_site(root: Path, site: Path) -> Path:
-    """Write the viewer into ``site``, the export into ``site/data``, the guides into
-    ``site/docs`` and the round zips of ``build/snapshots/`` into ``site/rounds``.
+    """Write the viewer, the export, the guides and the round zips into ``site``.
+
+    The viewer goes to ``site``, the export to ``site/data``, the guides to ``site/docs`` and
+    the round zips of ``build/snapshots/`` to ``site/rounds``.
 
     Args:
         root: Repository root.
@@ -58,12 +64,15 @@ def publish_site(root: Path, site: Path) -> Path:
             built.
     """
     if site.exists() and any(site.iterdir()):
-        raise QpdaError(f"publish into an empty folder: {site}")
+        msg = f"publish into an empty folder: {site}"
+        raise QpdaError(msg)
     if not (WEB_ROOT / "index.html").is_file():
-        raise QpdaError(f"no viewer in {WEB_ROOT}: run make build-web")
+        msg = f"no viewer in {WEB_ROOT}: run make build-web"
+        raise QpdaError(msg)
     guides = root / GUIDES_SITE
     if not (guides / "index.html").is_file():
-        raise QpdaError(f"no guides in {guides}: run qpda site, then the Zensical build")
+        msg = f"no guides in {guides}: run qpdac site, then the Zensical build"
+        raise QpdaError(msg)
     shutil.copytree(WEB_ROOT, site, dirs_exist_ok=True)
     write_export(root, site / DATA_DIR)
     shutil.copytree(guides, site / DOCS_DIR)
@@ -97,7 +106,7 @@ def _rounds_page(zips: list[Path]) -> str:
 <p><a href="../">Back to the comparison</a></p>
 </body>
 </html>
-"""
+"""  # noqa: E501 (page text, one paragraph per line)
 
 
 def serve(site: Path, host: str = "127.0.0.1", port: int = VIEW_PORT) -> None:
@@ -107,10 +116,11 @@ def serve(site: Path, host: str = "127.0.0.1", port: int = VIEW_PORT) -> None:
         QpdaError: If ``site`` holds no published site.
     """
     if not (site / "index.html").is_file():
-        raise QpdaError(f"no published site in {site}: run make docs")
+        msg = f"no published site in {site}: run make docs"
+        raise QpdaError(msg)
     handler = partial(SimpleHTTPRequestHandler, directory=str(site))
     with ThreadingHTTPServer((host, port), handler) as server:
-        print(f"Serving {site} at http://{host}:{port}/", flush=True)
+        logger.info("Serving {} at http://{}:{}/", site, host, port)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

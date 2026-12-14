@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import as_mapping, mapping
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 type SessionFormat = Literal["claude-code", "pi", "codex"]
 """Session file formats: Claude Code project JSONL, pi session JSONL (version 3), or Codex
@@ -68,7 +70,8 @@ def first_user_message(path: Path) -> str:
     for message in messages:
         if message is not None:
             return message
-    raise QpdaError(f"{path}: no user message found")
+    msg = f"{path}: no user message found"
+    raise QpdaError(msg)
 
 
 ARGUMENT_LIMIT = 300
@@ -110,7 +113,8 @@ def codex_session_meta(path: Path) -> dict[str, object]:
     """
     records = _records(path)
     if _detect(records, path) != "codex":
-        raise QpdaError(f"{path}: not a Codex session file")
+        msg = f"{path}: not a Codex session file"
+        raise QpdaError(msg)
     return mapping(records[0].get("payload"), f"{path}:1: payload")
 
 
@@ -128,7 +132,8 @@ def codex_session_cwd(path: Path) -> str | None:
 
 def _records(path: Path) -> list[dict[str, object]]:
     if not path.is_file():
-        raise QpdaError(f"{path}: file not found")
+        msg = f"{path}: file not found"
+        raise QpdaError(msg)
     records: list[dict[str, object]] = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():
@@ -136,7 +141,8 @@ def _records(path: Path) -> list[dict[str, object]]:
         try:
             value: object = json.loads(line)
         except json.JSONDecodeError as error:
-            raise QpdaError(f"{path}:{number}: invalid JSON: {error}") from error
+            msg = f"{path}:{number}: invalid JSON: {error}"
+            raise QpdaError(msg) from error
         records.append(mapping(value, f"{path}:{number}"))
     return records
 
@@ -149,7 +155,8 @@ def _detect(records: list[dict[str, object]], path: Path) -> SessionFormat:
         return "codex"
     if any(record.get("type") in ("user", "assistant") for record in records):
         return "claude-code"
-    raise QpdaError(f"{path}: neither a Claude Code, a pi nor a Codex session file")
+    msg = f"{path}: neither a Claude Code, a pi nor a Codex session file"
+    raise QpdaError(msg)
 
 
 def _claude_user_text(record: dict[str, object]) -> str | None:

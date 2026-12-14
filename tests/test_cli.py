@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -12,26 +13,70 @@ from qpda_partlist_review import cli
 from qpda_partlist_review.cli import main
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
 
 def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit) as raised:
-        main(["--help"])
-    assert raised.value.code == 0
+    assert main(["--help"]) == 0
     out = capsys.readouterr().out
+    assert "Usage: qpdac " in out
     for command in (
-        "grid",
         "render-prompt",
+        "clone",
+        "prompts",
+        "grid",
+        "prepare-round",
+        "sync-round",
         "run",
         "check-prompt",
+        "snapshot",
         "redact",
         "profile",
         "export",
         "site",
+        "build-site",
         "publish",
         "view",
+        "deploy",
         "sync",
+        "--root",
     ):
         assert command in out
+
+
+def test_command_help_runs_outside_the_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["run", "--help"]) == 0
+    out = capsys.readouterr().out
+    for option in ("--harness", "--model", "--force", "--dry-run"):
+        assert option in out
+
+
+def test_missing_command_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 2
+    assert "a command is required" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        (["run", "alpha", "ui", "--harness", "unknown", "--model", "m"], "--harness"),
+        (["redact", "--run-dir", "unused"], "PATHS"),
+        (["grid", "invalid"], "invalid"),
+    ],
+)
+def test_invalid_arguments_are_usage_errors(
+    arguments: list[str], message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(arguments)
+    assert raised.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert message in captured.err
 
 
 def test_render_prompt(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -41,6 +86,46 @@ def test_render_prompt(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     command = ["render-prompt", "--kind", "adversary", "--report", report, "alpha", "normalisation"]
     assert main(["--root", str(repo), *command]) == 0
     assert capsys.readouterr().out.startswith("# Task\n\nCheck one review report")
+
+
+def test_clone_reports_every_component_of_the_named_or_all_tools(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    beta = (
+        "beta/betapy: https://example.org/beta/betapy at 2.0, "
+        "b2c3d4e5f60718293a4b5c6d7e8f901234567890"
+    )
+    assert main(["--root", str(repo), "clone", "beta"]) == 0
+    assert capsys.readouterr().out.splitlines() == [beta]
+    assert main(["--root", str(repo), "clone"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "alpha/alphalib: https://example.org/alpha/alphalib at v1.2.0, "
+        "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+        "alpha/alphaapp: https://example.org/alpha/alphaapp at "
+        "0123456789abcdef0123456789abcdef01234567, 0123456789abcdef0123456789abcdef01234567",
+        beta,
+    ]
+
+
+def test_bulk_selection_limits_tools_runs_and_components(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with (repo / "config/sets.tsv").open("a", encoding="utf-8") as table:
+        table.write("docs\tDocs\tDocs?\t0\n")
+    with (repo / "config/set_chapters.tsv").open("a", encoding="utf-8") as table:
+        table.write("docs\tgeneral\n")
+    with (repo / "config/set_tools.tsv").open("a", encoding="utf-8") as table:
+        table.write("docs\talpha\tmember\t\n")
+    replace_in(
+        repo / "tools/alpha.yaml", "  - name: alphaapp", "  - name: alphaapp\n    sections: [QP1]"
+    )
+    base = ["--root", str(repo)]
+    assert main([*base, "clone", "--set", "docs"]) == 0
+    (line,) = capsys.readouterr().out.splitlines()
+    assert line.startswith("alpha/alphalib:")
+    assert main([*base, "prompts", "--set", "docs"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["build/prompts/alpha/general.md"]
+    assert main([*base, "clone", "beta", "--set", "docs"]) != 0
 
 
 def test_prompts_are_written_for_every_tool_and_run(
@@ -69,7 +154,7 @@ def test_check_prompt_exit_status(repo: Path, capsys: pytest.CaptureFixture[str]
 
 def test_errors_exit_with_status_2(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "render-prompt", "gamma", "ui"]) == 2
-    assert "qpda: error: " in capsys.readouterr().err
+    assert "qpdac: error: " in capsys.readouterr().err
 
 
 def test_dry_run(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -80,6 +165,62 @@ def test_dry_run(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str])
     assert f"run directory: {tmp_path}/qpda-run-" in out
     assert "command: pi -p --no-context-files" in out
     assert "copied to" not in out
+
+
+@pytest.mark.parametrize(
+    ("arguments", "options"),
+    [
+        (["all", "--dry-run"], ["-j", "1", "--dry-run"]),
+        (["review"], ["-j", "6"]),
+        (["adversary"], ["-j", "6"]),
+        (["profile"], ["-j", "1"]),
+    ],
+)
+def test_grid_runs_the_requested_stage(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, arguments: list[str], options: list[str]
+) -> None:
+    monkeypatch.delenv("HARNESSES", raising=False)
+
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert cwd == repo
+        assert not check
+        assert command == [
+            sys.executable,
+            "-m",
+            "snakemake",
+            "-s",
+            "workflow.smk",
+            "all" if arguments[0] == "all" else f"selected_{arguments[0]}",
+            "--keep-going",
+            *options,
+            "--resources",
+            "qwen=2",
+            "deepseek=2",
+            "codex=2",
+        ]
+        return subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    assert main(["--root", str(repo), "grid", *arguments]) == 1
+
+
+@pytest.mark.parametrize("harnesses", ["[pi]", "[codex, claude-code]"])
+def test_grid_limits_jobs_to_this_machine(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, harnesses: str
+) -> None:
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert "--dry-run" in command
+        assert command[-3:] == ["--config", f"harnesses={harnesses}", "comparison_set=all"]
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setenv("HARNESSES", harnesses)
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    assert main(["--root", str(repo), "grid", "all", "--dry-run", "--set", "all"]) == 0
+    assert main(["--root", str(repo), "grid", "review", "--set", "unknown"]) != 0
 
 
 def test_run_reports_the_destination(
@@ -114,6 +255,19 @@ def test_codex_run_uses_the_codex_home(
     assert "command: codex exec --ignore-user-config" in out
     assert f"copied to: {repo / CODEX_RUN}" in out
     assert list((codex_home / ".codex" / "sessions").rglob("rollout-*.jsonl"))
+
+
+def test_snapshot_prints_the_zip_relative_to_the_root(
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi-agent"))
+    assert main(["--root", str(repo), "snapshot", "--out", "round"]) == 0
+    printed = capsys.readouterr().out.strip()
+    assert re.fullmatch(r"round/qpdac-reviews-\d{4}-\d{2}-\d{2}\.zip", printed)
+    assert (repo / printed).is_file()
 
 
 def test_redact(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -185,7 +339,7 @@ def test_publish_needs_the_guides_and_an_empty_folder(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["--root", str(repo), "publish"]) == 2
-    assert "run qpda site, then the Zensical build" in capsys.readouterr().err
+    assert "run qpdac site, then the Zensical build" in capsys.readouterr().err
     (repo / "full").mkdir()
     (repo / "full" / "file").write_text("x", encoding="utf-8")
     assert main(["--root", str(repo), "publish", "full"]) == 2
@@ -197,6 +351,66 @@ def test_site(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     site_source = repo / "docs" / "site-src"
     assert capsys.readouterr().out.strip() == str(site_source)
     assert (site_source / "index.md").is_file()
+
+
+@pytest.mark.parametrize("build_status", [0, 1])
+def test_build_site_updates_the_site_after_the_guides_build(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, build_status: int
+) -> None:
+    site = repo / "build" / "site"
+    site.mkdir(parents=True)
+    previous = site / "index.html"
+    previous.write_text("old site", encoding="utf-8")
+
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert command == [sys.executable, "-m", "zensical", "build", "--clean"]
+        assert cwd == repo / "docs"
+        assert not check
+        assert (cwd / "site-src" / "index.md").is_file()
+        if build_status == 0:
+            _guides(repo)
+        return subprocess.CompletedProcess(command, build_status)
+
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    assert main(["--root", str(repo), "build-site"]) == build_status
+    if build_status == 0:
+        assert "<qpdac-app>" in previous.read_text(encoding="utf-8")
+        assert (site / "docs" / "index.html").is_file()
+    else:
+        assert previous.read_text(encoding="utf-8") == "old site"
+
+
+def test_build_site_creates_the_site_on_the_first_build(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        _guides(repo)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    site = repo / "build" / "site"
+    assert not site.exists()
+    assert main(["--root", str(repo), "build-site"]) == 0
+    assert capsys.readouterr().out.splitlines() == [str(repo / "docs" / "site-src"), str(site)]
+    assert "<qpdac-app>" in (site / "index.html").read_text(encoding="utf-8")
+
+
+def test_view_serves_the_site_folder_on_the_port(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served: list[tuple[Path, int]] = []
+
+    def fake_serve(site: Path, *, port: int) -> None:
+        served.append((site, port))
+
+    monkeypatch.setattr(cli, "serve", fake_serve)
+    assert main(["--root", str(repo), "view"]) == 0
+    assert main(["--root", str(repo), "view", "--site", "elsewhere", "--port", "9000"]) == 0
+    assert served == [(repo / "build" / "site", 8102), (repo / "elsewhere", 9000)]
 
 
 def test_deploy_prints_the_commands(
@@ -224,58 +438,3 @@ def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "sync"]) == 0
     assert "updated: skills/qpda-review/references/runs.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync", "--check"]) == 0
-
-
-@pytest.mark.parametrize(
-    ("arguments", "options"),
-    [
-        (["all", "--dry-run"], ["-j", "1", "--dry-run"]),
-        (["review"], ["--until", "review", "-j", "6"]),
-        (["adversary"], ["--until", "adversary", "-j", "6"]),
-        (["profile"], ["--until", "profile", "-j", "1"]),
-    ],
-)
-def test_grid_runs_the_requested_stage(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, arguments: list[str], options: list[str]
-) -> None:
-    monkeypatch.delenv("HARNESSES", raising=False)
-
-    def fake_run(
-        command: list[str], *, cwd: Path, check: bool
-    ) -> subprocess.CompletedProcess[bytes]:
-        assert cwd == repo
-        assert not check
-        assert command == [
-            sys.executable,
-            "-m",
-            "snakemake",
-            "-s",
-            "workflow.smk",
-            "all",
-            "--keep-going",
-            *options,
-            "--resources",
-            "qwen=2",
-            "deepseek=2",
-            "codex=2",
-        ]
-        return subprocess.CompletedProcess(command, 1)
-
-    monkeypatch.setattr(cli, "run_process", fake_run)
-    assert main(["--root", str(repo), "grid", *arguments]) == 1
-
-
-@pytest.mark.parametrize("harnesses", ["[pi]", "[codex, claude-code]"])
-def test_grid_limits_jobs_to_this_machine(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, harnesses: str
-) -> None:
-    def fake_run(
-        command: list[str], *, cwd: Path, check: bool
-    ) -> subprocess.CompletedProcess[bytes]:
-        assert "--dry-run" in command
-        assert command[-2:] == ["--config", f"harnesses={harnesses}"]
-        return subprocess.CompletedProcess(command, 0)
-
-    monkeypatch.setenv("HARNESSES", harnesses)
-    monkeypatch.setattr(cli, "run_process", fake_run)
-    assert main(["--root", str(repo), "grid", "all", "--dry-run"]) == 0

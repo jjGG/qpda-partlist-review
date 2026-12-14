@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -11,6 +11,9 @@ from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.tools import load_tool, tool_ids
 from support import REPO_ROOT, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 ENTRIES = sorted([*REPO_ROOT.glob("tools/*.yaml"), *REPO_ROOT.glob("tools/archived/*.yaml")])
 """The repository's tool entries, active and archived."""
@@ -23,6 +26,33 @@ def test_repository_tool_entries_load(tmp_path: Path, entry: Path) -> None:
     (tmp_path / "tools").mkdir()
     shutil.copy(entry, tmp_path / "tools" / entry.name)
     assert load_tool(tmp_path, entry.stem).tool == entry.stem
+
+
+def test_every_active_tool_includes_software_packaging() -> None:
+    partlist = load_partlist(REPO_ROOT)
+    run = partlist.run("sp")
+    for tool in tool_ids(REPO_ROOT):
+        entry = load_tool(REPO_ROOT, tool)
+        assert run in entry.runs(partlist), tool
+        assert set(run.section_ids()).isdisjoint(entry.excluded_sections), tool
+
+
+def test_tool_entry_guide_example_covers_every_run(tmp_path: Path) -> None:
+    """The example must work as copied, with AlphaBase only in the run that includes QP1."""
+    guide = (REPO_ROOT / "docs" / "tool-entry.md").read_text(encoding="utf-8")
+    example = guide.split("```yaml\n", 1)[1].split("```", 1)[0]
+    shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "alphapepttools.yaml").write_text(example, encoding="utf-8")
+    entry = load_tool(tmp_path, "alphapepttools")
+    partlist = load_partlist(tmp_path)
+    runs = entry.runs(partlist)
+    assert runs == partlist.runs
+    for run in runs:
+        expected = ["alphapepttools"]
+        if run.id == "data_preparation":
+            expected.append("alphabase")
+        assert [component.name for component in entry.components_for(run)] == expected
 
 
 def test_load_tool_reads_components_and_papers(repo: Path) -> None:
@@ -90,6 +120,17 @@ def test_tool_ids_lists_entries(repo: Path) -> None:
 def test_invalid_tool_entry_is_rejected(repo: Path, old: str, new: str, message: str) -> None:
     replace_in(repo / "tools" / "alpha.yaml", old, new)
     with pytest.raises(QpdaError, match=message):
+        load_tool(repo, "alpha")
+
+
+def test_tool_needs_a_component(repo: Path) -> None:
+    path = repo / "tools/alpha.yaml"
+    entry = path.read_text(encoding="utf-8")
+    start, end = entry.index("components:"), entry.index("papers:")
+    path.write_text(f"{entry[:start]}components: []\n{entry[end:]}", encoding="utf-8")
+    with pytest.raises(
+        QpdaError, match=r"alpha\.yaml\.components: expected at least one repository"
+    ):
         load_tool(repo, "alpha")
 
 

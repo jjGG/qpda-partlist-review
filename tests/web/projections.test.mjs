@@ -14,7 +14,7 @@ const ids = items => items.map(item => item.id)
 const symbols = marks => marks.map(mark => mark.kind === 'verdict' ? `${mark.symbol}${mark.disputed ? '†' : ''}` : '—')
 
 test('tiles count tools, chapters, standards, reviews and adversary checks', () => {
-  assert.deepEqual(tiles(DATA).map(tile => tile.label), ['Tools compared', 'Chapters', 'Standards judged', 'Reviews', 'Adversary checks'])
+  assert.deepEqual(tiles(DATA).map(tile => tile.label), ['Tools compared', 'Chapters', 'Standards in scope', 'Reviews', 'Adversary checks'])
   assert.deepEqual(tiles(DATA).map(tile => tile.value), [3, 2, 6, 8, 1])
 })
 

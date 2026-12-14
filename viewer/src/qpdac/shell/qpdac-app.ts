@@ -3,7 +3,7 @@ import type { TemplateResult } from '../../shared/lit.js'
 import { DOCS, ROUNDS } from '../links.js'
 import { toolList } from '../projections/tools.js'
 import { routeHash } from '../routes.js'
-import type { Export, Route, ViewId } from '../types.js'
+import type { Export, ScopedExport, Route, ViewId } from '../types.js'
 import { catalogView, termAnchor } from './catalog.js'
 import { chaptersView } from './chapters.js'
 import { comparisonView, openKey } from './comparison.js'
@@ -43,7 +43,7 @@ export class QpdacApp extends LitElement {
     catalogSection: { state: true }
   }
 
-  data: Export | null = null
+  data: ScopedExport | null = null
   route: Route = { view: 'overview', model: null }
   error = ''
   /** Tool and standard pairs whose reasons the Comparison shows (`openKey`). */
@@ -62,6 +62,11 @@ export class QpdacApp extends LitElement {
   }
 
   willUpdate (changed: Map<PropertyKey, unknown>): void {
+    if (changed.has('data')) {
+      this.open = new Set()
+      this.catalogQuery = ''
+      this.catalogSection = ''
+    }
     const previous = changed.get('route') as Route | undefined
     if (previous && (previous.view !== this.route.view || (previous.view === 'catalog' && this.route.view === 'catalog' && previous.mode !== this.route.mode))) {
       this.catalogQuery = ''
@@ -95,10 +100,10 @@ export class QpdacApp extends LitElement {
     return `Exported ${data.build.generated.slice(0, 10)}${commit} · ${data.reviews.length.toLocaleString('en')} reviews`
   }
 
-  #view (data: Export): TemplateResult {
+  #view (data: ScopedExport): TemplateResult {
     const route = this.route
     switch (route.view) {
-      case 'overview': return overviewView(data, route.model)
+      case 'overview': return overviewView(data, route.model, route.member)
       case 'repositories': return repositoriesView(data)
       case 'comparison': return comparisonView(data, route.chapter, route.section, route.tool, this.open, (tool, standard) => { this.#toggle(tool, standard) })
       case 'chapters': return chaptersView(data, route.chapter)
@@ -122,6 +127,14 @@ export class QpdacApp extends LitElement {
       <header class="masthead">
         <h1><abbr title="Quantitative Proteomics Downstream Analysis Comparison">QPDAC</abbr>
           <span>Quantitative Proteomics Downstream Analysis Comparison</span></h1>
+        ${data ? html`<label class="comparison-picker">Comparison set
+          <select @change=${(event: Event) => {
+            const id = (event.target as HTMLSelectElement).value
+            window.location.hash = routeHash(this.route, id)
+          }}>
+            ${data.sets.map(group => html`<option value=${group.id} .selected=${data.comparison.id === group.id}>${group.title}</option>`)}
+          </select>
+        </label>` : nothing}
         <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>
       </header>
       <nav class="tabs" aria-label="Views">

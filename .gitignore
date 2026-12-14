@@ -1,15 +1,18 @@
 .venv/
+.DS_Store
+*.py[cod]
 .coverage
+coverage.xml
+htmlcov/
 .pytest_cache/
 .ruff_cache/
 __pycache__/
 build/
 dist/
 *.egg-info/
-uv.lock
 logs/
 
-# Components of the reviewed tools, checked out once by `qpda clone`
+# Components of the reviewed tools, checked out once by `qpdac clone`
 /clones/
 /docs/.cache/
 /docs/site-src/

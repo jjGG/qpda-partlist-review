@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 STANDARD_ENTRY = re.compile(r"^\s*- \[\*\*([A-Z][A-Z0-9.-]*[a-z]*)\*\*\]\{#[^}]+\}")
 """Start of a standard or sub-standard, e.g. ``- [**G2.3a**]{#G2_3a}``."""
@@ -88,7 +91,8 @@ def read_chapter(root: Path, path: str) -> ChapterText:
     """
     file = root / path
     if not file.is_file():
-        raise QpdaError(f"{file}: file not found")
+        msg = f"{file}: file not found"
+        raise QpdaError(msg)
     lines = tuple(file.read_text(encoding="utf-8").splitlines())
     chapter: tuple[str, int] | None = None
     starts: list[tuple[str, int]] = []
@@ -98,15 +102,18 @@ def read_chapter(root: Path, path: str) -> ChapterText:
             if heading[1] == "###":
                 starts.append((heading[2], number))
             elif chapter is not None:
-                raise QpdaError(f"{path}:{number}: a second chapter heading")
+                msg = f"{path}:{number}: a second chapter heading"
+                raise QpdaError(msg)
             else:
                 chapter = (heading[2], number)
         elif entry := STANDARD_ENTRY.match(line):
             if not starts:
-                raise QpdaError(f"{path}:{number}: standard {entry[1]} outside any section")
+                msg = f"{path}:{number}: standard {entry[1]} outside any section"
+                raise QpdaError(msg)
             entries.append(EntryText(entry[1], number, len(starts) - 1))
     if chapter is None:
-        raise QpdaError(f"{path}: no chapter heading (##)")
+        msg = f"{path}: no chapter heading (##)"
+        raise QpdaError(msg)
     ends = [line for _, line in starts[1:]] + [len(lines) + 1]
     sections = tuple(
         SectionText(title, line, end) for (title, line), end in zip(starts, ends, strict=True)
@@ -127,9 +134,11 @@ def _outside_fences(lines: tuple[str, ...]) -> list[tuple[int, str]]:
 
 
 def _prompt_text(lines: tuple[str, ...]) -> str:
-    """Return ``lines`` as a prompt gives them: plain Markdown that needs nothing outside the
-    prompt. Reader-only lines, links to the original wording, anchors, link targets and HTML
-    tags go; subheadings move up one level. Code fences stay as they are."""
+    """Return ``lines`` as a prompt gives them: plain Markdown needing nothing outside it.
+
+    Reader-only lines, links to the original wording, anchors, link targets and HTML tags go;
+    subheadings move up one level. Code fences stay as they are.
+    """
     kept = [ORIGINAL_LINK.sub("", line) for line in lines if not READER_ONLY_LINE.match(line)]
     out: list[str] = []
     prose: list[str] = []
@@ -148,9 +157,11 @@ def _prompt_text(lines: tuple[str, ...]) -> str:
 
 
 def _plain(lines: list[str]) -> list[str]:
-    """Return prose lines without anchors, link targets and HTML tags, with subheadings one
-    level up and runs of blank lines cut to one. Links are replaced in the joined text, as their
-    text may wrap."""
+    """Return prose lines without anchors, link targets and HTML tags.
+
+    Subheadings move one level up and runs of blank lines are cut to one. Links are replaced in
+    the joined text, as their text may wrap.
+    """
     if not lines:
         return []
     text = ANCHORED_CODE.sub(r"**\1**", "\n".join(lines))

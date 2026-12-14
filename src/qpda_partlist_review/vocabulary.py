@@ -6,11 +6,14 @@ import csv
 from dataclasses import dataclass
 from hashlib import sha256
 from io import StringIO
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import mappings, one_of, text, unique
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TERM_FIELDS = (
     "PSI-Quant local ID",
@@ -80,9 +83,11 @@ def term_reference(
     snapshot, term_id = link["snapshot"], link["term_id"]
     vocabulary = vocabularies.get(snapshot)
     if vocabulary is None:
-        raise QpdaError(f"{where}: unknown vocabulary snapshot {snapshot!r}")
+        msg = f"{where}: unknown vocabulary snapshot {snapshot!r}"
+        raise QpdaError(msg)
     if term_id not in vocabulary.terms:
-        raise QpdaError(f"{where}: unknown term {term_id!r} in {snapshot!r}")
+        msg = f"{where}: unknown term {term_id!r} in {snapshot!r}"
+        raise QpdaError(msg)
     relation = one_of(link["relation"], RELATIONS, f"{where}: relation")
     return TermReference(snapshot, vocabulary.terms[term_id], relation)
 
@@ -90,17 +95,21 @@ def term_reference(
 def _vocabulary(data: dict[str, object], where: str, directory: Path) -> Vocabulary:
     path = (directory / text(data, "path", where)).resolve()
     if not path.is_relative_to(directory.resolve()) or path.suffix != ".tsv":
-        raise QpdaError(f"{where}.path: expected a TSV under the manifest directory")
+        msg = f"{where}.path: expected a TSV under the manifest directory"
+        raise QpdaError(msg)
     if not path.is_file():
-        raise QpdaError(f"{path}: file not found")
+        msg = f"{path}: file not found"
+        raise QpdaError(msg)
     raw = path.read_bytes()
     checksum = text(data, "sha256", where)
     if sha256(raw).hexdigest() != checksum:
-        raise QpdaError(f"{path}: vocabulary SHA-256 does not match the manifest")
+        msg = f"{path}: vocabulary SHA-256 does not match the manifest"
+        raise QpdaError(msg)
     url = text(data, "source_url", where)
     parsed_url = urlsplit(url)
     if parsed_url.scheme != "https" or not parsed_url.netloc:
-        raise QpdaError(f"{where}.source_url: expected an HTTPS URL")
+        msg = f"{where}.source_url: expected an HTTPS URL"
+        raise QpdaError(msg)
     return Vocabulary(
         text(data, "id", where),
         text(data, "title", where),
@@ -114,11 +123,13 @@ def _vocabulary(data: dict[str, object], where: str, directory: Path) -> Vocabul
 def _terms(source: str, path: Path) -> dict[str, Term]:
     rows = csv.DictReader(StringIO(source), delimiter="\t")
     if missing := set(TERM_FIELDS).difference(rows.fieldnames or ()):
-        raise QpdaError(f"{path}: missing vocabulary columns: {', '.join(sorted(missing))}")
+        msg = f"{path}: missing vocabulary columns: {', '.join(sorted(missing))}"
+        raise QpdaError(msg)
     terms: dict[str, Term] = {}
     for row in rows:
         term = Term(*(row.get(field) or "" for field in TERM_FIELDS))
         if not term.id or not term.label or term.id in terms:
-            raise QpdaError(f"{path}:{rows.line_num}: missing label or missing/duplicate term ID")
+            msg = f"{path}:{rows.line_num}: missing label or missing/duplicate term ID"
+            raise QpdaError(msg)
         terms[term.id] = term
     return terms

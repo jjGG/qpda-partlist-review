@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -14,6 +14,9 @@ from qpda_partlist_review.deploy import (
     run_command,
 )
 from qpda_partlist_review.errors import QpdaError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TARGET = "user@web-host.example.org:/srv/www/site/"
 

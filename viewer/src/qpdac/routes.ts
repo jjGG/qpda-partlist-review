@@ -32,7 +32,10 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
       if (snapshot && term) return { view, mode: 'terms', term: { snapshot, id: term } }
       return { view, mode: query.get('view') === 'terms' ? 'terms' : 'features', term: null }
     }
-    default: return { view: 'overview', model: query.get('model') }
+    default: {
+      const member = query.get('member')
+      return { view: 'overview', model: query.get('model'), ...(member ? { member } : {}) }
+    }
   }
 }
 
@@ -43,10 +46,20 @@ function withQuery (path: string, entries: Record<string, string | null>): strin
   return text ? `${path}?${text}` : path
 }
 
-/** The address hash of a route. */
-export function routeHash (route: Route): string {
+/** A missing set parameter opens the registered default. */
+export function setFromHash (hash: string): string | null {
+  return new URLSearchParams(hash.split('?')[1]).get('set')
+}
+
+/** All internal links inherit the current comparison unless the set picker changes it. */
+export function routeHash (route: Route, set = setFromHash(globalThis.location?.hash ?? '')): string {
+  const path = routePath(route)
+  return set ? `${path}${path.includes('?') ? '&' : '?'}set=${encodeURIComponent(set)}` : path
+}
+
+function routePath (route: Route): string {
   switch (route.view) {
-    case 'overview': return withQuery('#/overview', { model: route.model })
+    case 'overview': return withQuery('#/overview', { model: route.model, member: route.member ?? null })
     case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, { section: route.section, tool: route.tool })
     case 'chapters': return withQuery(`#/chapters/${encodeURIComponent(route.chapter)}`, { line: route.line === null ? null : String(route.line) })
     case 'prompts': return withQuery(`#/prompts/${encodeURIComponent(route.run)}`, { tool: route.tool, model: route.model })

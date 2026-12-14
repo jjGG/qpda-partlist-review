@@ -37,9 +37,11 @@ def parse_target(target: str) -> tuple[str, str, str]:
     user, at, host = login.partition("@")
     path = path.rstrip("/")
     if not (separator and at and user and host and path.startswith("/")):
-        raise QpdaError(f"deploy target {target!r} must have the form <user>@<host>:/<path>/")
+        msg = f"deploy target {target!r} must have the form <user>@<host>:/<path>/"
+        raise QpdaError(msg)
     if len(Path(path).parts) - 1 < MIN_PATH_DEPTH:
-        raise QpdaError(f"deploy target path {path!r} must have at least {MIN_PATH_DEPTH} folders")
+        msg = f"deploy target path {path!r} must have at least {MIN_PATH_DEPTH} folders"
+        raise QpdaError(msg)
     return user, host, path
 
 
@@ -66,9 +68,10 @@ def run_command(command: list[str]) -> int:
         QpdaError: If the program is not on PATH.
     """
     try:
-        return subprocess.run(command, stdin=subprocess.DEVNULL, check=False).returncode
+        return subprocess.run(command, stdin=subprocess.DEVNULL, check=False).returncode  # noqa: S603 (argument list, no shell)
     except FileNotFoundError as error:
-        raise QpdaError(f"{command[0]}: not found on PATH") from error
+        msg = f"{command[0]}: not found on PATH"
+        raise QpdaError(msg) from error
 
 
 def deploy(
@@ -89,13 +92,16 @@ def deploy(
     """
     target = target or os.environ.get(TARGET_VARIABLE)
     if not target:
-        raise QpdaError(f"no deploy target; set {TARGET_VARIABLE} to <user>@<host>:/<path>/")
+        msg = f"no deploy target; set {TARGET_VARIABLE} to <user>@<host>:/<path>/"
+        raise QpdaError(msg)
     site = root / SITE_DIR
     if not (site / "index.html").is_file():
-        raise QpdaError(f"{site / 'index.html'}: file not found; run make docs first")
+        msg = f"{site / 'index.html'}: file not found; run make docs first"
+        raise QpdaError(msg)
     commands = [rsync_command(site, target), chmod_command(target)]
     for command in commands:
         status = runner(command)
         if status != 0:
-            raise QpdaError(f"{' '.join(command)} exited with status {status}")
+            msg = f"{' '.join(command)} exited with status {status}"
+            raise QpdaError(msg)
     return commands

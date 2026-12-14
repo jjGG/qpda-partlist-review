@@ -17,15 +17,15 @@ DOCKER_RUN = test -s "$(QPDAC_ENDPOINTS)" && mkdir -p "$(QPDAC_HOME)" && docker 
 
 .DEFAULT_GOAL := help
 .PHONY: help sync sync-web format format-check lint typecheck deps test check-web test-web build-web \
-	check-web-assets build docs docs-serve check clean round round-check grid sync-round snapshot \
+	check-web-assets build docs docs-serve check audit clean round round-check grid sync-round snapshot \
 	image publish-site
 
 help:  ## Show developer commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
 		| awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-sync:  ## Synchronize the development environment
-	uv sync --group dev --group workflow --group docs
+sync:  ## Synchronize the locked development environment
+	uv sync --frozen --group workflow --group docs
 	$(MAKE) sync-web
 
 sync-web:  ## Install the locked viewer dependencies
@@ -62,21 +62,21 @@ build-web:  ## Build the viewer and copy it into the Python package
 check-web-assets:  ## Verify the packaged viewer matches its sources
 	npm --prefix viewer run check:assets
 
-build:  ## Build and validate source and wheel distributions
-	uv build
-	$(VENV_BIN)/twine check dist/*
+build:  ## Build the distributions and inspect the wheel
+	uv run --frozen python scripts/package_smoke.py
 
 docs:  ## Build the guides and publish viewer, export and guides into build/site/
-	$(VENV_BIN)/qpda site
-	cd docs && ../$(VENV_BIN)/zensical build --clean
-	$(VENV_BIN)/python -c "import shutil; shutil.rmtree('build/site', ignore_errors=True)"
-	$(VENV_BIN)/qpda publish build/site
+	$(VENV_BIN)/qpdac build-site
 
 docs-serve:  ## Serve the published site locally
-	$(VENV_BIN)/qpda view
+	$(VENV_BIN)/qpdac view
 
-check:  ## Run every merge-blocking quality gate
-	$(MAKE) format-check lint typecheck deps test build test-web check-web-assets
+check:  ## Run every merge-blocking quality gate: both hook stages, as CI does
+	uv run --frozen pre-commit run --hook-stage pre-commit --all-files
+	uv run --frozen pre-commit run --hook-stage pre-push --all-files
+
+audit:  ## Audit the locked dependencies for known vulnerabilities
+	uv run --frozen pre-commit run dependency-audit --hook-stage manual --all-files
 
 round:  ## Point reviews at a round's folder, created if new: make round ROUND=<folder>
 	@test -n "$(ROUND)" || { echo "usage: make round ROUND=<round folder>"; exit 2; }
@@ -91,19 +91,18 @@ grid: round-check  ## Run this machine's reviews: make grid HARNESSES='[pi]'
 	$(VENV_BIN)/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2 \
 		--config 'harnesses=$(HARNESSES)'
 
-sync-round: round-check  ## Copy new runs both ways with $$QPDA_SYNC_TARGET; overwrites nothing
+sync-round: round-check  ## Merge round manifests and copy new runs both ways
 	@test -n "$$QPDA_SYNC_TARGET" || { echo "set QPDA_SYNC_TARGET=<user>@<host>:<round>"; exit 2; }
-	rsync -a --ignore-existing reviews/ "$$QPDA_SYNC_TARGET/reviews/"
-	rsync -a --ignore-existing "$$QPDA_SYNC_TARGET/reviews/" reviews/
+	$(VENV_BIN)/qpdac sync-round "$$QPDA_SYNC_TARGET"
 
 snapshot: round-check  ## Write the round's zip into build/snapshots/; on the review host: make docker-snapshot
-	$(VENV_BIN)/qpda snapshot
+	$(VENV_BIN)/qpdac snapshot
 
 image:  ## Pull and verify the GitHub image on this machine
 	IMAGE="$(IMAGE)" ./bin/qpdacdock update
 
 docker-%: round-check  # Run a target in the image: make docker-docs, make docker-grid
-	$(DOCKER_RUN) sh -c "uv sync -q --group dev --group workflow --group docs && make $* HARNESSES='$(HARNESSES)'"
+	$(DOCKER_RUN) sh -c "uv sync -q --frozen --group workflow --group docs && make $* HARNESSES='$(HARNESSES)'"
 
 publish-site: round-check  ## Review host: pull, build the site in the image, copy to $$QPDA_SITE_DIR
 	@test -n "$$QPDA_SITE_DIR" || { echo "set QPDA_SITE_DIR=<folder the web server serves>"; exit 2; }

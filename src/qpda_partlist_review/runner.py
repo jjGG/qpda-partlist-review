@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from qpda_partlist_review.assemble import Evidence
 from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, check_prompt
 from qpda_partlist_review.clones import Clone, clone_tool, copy_sources
 from qpda_partlist_review.errors import QpdaError
@@ -46,7 +47,8 @@ from qpda_partlist_review.reports import (
     load_adversary,
     load_review,
 )
-from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, write_run_info
+from qpda_partlist_review.rounds import ROUND, load_round, record_pins
+from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, model_slug, write_run_info
 from qpda_partlist_review.sessions import claude_project_name, codex_session_cwd
 from qpda_partlist_review.tools import load_tool
 
@@ -101,6 +103,59 @@ VERSION_PATTERN = re.compile(r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?")
 
 
 @dataclass(frozen=True)
+class RunRequest:
+    """One review or adversary review for :func:`run`.
+
+    Attributes:
+        tool: Tool id.
+        run_id: Run id: the sections reviewed, from ``config/runs.tsv``.
+        harness: "claude-code", "pi" or "codex".
+        model: Model id; for pi ``<provider>/<model id>``.
+        kind: "review" or "adversary".
+        report: For adversary runs, the checked ``report.md``, with its ``prompt.md`` and
+            ``session.jsonl`` next to it.
+        workdir_base: Folder for the run directory; defaults to the system temporary folder.
+        pi_agent_dir: pi's agent folder; defaults to ``$PI_CODING_AGENT_DIR`` or
+            ``~/.pi/agent``.
+        codex_home: Folder Codex runs with as its home directory; defaults to
+            ``$QPDA_CODEX_HOME`` or ``~/.config/qpda/codex-home``.
+        execute: Whether to execute the harness; if false, only prepare the run directory.
+        timeout_s: Seconds after which a running harness is stopped and the run fails; None
+            for no limit.
+        effort: Claude Code only: effort level, one of ``EFFORTS``; None for the default.
+        force: Replace a run whose session is already saved. Sessions are kept out of git, so
+            without this a run refuses a destination holding ``session.jsonl``.
+    """
+
+    tool: str
+    run_id: str
+    harness: Harness
+    model: str
+    kind: PromptKind = "review"
+    report: Path | None = None
+    workdir_base: Path | None = None
+    pi_agent_dir: Path | None = None
+    codex_home: Path | None = None
+    execute: bool = True
+    timeout_s: float | None = None
+    effort: str | None = None
+    force: bool = False
+
+
+@dataclass(frozen=True)
+class _PreparedRun:
+    """A run whose harness has finished, as :func:`_collect` picks up its outputs."""
+
+    clones: tuple[Clone, ...]
+    checked: tuple[Review, bool] | None
+    run_dir: Path
+    destination: Path
+    codex_home: Path
+    pi_agent_dir: Path
+    started: float
+
+
+@dataclass(frozen=True)
 class RunResult:
     """What :func:`run` did.
 
@@ -125,15 +180,8 @@ def parse_harness(value: str) -> Harness:
     for harness in HARNESSES:
         if value == harness:
             return harness
-    raise QpdaError(f"unknown harness {value!r}; expected one of {', '.join(HARNESSES)}")
-
-
-def model_slug(model: str) -> str:
-    """Return the model id as used in folder names: lowercase, "/", ":" and "." replaced by "-".
-
-    For example ``gpt-6.2-sol`` becomes ``gpt-6-2-sol``.
-    """
-    return re.sub(r"[/:.]", "-", model.lower())
+    msg = f"unknown harness {value!r}; expected one of {', '.join(HARNESSES)}"
+    raise QpdaError(msg)
 
 
 def run_label(harness: Harness, model: str) -> str:
@@ -196,7 +244,8 @@ def pi_command(agent_dir: Path, run_dir: Path, model: str, prompt: str) -> list[
         QpdaError: If ``model`` has no provider part.
     """
     if "/" not in model:
-        raise QpdaError(f"pi model {model!r} must be given as <provider>/<model id>")
+        msg = f"pi model {model!r} must be given as <provider>/<model id>"
+        raise QpdaError(msg)
     return [
         "pi",
         "-p",
@@ -275,7 +324,7 @@ def real_r_libs_user() -> str | None:
     """
     command = ["Rscript", "--vanilla", "-e", 'cat(path.expand(Sys.getenv("R_LIBS_USER")))']
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: S603 (argument list, no shell)
             command, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False
         )
     except FileNotFoundError:
@@ -298,7 +347,7 @@ def program_version(program: str) -> str | None:
         the program is not on PATH or prints no version.
     """
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # noqa: S603 (argument list, no shell)
             [program, "--version"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
@@ -317,15 +366,15 @@ def repository_state(root: Path) -> tuple[str | None, bool | None]:
         ``(None, None)`` if ``root`` is not a git repository or git is not on PATH.
     """
     try:
-        head = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "HEAD"],
+        head = subprocess.run(  # noqa: S603 (argument list, no shell)
+            ["git", "-C", str(root), "rev-parse", "HEAD"],  # noqa: S607 (argument list, no shell)
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             check=False,
         )
-        status = subprocess.run(
-            ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
+        status = subprocess.run(  # noqa: S603 (argument list, no shell)
+            ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],  # noqa: S607 (argument list, no shell)
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
@@ -412,7 +461,8 @@ def find_claude_session(run_dir: Path, claude_dir: Path) -> Path:
         for session in (projects / claude_project_name(cwd)).glob("*.jsonl")
     ]
     if not candidates:
-        raise QpdaError(f"no Claude Code session for {run_dir} in {projects}")
+        msg = f"no Claude Code session for {run_dir} in {projects}"
+        raise QpdaError(msg)
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
@@ -424,7 +474,8 @@ def find_pi_session(run_dir: Path) -> Path:
     """
     candidates = list((run_dir / PI_SESSION_DIR).rglob("*.jsonl"))
     if not candidates:
-        raise QpdaError(f"no pi session in {run_dir / PI_SESSION_DIR}")
+        msg = f"no pi session in {run_dir / PI_SESSION_DIR}"
+        raise QpdaError(msg)
     return max(candidates, key=lambda path: path.stat().st_mtime)
 
 
@@ -453,63 +504,53 @@ def find_codex_session(codex_home: Path, since: float, run_dir: Path) -> Path:
         if path.stat().st_mtime >= start and codex_session_cwd(path) in directories
     ]
     if not candidates:
-        raise QpdaError(f"no Codex session for {run_dir} in {sessions} since the run started")
+        msg = f"no Codex session for {run_dir} in {sessions} since the run started"
+        raise QpdaError(msg)
     return max(candidates, key=lambda path: path.stat().st_mtime)
+
+
+def _run_sources(root: Path, request: RunRequest, report: Path | None) -> tuple[Clone, ...]:
+    """Check the primary again before executing a dependent job and use the frozen commits."""
+    book = load_partlist(root)
+    run_spec = book.run(request.run_id)
+    entry = load_tool(root, request.tool, book=book)
+    manifest = load_round(root)
+    if report and request.execute and (root / ROUND).is_file():
+        folder = root / REVIEWS_DIR / request.tool / request.run_id / report.parent.name
+        if (folder / REPORT_FILE).resolve() != report:
+            msg = "Check the primary report from this round"
+            raise QpdaError(msg)
+        Evidence(root, book, manifest, []).primary(folder, entry, run_spec)
+    return clone_tool(
+        root, request.tool, entry.components_for(run_spec), commits=manifest.commits()
+    )
 
 
 def run(
     root: Path,
-    tool: str,
-    run_id: str,
-    harness: Harness,
-    model: str,
-    kind: PromptKind = "review",
-    report: Path | None = None,
-    workdir_base: Path | None = None,
-    pi_agent_dir: Path | None = None,
-    codex_home: Path | None = None,
+    request: RunRequest,
+    *,
     r_libs_user: RLibsUser = real_r_libs_user,
     harness_version: ProgramVersion = program_version,
-    execute: bool = True,
-    timeout_s: float | None = None,
-    effort: str | None = None,
-    force: bool = False,
 ) -> RunResult:
     """Run one review or adversary review in a fresh directory.
 
     The run's components are cloned first where ``clones/<tool>/`` lacks them at their pins
     (see :func:`~qpda_partlist_review.clones.clone_tool`), then the prompt is rendered (see
     :func:`~qpda_partlist_review.prompts.render_prompt`); the run directory gets read-only
-    copies of the components in ``src/``. After the harness finishes, the report and the harness's session file
-    are validated, redacted and copied to
+    copies of the components in ``src/``. After the harness finishes, the report and the
+    harness's session file are validated, redacted and copied to
     ``reviews/<tool>/<run>/<harness>-<model slug>/`` (adversary runs: below the checked run's
     folder, in ``adversary/<harness>-<model slug>/``), with the prompt in ``prompt.md`` and
     ``run.json`` (see :class:`~qpda_partlist_review.runinfo.RunInfo`).
 
     Args:
         root: Repository root.
-        tool: Tool id.
-        run_id: Run id: the sections reviewed, from ``config/runs.tsv``.
-        harness: "claude-code", "pi" or "codex".
-        model: Model id; for pi ``<provider>/<model id>``.
-        kind: "review" or "adversary".
-        report: For adversary runs, the checked ``report.md``, with its ``prompt.md`` and
-            ``session.jsonl`` next to it.
-        workdir_base: Folder for the run directory; defaults to the system temporary folder.
-        pi_agent_dir: pi's agent folder; defaults to ``$PI_CODING_AGENT_DIR`` or
-            ``~/.pi/agent``.
-        codex_home: Folder Codex runs with as its home directory; defaults to
-            ``$QPDA_CODEX_HOME`` or ``~/.config/qpda/codex-home``.
+        request: The review to run.
         r_libs_user: Codex runs: function returning the user's R library folder, passed on
             as ``R_LIBS_USER``.
         harness_version: Function returning the version of the harness program, recorded in
             ``run.json``.
-        execute: Whether to execute the harness; if false, only prepare the run directory.
-        timeout_s: Seconds after which a running harness is stopped and the run fails; None
-            for no limit.
-        effort: Claude Code only: effort level, one of ``EFFORTS``; None for the default.
-        force: Replace a run whose session is already saved. Sessions are kept out of git, so
-            without this a run refuses a destination holding ``session.jsonl``.
 
     Returns:
         The run directory, the command, and the destination folder if executed.
@@ -519,48 +560,58 @@ def run(
             ``force`` is false, the harness fails or exceeds the time limit, or it writes no
             valid and complete report.
     """
+    tool, run_id, harness, model = request.tool, request.run_id, request.harness, request.model
+    report, effort = request.report, request.effort
     if effort is not None and (harness != "claude-code" or effort not in EFFORTS):
-        raise QpdaError(
+        msg = (
             f"effort {effort!r} with {harness}: effort is one of {', '.join(EFFORTS)}, "
             "for claude-code only"
         )
+        raise QpdaError(msg)
     label = run_label(harness, model)
     run_dir_of_tool = root / REVIEWS_DIR / tool / run_id
-    if kind == "review":
+    if request.kind == "review":
         if report is not None:
-            raise QpdaError("a review run takes no report; --report is for adversary runs")
+            msg = "a review run takes no report; --report is for adversary runs"
+            raise QpdaError(msg)
         destination = run_dir_of_tool / label
     else:
         if report is None:
-            raise QpdaError("an adversary run needs the checked report (--report)")
+            msg = "an adversary run needs the checked report (--report)"
+            raise QpdaError(msg)
         report = report.resolve()
         destination = run_dir_of_tool / report.parent.name / "adversary" / label
-    if execute and not force and (destination / SESSION_FILE).is_file():
-        raise QpdaError(
+    if request.execute and not request.force and (destination / SESSION_FILE).is_file():
+        msg = (
             f"{destination} holds a session, which git does not keep; archive the round with "
-            "`qpda snapshot`, then pass --force to replace it"
+            "`qpdac snapshot`, then pass --force to replace it"
         )
-    run_spec = load_partlist(root).run(run_id)
-    clones = clone_tool(root, tool, load_tool(root, tool).components_for(run_spec))
-    prompt = render_prompt(root, kind, tool, run_id, None if report is None else report.parent)
+        raise QpdaError(msg)
+    clones = _run_sources(root, request, report)
+    prompt = render_prompt(
+        root, request.kind, tool, run_id, None if report is None else report.parent
+    )
     checked = _checked_review(root, report) if report else None
-    base = Path(tempfile.gettempdir()) if workdir_base is None else workdir_base
+    base = Path(tempfile.gettempdir()) if request.workdir_base is None else request.workdir_base
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
     run_dir.mkdir(parents=True)
     copy_sources(root, tool, clones, run_dir)
-    agent_dir = pi_agent_dir_default() if pi_agent_dir is None else pi_agent_dir
-    home = codex_home_default() if codex_home is None else codex_home
+    agent_dir = pi_agent_dir_default() if request.pi_agent_dir is None else request.pi_agent_dir
+    home = codex_home_default() if request.codex_home is None else request.codex_home
     command = _command(harness, model, prompt, run_dir, agent_dir, effort)
-    if not execute:
+    if not request.execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
+    record_pins(root, {f"{tool}/{run_id}": clones})
     environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
     version = harness_version(command[0])
     skill_commit, skill_dirty = repository_state(root)
     started = time.time()
-    _execute(command, run_dir, environment, timeout_s)
+    _execute(command, run_dir, environment, request.timeout_s)
     duration = time.time() - started
     _collect(
-        root, tool, run_id, harness, clones, checked, run_dir, destination, home, agent_dir, started
+        root,
+        request,
+        _PreparedRun(clones, checked, run_dir, destination, home, agent_dir, started),
     )
     (destination / PROMPT_FILE).write_text(prompt, encoding="utf-8")
     cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
@@ -602,7 +653,7 @@ def _execute(
     log = run_dir / HARNESS_LOG
     try:
         with log.open("wb") as stdout:
-            completed = subprocess.run(
+            completed = subprocess.run(  # noqa: S603 (argument list, no shell)
                 command,
                 cwd=run_dir,
                 stdin=subprocess.DEVNULL,
@@ -612,50 +663,52 @@ def _execute(
                 check=False,
             )
     except FileNotFoundError as error:
-        raise QpdaError(f"{command[0]}: not found on PATH") from error
+        msg = f"{command[0]}: not found on PATH"
+        raise QpdaError(msg) from error
     except subprocess.TimeoutExpired as error:
-        raise QpdaError(f"{command[0]} stopped after {timeout_s:g} s; see {log}") from error
+        msg = f"{command[0]} stopped after {timeout_s:g} s; see {log}"
+        raise QpdaError(msg) from error
     if completed.returncode != 0:
-        raise QpdaError(f"{command[0]} exited with status {completed.returncode}; see {log}")
+        msg = f"{command[0]} exited with status {completed.returncode}; see {log}"
+        raise QpdaError(msg)
 
 
-def _collect(
-    root: Path,
-    tool: str,
-    run_id: str,
-    harness: Harness,
-    clones: tuple[Clone, ...],
-    checked: tuple[Review, bool] | None,
-    run_dir: Path,
-    destination: Path,
-    codex_home: Path,
-    pi_agent_dir: Path,
-    started: float,
+def _check_reported_run(
+    produced: Path, reported: tuple[str, str], requested: tuple[str, str]
 ) -> None:
+    if reported != requested:
+        msg = f"{produced}: reports on {'/'.join(reported)}, not {'/'.join(requested)}"
+        raise QpdaError(msg)
+
+
+def _collect(root: Path, request: RunRequest, prepared: _PreparedRun) -> None:
+    tool, run_id, harness = request.tool, request.run_id, request.harness
+    checked, run_dir, destination = prepared.checked, prepared.run_dir, prepared.destination
     name = REPORT_FILE if checked is None else ADVERSARY_FILE
     produced = run_dir / name
     if not produced.is_file():
-        raise QpdaError(f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}")
+        msg = f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}"
+        raise QpdaError(msg)
     partlist = load_partlist(root)
-    written = (
-        load_review(produced, partlist) if checked is None else load_adversary(produced, partlist)
-    )
-    if (written.tool, written.run) != (tool, run_id):
-        raise QpdaError(f"{produced}: reports on {written.tool}/{written.run}, not {tool}/{run_id}")
-    if isinstance(written, Review):
-        pins = tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in clones)
-        check_complete(written, partlist.run(run_id), pins, str(produced))
+    if checked is None:
+        review = load_review(produced, partlist)
+        _check_reported_run(produced, (review.tool, review.run), (tool, run_id))
+        pins = tuple(
+            ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in prepared.clones
+        )
+        check_complete(review, partlist.run(run_id), pins, str(produced))
     else:
-        assert checked is not None
-        check_adversary_complete(written, *checked, str(produced))
+        adversary = load_adversary(produced, partlist)
+        _check_reported_run(produced, (adversary.tool, adversary.run), (tool, run_id))
+        check_adversary_complete(adversary, *checked, str(produced))
     replacements = default_replacements(run_dir, repository=root)
     if harness == "claude-code":
         session = find_claude_session(run_dir, claude_config_dir())
     elif harness == "pi":
         session = find_pi_session(run_dir)
     else:
-        session = find_codex_session(codex_home, started, run_dir)
-        replacements |= codex_replacements(session, codex_home)
+        session = find_codex_session(prepared.codex_home, prepared.started, run_dir)
+        replacements |= codex_replacements(session, prepared.codex_home)
     destination.mkdir(parents=True, exist_ok=True)
     for source, target in ((produced, destination / name), (session, destination / SESSION_FILE)):
         shutil.copyfile(source, target)
@@ -663,7 +716,7 @@ def _collect(
     # Every run can meet a local model's host: a pi run in its errors, an adversary run in the
     # reviewed session it reads. pi sessions first lose printed provider settings, which are
     # found by their endpoints, so the host replacement comes last there.
-    endpoints = pi_endpoint_replacements(pi_agent_dir)
+    endpoints = pi_endpoint_replacements(prepared.pi_agent_dir)
     redact_file(destination / name, endpoints)
     if harness == "pi":
         redact_pi_settings(destination / SESSION_FILE, endpoints)

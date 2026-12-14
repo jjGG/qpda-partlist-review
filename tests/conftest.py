@@ -2,15 +2,34 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import shutil
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from support import DATA, FAKE_HARNESS, FAKE_R_LIBS_USER, REPO_ROOT, make_executable
+from qpda_partlist_review.assemble import load_comparison
+from qpda_partlist_review.prompts import render_prompt
+from qpda_partlist_review.rounds import load_round, prepare_round
+from qpda_partlist_review.sessions import first_user_message
+from support import (
+    ALPHA_ADVERSARY_RUN,
+    ALPHA_RUN,
+    BETA_RUN,
+    CODEX_RUN,
+    DATA,
+    FAKE_HARNESS,
+    FAKE_R_LIBS_USER,
+    REPO_ROOT,
+    make_executable,
+    replace_in,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.fixture
@@ -21,6 +40,51 @@ def repo(tmp_path: Path) -> Path:
     shutil.copytree(DATA / "repo", target)
     shutil.copy(REPO_ROOT / "config/schema.sql", target / "config/schema.sql")
     return target
+
+
+@pytest.fixture
+def verified(repo: Path) -> None:
+    """Complete the historical parser examples and replay their inputs for the current round."""
+    prepare_round(repo)
+    manifest = load_round(repo)
+    replace_in(
+        repo / BETA_RUN / "report.md",
+        "  features:",
+        """    - standard: QP1.3
+      verdict: "NA"
+      reason: "No uncertainty in this section."
+  features:""",
+    )
+    replace_in(
+        repo / ALPHA_ADVERSARY_RUN / "adversary.md",
+        "  feature_checks:",
+        """  feature_checks:
+    - label: choice among several normalisation methods
+      outcome: "not checked"
+      reason: "No additional check."
+""".rstrip(),
+    )
+    for rel in (ALPHA_RUN, BETA_RUN, CODEX_RUN, ALPHA_ADVERSARY_RUN):
+        folder = repo / rel
+        prompt = render_prompt(
+            repo,
+            "adversary" if rel == ALPHA_ADVERSARY_RUN else "review",
+            rel.parts[1],
+            rel.parts[2],
+            repo / ALPHA_RUN if rel == ALPHA_ADVERSARY_RUN else None,
+        )
+        session = folder / "session.jsonl"
+        old = first_user_message(session)
+        replace_in(session, json.dumps(old)[1:-1], json.dumps(prompt)[1:-1])
+        (folder / "prompt.md").write_text(prompt, encoding="utf-8")
+        if rel != CODEX_RUN:
+            who = manifest.reviewers[rel.name]
+            version = "2.1.309" if who.harness == "claude-code" else "1.8.0"
+            record = json.loads((repo / CODEX_RUN / "run.json").read_text(encoding="utf-8"))
+            record.update(harness=who.harness, harness_version=version, model=who.model)
+            (folder / "run.json").write_text(json.dumps(record), encoding="utf-8")
+
+    assert not load_comparison(repo).issues
 
 
 @pytest.fixture

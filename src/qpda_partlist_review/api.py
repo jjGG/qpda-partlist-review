@@ -22,17 +22,20 @@ from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt,
 from qpda_partlist_review.publish import PUBLISHED_SITE, VIEW_PORT, publish_site, serve
 from qpda_partlist_review.redact import default_replacements, redact_file, redact_text
 from qpda_partlist_review.reports import AdversaryReview, Review, load_adversary, load_review
+from qpda_partlist_review.rounds import load_round, prepare_round, sync_round
+from qpda_partlist_review.runinfo import model_slug
 from qpda_partlist_review.runner import (
     HARNESSES,
     Harness,
+    RunRequest,
     RunResult,
     claude_command,
-    model_slug,
     parse_harness,
     pi_command,
     run,
 )
 from qpda_partlist_review.sessions import SessionFormat, first_user_message, session_format
+from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.site import stage_site
 from qpda_partlist_review.snapshot import SNAPSHOT_DIR, write_snapshot
 from qpda_partlist_review.sync import sync
@@ -56,6 +59,7 @@ __all__ = [
     "QpdaError",
     "Review",
     "Run",
+    "RunRequest",
     "RunResult",
     "Section",
     "SessionFormat",
@@ -73,11 +77,14 @@ __all__ = [
     "git_history",
     "load_adversary",
     "load_partlist",
+    "load_registry",
     "load_review",
+    "load_round",
     "load_tool",
     "model_slug",
     "parse_harness",
     "pi_command",
+    "prepare_round",
     "profile_tool",
     "prompt_kind",
     "publish_site",
@@ -89,6 +96,7 @@ __all__ = [
     "session_format",
     "stage_site",
     "sync",
+    "sync_round",
     "tool_ids",
     "write_export",
     "write_prompts",

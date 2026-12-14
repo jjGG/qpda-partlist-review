@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import difflib
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
 from qpda_partlist_review.sessions import first_user_message
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SESSION_FILE = "session.jsonl"
 """File name of the session copied next to a report."""
@@ -52,7 +55,8 @@ def run_report(run_dir: Path) -> Path:
     review = (run_dir / REPORT_FILE).is_file()
     adversary = (run_dir / ADVERSARY_FILE).is_file()
     if review == adversary:
-        raise QpdaError(f"{run_dir}: expected exactly one of {REPORT_FILE} and {ADVERSARY_FILE}")
+        msg = f"{run_dir}: expected exactly one of {REPORT_FILE} and {ADVERSARY_FILE}"
+        raise QpdaError(msg)
     return run_dir / (REPORT_FILE if review else ADVERSARY_FILE)
 
 
@@ -75,7 +79,8 @@ def check_prompt(run_dir: Path) -> CheckResult:
     run_report(run_dir)
     recorded = run_dir / PROMPT_FILE
     if not recorded.is_file():
-        raise QpdaError(f"{recorded}: not found; the run predates recorded prompts")
+        msg = f"{recorded}: not found; the run predates recorded prompts"
+        raise QpdaError(msg)
     expected = recorded.read_text(encoding="utf-8").strip()
     found = first_user_message(run_dir / SESSION_FILE).strip()
     diff = "\n".join(

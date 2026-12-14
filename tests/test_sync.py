@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.sync import SKILLS, sync
 from support import REPO_ROOT, replace_in
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_sync_writes_the_runs_reference_and_the_chapters(repo: Path) -> None:
@@ -83,6 +86,24 @@ def test_headings_inside_code_fences_are_text(repo: Path) -> None:
         sync(repo)
 
 
+def test_sections_without_feature_rows_get_no_heading(repo: Path) -> None:
+    (repo / "config/runs.tsv").write_text(
+        "id\tchapter\ttitle\ngeneral\tgeneral\tGeneral\nnormalisation\tqp\tNormalisation\n",
+        encoding="utf-8",
+    )
+    (repo / "config/run_sections.tsv").write_text(
+        "run\tsection\ngeneral\tG1\nnormalisation\tQP1\nnormalisation\tQP2\n", encoding="utf-8"
+    )
+    sync(repo)
+    runs = (repo / "skills/qpda-review/references/runs.md").read_text(encoding="utf-8")
+    normalisation = runs[runs.index("## Normalisation") :]
+    assert "- sections: QP1 Normalisation, QP2 UI\n" in normalisation
+    assert normalisation.endswith(
+        "### Feature rows\n\n#### QP1 Normalisation\n\n"
+        "- choice among several normalisation methods\n- median centring\n"
+    )
+
+
 def test_check_reports_drift_without_writing(repo: Path) -> None:
     sync(repo)
     replace_in(repo / "config/features.tsv", "median centring", "mean centring")
@@ -115,5 +136,5 @@ def test_real_chapters_render_without_drift_in_a_copy(tmp_path: Path) -> None:
 
 
 def test_repository_has_no_drift() -> None:
-    """Fails when the tables or chapter documents changed without running ``qpda sync``."""
+    """Fails when the tables or chapter documents changed without running ``qpdac sync``."""
     assert sync(REPO_ROOT, check=True) == []
