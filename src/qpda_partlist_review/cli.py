@@ -27,6 +27,7 @@ from qpda_partlist_review.api import (
     default_replacements,
     deploy,
     find_root,
+    gemini_config,
     gemini_round,
     load_registry,
     load_round,
@@ -159,12 +160,18 @@ def _gemini(
 
     Args:
         set_id: Comparison set to review.
-        model: Gemini model ID. If omitted, choose once from the available models.
-        out: Round folder. Defaults to ../gemini-<set> beside the checkout.
+        model: Override the new round model in config/gemini.yaml.
+        out: Round folder. Defaults to gemini-qpda or gemini-data_import beside the checkout.
         dry_run: Show the full scope without cloning tools or calling Gemini.
         root: Repository root: ``--root`` or the nearest checkout.
     """
+    folder = root.parent / f"gemini-{set_id}" if out is None else out.resolve()
     if dry_run:
+        settings = gemini_config(root, folder, model)
+        print(
+            f"config/gemini.yaml | model: {settings.model or 'ask'} | "
+            f"timeout: {settings.timeout_min} min per review"
+        )
         jobs = load_registry(root).select(set_id)
         for entry, run in jobs:
             print(f"{entry.tool}/{run.id}")
@@ -174,7 +181,6 @@ def _gemini(
     def ask() -> str:
         return input("Enter a Gemini model ID from the list above: ")
 
-    folder = root.parent / f"gemini-{set_id}" if out is None else out.resolve()
     archive = gemini_round(root, set_id, folder, model, ask)
     print(f"Review round complete. Share {archive}")
     return 0

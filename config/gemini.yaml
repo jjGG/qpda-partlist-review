@@ -1,0 +1,10 @@
+# Settings for qpdac gemini. Sign in through agy. Keep credentials out of this file.
+#
+# For a new round, "ask" lists the models available to your Google account.
+# To skip the question, replace ask with a Gemini ID from "agy models".
+# Example: model: gemini-4-hydrogen-medium
+# --model overrides this setting. A resumed round keeps its original model.
+model: ask
+
+# Maximum time in minutes for each individual review.
+timeout_min: 45

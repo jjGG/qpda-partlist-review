@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Set the Gemini model and timeout per review in [config/gemini.yaml](config/gemini.yaml). Preview both with `qpdac gemini --dry-run`.
+
 - `qpdac gemini --set data_import` and `qpdac gemini --set qpda` run a resumable primary review round through Google Antigravity CLI. The results ZIP includes validated reports, prompts and model details. Session logs stay local.
 
 - One site now serves both comparison sets. The selector and shareable links preserve the current view. Export format 10 includes set membership, scores, review coverage, expected reviewers and reasons for omitted evidence.

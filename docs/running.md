@@ -82,7 +82,9 @@ Choose **one** set. Each command runs a complete round of primary reviews with o
 | Scientific data import | `qpdac gemini --set data_import` |
 | Proteomics downstream analysis | `qpdac gemini --set qpda` |
 
-Choose a model ID from the list or supply `--model`. Add `--dry-run` to list the reviews without downloading tools or calling Gemini. To resume after a quota reset, repeat the command. QPDAC checks saved reports against their prompts and source versions and skips completed work. Use `--out` with a new folder to start a separate round.
+[Configure Gemini in `config/gemini.yaml`](https://github.com/wolski/qpda-partlist-review/blob/main/config/gemini.yaml). With `model: ask`, QPDAC lists the models on your account when you start a round. Replace `ask` with a model ID from `agy models` to skip the question. The `--model` option overrides the file for a new round. Set `timeout_min` to the number of minutes allowed for each review. The default is 45.
+
+Add `--dry-run` to check the model, timeout and selected reviews without downloading tools or calling Gemini. Repeat the command after a quota reset to resume. QPDAC keeps the round’s saved model and skips completed reports after checking their prompts and source versions. To switch models, start a new round with `--out` and a new folder.
 
 A successful round writes `gemini-data_import.zip` or `gemini-qpda.zip` beside the checkout. The ZIP contains reports, prompts and model details. Session logs and failed attempts stay in the adjacent folder. This command runs independently of the Snakemake grid. It does not schedule adversary checks or publish the results.
 

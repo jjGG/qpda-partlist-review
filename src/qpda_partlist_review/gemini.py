@@ -23,7 +23,7 @@ from loguru import logger
 
 from qpda_partlist_review.clones import clone_tool, copy_sources
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import mapping
+from qpda_partlist_review.fields import integer, mapping, read_yaml, text
 from qpda_partlist_review.prompts import pinned_prompt
 from qpda_partlist_review.redact import default_replacements, redact_file
 from qpda_partlist_review.reports import ReviewedComponent, check_complete, load_review
@@ -40,28 +40,61 @@ if TYPE_CHECKING:
 _SHARE = ("report.md", "prompt.md", "metadata.json")
 
 
-def _model(folder: Path, requested: str | None, ask: Callable[[], str]) -> str:
-    path = folder / "model.txt"
-    if path.exists():
-        saved = path.read_text(encoding="utf-8").strip()
+@dataclass(frozen=True)
+class GeminiConfig:
+    """Effective Gemini settings for a new or resumed round."""
+
+    model: str | None
+    timeout_min: int
+
+
+def _model_id(value: str, where: str) -> str:
+    if not re.fullmatch(r"gemini-[a-z0-9.-]+", value):
+        msg = f"{where}: choose a Gemini model ID from 'agy models'."
+        raise QpdaError(msg)
+    return value
+
+
+def gemini_config(root: Path, folder: Path, requested: str | None) -> GeminiConfig:
+    """Read the project defaults, keeping a saved model fixed on resume."""
+    path = root / "config/gemini.yaml"
+    data = mapping(read_yaml(path), str(path))
+    if unknown := data.keys() - {"model", "timeout_min"}:
+        msg = f"{path}: unknown settings {sorted(unknown)}"
+        raise QpdaError(msg)
+    minutes = integer(data, "timeout_min", str(path))
+    if minutes <= 0:
+        msg = f"{path}: timeout_min must be positive"
+        raise QpdaError(msg)
+    value = text(data, "model", str(path))
+    model = None if value == "ask" else _model_id(value, f"{path}.model")
+    if requested is not None:
+        model = _model_id(requested, "--model")
+    record = folder / "model.txt"
+    if record.exists():
+        saved = _model_id(record.read_text(encoding="utf-8").strip(), str(record))
         if requested is not None and requested != saved:
             msg = f"This round uses {saved}. Resume without --model or use a new output folder."
             raise QpdaError(msg)
-        return saved
-    if requested is None:
-        subprocess.run(["agy", "models"], check=True)  # noqa: S607 (fixed CLI on PATH)
-        requested = ask().strip()
-    if not re.fullmatch(r"gemini-[a-z0-9.-]+", requested):
-        msg = "Choose a Gemini model ID from 'agy models'."
-        raise QpdaError(msg)
-    return requested
+        model = saved
+    return GeminiConfig(model, minutes)
 
 
-def _execute(work: Path, log: Path, model: str, prompt: str) -> None:
+def _choose_model(ask: Callable[[], str]) -> str:
+    subprocess.run(["agy", "models"], check=True)  # noqa: S607 (fixed CLI on PATH)
+    return _model_id(ask().strip(), "Model")
+
+
+def _execute(work: Path, log: Path, model: str, prompt: str, timeout_min: int) -> None:
     command = ["agy", "--model", model, "-p", prompt, "--output-format", "stream-json"]
     with log.open("xb") as stream:
         result = subprocess.run(  # noqa: S603 (prompt passed as a single argument, no shell)
-            command, cwd=work, stdin=subprocess.DEVNULL, stdout=stream, timeout=2700, check=False
+            command,
+            cwd=work,
+            stdin=subprocess.DEVNULL,
+            stdout=stream,
+            timeout=timeout_min * 60,
+            check=False,
         )
     if result.returncode:
         msg = f"Antigravity exited {result.returncode}. Check quota and permissions. See {log}"
@@ -106,6 +139,7 @@ class _Round:
     folder: Path
     book: Partlist
     model: str
+    timeout_min: int
     version: str | None
     revision: str | None
     dirty: bool | None
@@ -136,7 +170,7 @@ class _Round:
             copy_sources(self.root, job.tool, job.clones, work)
             started = datetime.now(UTC)
             start = time.monotonic()
-            _execute(work, attempt / "session.jsonl", self.model, job.prompt)
+            _execute(work, attempt / "session.jsonl", self.model, job.prompt, self.timeout_min)
             (self.folder / "model.txt").write_text(self.model + "\n", encoding="utf-8")
             report = work / "report.md"
             if report.is_symlink() or not report.is_file():
@@ -154,6 +188,7 @@ class _Round:
                 "tool": job.tool,
                 "run": job.run.id,
                 "model": self.model,
+                "timeout_min": self.timeout_min,
                 "harness": "Antigravity CLI",
                 "version": self.version,
                 "qpdac_commit": self.revision,
@@ -191,12 +226,14 @@ def gemini_round(
         out.mkdir(mode=0o700, parents=True, exist_ok=True)
         with (out / ".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            selected = _model(out, model, ask)
+            config = gemini_config(root, out, model)
+            selected = config.model or _choose_model(ask)
             batch = _Round(
                 root,
                 out,
                 registry.partlist,
                 selected,
+                config.timeout_min,
                 program_version("agy"),
                 *repository_state(root),
             )
@@ -213,7 +250,10 @@ def gemini_round(
                 raise QpdaError(msg)
             return _archive(out, completed)
     except subprocess.TimeoutExpired as exc:
-        msg = "Antigravity timed out after 45 minutes. Repeat the command to resume."
+        msg = (
+            f"Antigravity timed out after {exc.timeout / 60:g} minutes. "
+            "Repeat the command to resume."
+        )
         raise QpdaError(msg) from exc
     except (OSError, subprocess.CalledProcessError, json.JSONDecodeError, EOFError) as exc:
         msg = f"Gemini round stopped. Check Antigravity CLI (agy) and the output folder: {exc}"

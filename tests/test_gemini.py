@@ -144,13 +144,56 @@ def test_reject_invalid_model(comparison: Path) -> None:
     assert invoke(comparison, "--model", "other") == 2
 
 
-def test_timeout(comparison: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def timeout(work: Path, log: Path, model: str, prompt: str) -> None:
+def test_timeout(
+    comparison: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    replace_in(comparison / "config/gemini.yaml", "timeout_min: 45", "timeout_min: 7")
+
+    def timeout(work: Path, log: Path, model: str, prompt: str, timeout_min: int) -> None:
+        assert timeout_min == 7
         program = "agy"
-        raise subprocess.TimeoutExpired(program, 2700)
+        raise subprocess.TimeoutExpired(program, timeout_min * 60)
 
     monkeypatch.setattr(gemini, "_execute", timeout)
     assert invoke(comparison) == 2
+    assert "after 7 minutes" in capsys.readouterr().err
+
+
+def test_configured_model_runs_without_asking(
+    comparison: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = comparison / "config/gemini.yaml"
+    config.write_text("model: gemini-test\ntimeout_min: 12\n", encoding="utf-8")
+    monkeypatch.delattr("builtins.input")
+    assert invoke(comparison, "--dry-run") == 0
+    assert "config/gemini.yaml | model: gemini-test | timeout: 12 min" in capsys.readouterr().out
+    folder = comparison.parent / "gemini-data_import"
+    assert not folder.exists()
+    assert invoke(comparison) == 0
+    info = json.loads((folder / "alpha/general/metadata.json").read_text(encoding="utf-8"))
+    assert (info["model"], info["timeout_min"]) == ("gemini-test", 12)
+    replace_in(config, "gemini-test", "gemini-other")
+    assert invoke(comparison) == 0
+    assert invoke(comparison, "--out", str(folder.parent / "new"), "--model", "gemini-test") == 0
+
+
+@pytest.mark.parametrize(
+    ("yaml", "error"),
+    [
+        ("model: ask\ntimeout_min: 0", "timeout_min must be positive"),
+        ("model: ask\ntimeout_min: true", "expected an integer"),
+        ("model: unrelated\ntimeout_min: 5", "Gemini model ID"),
+        ("model: ask\ntimeout_mins: 10", "unknown settings"),
+    ],
+)
+def test_invalid_settings_in_preview(
+    comparison: Path, capsys: pytest.CaptureFixture[str], yaml: str, error: str
+) -> None:
+    (comparison / "config/gemini.yaml").write_text(yaml, encoding="utf-8")
+    assert invoke(comparison, "--dry-run") == 2
+    message = capsys.readouterr().err
+    assert "config/gemini.yaml" in message
+    assert error in message
 
 
 @pytest.mark.parametrize(("old", "new"), [("tool: alpha", "tool: beta"), ("G1.3", "G1.0")])
