@@ -50,7 +50,7 @@ if [[ ${1:-} == --root ]]; then
     cd -- "$2"
     shift 2
 fi
-while [[ ! -f config/partlist.yaml ]]; do
+while [[ ! -f config/sources.yaml ]]; do
     [[ "$PWD" != / ]] || fail "Run from the QPDAC checkout or pass --root."
     cd ..
 done

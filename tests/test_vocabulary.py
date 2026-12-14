@@ -36,11 +36,11 @@ def _declare(tmp_path: Path, table: str) -> dict[str, object]:
 
 def _load(tmp_path: Path, declaration: dict[str, object]) -> object:
     """Load ``declaration`` as the only vocabulary of a manifest in ``tmp_path``."""
-    return load_vocabularies({"vocabularies": [declaration]}, tmp_path / "partlist.yaml")
+    return load_vocabularies({"vocabularies": [declaration]}, tmp_path / "sources.yaml")
 
 
 def test_load_vocabularies_reads_a_pinned_snapshot(tmp_path: Path) -> None:
-    manifest = tmp_path / "partlist.yaml"
+    manifest = tmp_path / "sources.yaml"
     vocabularies = load_vocabularies({"vocabularies": [_declare(tmp_path, TABLE)]}, manifest)
     vocabulary = vocabularies["terms"]
     assert (vocabulary.title, vocabulary.path) == ("Terms", Path("vocabularies/terms.tsv"))
@@ -69,12 +69,12 @@ def test_load_vocabularies_reads_a_pinned_snapshot(tmp_path: Path) -> None:
 
 
 def test_a_manifest_without_vocabularies_has_none(tmp_path: Path) -> None:
-    assert load_vocabularies({}, tmp_path / "partlist.yaml") == {}
+    assert load_vocabularies({}, tmp_path / "sources.yaml") == {}
 
 
 def test_a_feature_term_needs_a_known_relation(tmp_path: Path) -> None:
     vocabularies = load_vocabularies(
-        {"vocabularies": [_declare(tmp_path, TABLE)]}, tmp_path / "partlist.yaml"
+        {"vocabularies": [_declare(tmp_path, TABLE)]}, tmp_path / "sources.yaml"
     )
     link = {"snapshot": "terms", "term_id": "PQ:1", "relation": "same"}
     with pytest.raises(QpdaError, match=r'^row 2: relation: "same" is not one of "exact"'):

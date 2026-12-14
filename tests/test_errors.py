@@ -18,7 +18,7 @@ def test_qpda_error_carries_the_message_for_the_user() -> None:
 
 def test_qpda_error_is_caught_as_an_exception_and_keeps_its_cause() -> None:
     cause = ValueError("bad value")
-    message = "config/partlist.yaml: invalid YAML"
+    message = "config/sources.yaml: invalid YAML"
     with pytest.raises(Exception, match="invalid YAML") as caught:
         raise QpdaError(message) from cause
     assert isinstance(caught.value, QpdaError)

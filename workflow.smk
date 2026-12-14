@@ -85,7 +85,7 @@ rule review:
         label=LOCAL_LABELS,
     input:
         tool=ancient("tools/{tool}.yaml"),
-        partlist=ancient("config/partlist.yaml"),
+        sources=ancient("config/sources.yaml"),
         prompt=ancient("prompts/review.md"),
     output:
         report="reviews/{tool}/{run_id}/{label}/report.md",

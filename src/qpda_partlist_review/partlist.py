@@ -25,11 +25,11 @@ from qpda_partlist_review.vocabulary import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-PARTLIST_FILE = "config/partlist.yaml"
-"""Manifest, relative to the repository root."""
+SOURCES_FILE = "config/sources.yaml"
+"""Pinned standards and vocabulary sources, relative to the repository root."""
 
-PARTLIST_SCHEMA = 4
-"""Manifest schema: chapters, sections, standards, runs and features are ``SCHEMA_FILE`` tables."""
+SOURCES_SCHEMA = 4
+"""Schema version of the shared sources file."""
 
 SCHEMA_FILE = "config/schema.sql"
 """Declaration of the tables: one ``CREATE TABLE`` per file ``config/<table>.tsv``."""
@@ -222,9 +222,9 @@ def find_root(start: Path) -> Path:
     """
     start = start.resolve()
     for directory in (start, *start.parents):
-        if (directory / PARTLIST_FILE).is_file():
+        if (directory / SOURCES_FILE).is_file():
             return directory
-    msg = f"no {PARTLIST_FILE} in {start} or any parent; pass --root"
+    msg = f"no {SOURCES_FILE} in {start} or any parent; pass --root"
     raise QpdaError(msg)
 
 
@@ -242,11 +242,11 @@ def load_partlist(root: Path) -> Partlist:
             allowed value declared in ``SCHEMA_FILE`` or names an unknown PSI term, a standard's
             code does not start with its section id, or a run is not one chapter's sections.
     """
-    where = PARTLIST_FILE
-    manifest = root / PARTLIST_FILE
+    where = SOURCES_FILE
+    manifest = root / SOURCES_FILE
     data = mapping(read_yaml(manifest), where)
-    if integer(data, "schema", where) != PARTLIST_SCHEMA:
-        msg = f"{where}: unsupported schema {data['schema']!r}; expected {PARTLIST_SCHEMA}"
+    if integer(data, "schema", where) != SOURCES_SCHEMA:
+        msg = f"{where}: unsupported schema {data['schema']!r}; expected {SOURCES_SCHEMA}"
         raise QpdaError(msg)
     source = mapping(data.get("standards_source"), f"{where}.standards_source")
     standards_source = StandardsSource(

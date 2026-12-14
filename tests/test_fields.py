@@ -67,6 +67,6 @@ def test_mappings_labels_each_entry_with_its_index() -> None:
 
 
 def test_texts_returns_strings_and_names_the_first_other_value() -> None:
-    assert texts({"files": ["a.Rmd", "b.Rmd"]}, "files", "partlist.yaml") == ("a.Rmd", "b.Rmd")
-    with pytest.raises(QpdaError, match=r"^partlist\.yaml\.files\[1\]: expected a string, got 2$"):
-        texts({"files": ["a.Rmd", 2, None]}, "files", "partlist.yaml")
+    assert texts({"files": ["a.Rmd", "b.Rmd"]}, "files", "sources.yaml") == ("a.Rmd", "b.Rmd")
+    with pytest.raises(QpdaError, match=r"^sources\.yaml\.files\[1\]: expected a string, got 2$"):
+        texts({"files": ["a.Rmd", 2, None]}, "files", "sources.yaml")

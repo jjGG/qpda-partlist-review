@@ -5,7 +5,7 @@
 -- the first violation, naming the file and line. A file's header must list the table's columns
 -- in this order; an empty cell is NULL. Row order in a file is the order of prompts, reports and
 -- views. The tables are created, and shown in the viewer's Tables tab, in this order.
--- PSI terms are checked by qpdac against the vocabulary snapshots declared in partlist.yaml.
+-- PSI terms are checked by qpdac against the vocabulary snapshots declared in sources.yaml.
 -- `qpdac sync` checks every location against the chapter documents in config/standards/.
 
 -- A chapter of standards comes from rOpenSci or QPDA (qp and sp). Its document in
@@ -66,7 +66,7 @@ CREATE TABLE features (
 -- Links from feature rows to PSI terms.
 CREATE TABLE feature_terms (
   feature TEXT NOT NULL REFERENCES features (id),
-  snapshot TEXT NOT NULL,              -- vocabulary id in partlist.yaml
+  snapshot TEXT NOT NULL,              -- vocabulary id in sources.yaml
   term_id TEXT NOT NULL,               -- term in that snapshot
   relation TEXT NOT NULL CHECK (relation IN ('exact', 'narrower', 'broader', 'related')),
   PRIMARY KEY (feature, snapshot, term_id)

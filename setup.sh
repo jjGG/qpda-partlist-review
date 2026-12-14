@@ -4,7 +4,7 @@ if [[ ${BASH_SOURCE[0]:-} == "$0" ]]; then
     printf 'Run source ./setup.sh [round-name] in the current shell.\n' >&2
     exit 2
 fi
-if [[ ! -x ./bin/qpdacdock || ! -f config/partlist.yaml ]]; then
+if [[ ! -x ./bin/qpdacdock || ! -f config/sources.yaml ]]; then
     printf 'Run source ./setup.sh from the QPDAC checkout root.\n' >&2
     return 2
 fi

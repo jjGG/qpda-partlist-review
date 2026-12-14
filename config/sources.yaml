@@ -1,6 +1,6 @@
-# Manifest of the QPDA chapters of standards. The chapters, sections, standards, runs and
-# feature rows are tables declared in schema.sql; the chapter documents are in config/standards/.
-# standards_source names the pinned rOpenSci book, vendored in standards/, that ours start from.
+# Sources shared by all comparison sets. The pinned rOpenSci book is in standards/
+# at the repository root. Vocabulary snapshots are relative to this file.
+# Choose chapters in set_chapters.tsv and tools in set_tools.tsv.
 
 schema: 4
 standards_source:

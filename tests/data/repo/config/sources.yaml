@@ -1,4 +1,4 @@
-# Synthetic chapters, runs and features for the qpda_partlist_review tests.
+# Synthetic standards source for the qpda_partlist_review tests.
 schema: 4
 standards_source:
   repository: https://example.org/standards-book

@@ -45,7 +45,7 @@ Each active tool needs at least one membership. Archive its entry when the last 
 | [config/standards.tsv](config/standards.tsv) | Every standard: its section, label and the line of its entry |
 | [config/runs.tsv](config/runs.tsv), [config/run_sections.tsv](config/run_sections.tsv) | The runs: which sections of a chapter one review covers |
 | [config/features.tsv](config/features.tsv) | Feature rows per section; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
-| [config/partlist.yaml](config/partlist.yaml) | Pinned rOpenSci standards source, vendored verbatim in [standards/](standards/), and the PSI vocabulary |
+| [config/sources.yaml](config/sources.yaml) | Pinned rOpenSci standards source, vendored verbatim in [standards/](standards/), and the PSI vocabulary |
 | [prompts/review.md](prompts/review.md), [prompts/adversary_review.md](prompts/adversary_review.md) | Task templates of the two prompts |
 | [skills/qpda-review/](skills/qpda-review/SKILL.md), [skills/qpda-adversary-review/](skills/qpda-adversary-review/SKILL.md) | Instructions inlined into every prompt |
 | [workflow.smk](workflow.smk) | Schedules reviews and adversary reviews |

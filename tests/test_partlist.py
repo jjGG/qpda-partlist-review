@@ -118,8 +118,8 @@ def test_invalid_feature_class_is_rejected(
 @pytest.mark.parametrize(
     ("file", "old", "new", "message"),
     [
-        ("partlist.yaml", "schema: 4", "schema: 3", "unsupported schema 3"),
-        ("partlist.yaml", "schema: 4", "schema: one", "expected an integer"),
+        ("sources.yaml", "schema: 4", "schema: 3", "unsupported schema 3"),
+        ("sources.yaml", "schema: 4", "schema: one", "expected an integer"),
         (
             "chapters.tsv",
             "qp\tQPDA",
@@ -282,23 +282,23 @@ def test_feature_labels_must_not_repeat_within_a_run(repo: Path) -> None:
         load_partlist(repo)
 
 
-def test_find_root_walks_up_to_partlist(repo: Path) -> None:
+def test_find_root_walks_up_to_sources_file(repo: Path) -> None:
     for nested in (repo / "reviews" / "alpha", repo / "config"):
         assert find_root(nested) == repo.resolve()
 
 
-def test_find_root_fails_without_partlist(tmp_path: Path) -> None:
-    with pytest.raises(QpdaError, match="pass --root"):
+def test_find_root_fails_without_sources_file(tmp_path: Path) -> None:
+    with pytest.raises(QpdaError, match=r"no config/sources\.yaml .*pass --root"):
         find_root(tmp_path)
 
 
-def test_missing_partlist_is_reported(tmp_path: Path) -> None:
-    with pytest.raises(QpdaError, match="file not found"):
+def test_missing_sources_file_is_reported(tmp_path: Path) -> None:
+    with pytest.raises(QpdaError, match=r"config/sources\.yaml: file not found"):
         load_partlist(tmp_path)
 
 
-def test_partlist_must_be_a_mapping(repo: Path) -> None:
-    (repo / "config/partlist.yaml").write_text("- a list\n", encoding="utf-8")
+def test_sources_must_be_a_mapping(repo: Path) -> None:
+    (repo / "config/sources.yaml").write_text("- a list\n", encoding="utf-8")
     with pytest.raises(QpdaError, match="expected a mapping"):
         load_partlist(repo)
 
