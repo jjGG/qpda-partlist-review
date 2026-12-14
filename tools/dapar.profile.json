@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "dapar",
-  "measured_on": "2026-12-10",
+  "measured_on": "2026-12-13",
   "components": [
     {
       "name": "DAPAR",
@@ -64,7 +64,7 @@
   "papers": [
     {
       "doi": "10.1093/bioinformatics/btw580",
-      "cited_by_count": 399,
+      "cited_by_count": 393,
       "source": "https://api.openalex.org/works/doi:10.1093/bioinformatics/btw580"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "msmu",
-  "measured_on": "2026-12-09",
+  "measured_on": "2026-12-13",
   "components": [
     {
       "name": "msmu",
@@ -33,7 +33,7 @@
   "papers": [
     {
       "doi": "10.64898/2026.01.07.698308",
-      "cited_by_count": 2,
+      "cited_by_count": 3,
       "source": "https://api.openalex.org/works/doi:10.64898/2026.01.07.698308"
     }
   ]
