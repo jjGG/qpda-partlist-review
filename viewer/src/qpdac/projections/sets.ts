@@ -36,7 +36,12 @@ export function scopedRoute (data: ScopedExport, route: Route): Route {
     case 'chapters': return data.chapters.some(c => c.id === route.chapter) ? route : { ...route, chapter, line: null }
     case 'comparison': {
       const current = data.chapters.find(c => c.id === route.chapter)
-      return { ...route, chapter: current?.id ?? chapter, section: route.section && current?.sections.includes(route.section) ? route.section : null, tool: tool(route.tool) }
+      const section = route.section && current?.sections.includes(route.section) ? route.section : null
+      const chosen = tool(route.tool)
+      const standard = chosen && section && data.tools.some(t => t.id === chosen && t.chapters.includes(route.chapter))
+        ? data.standards.find(s => s.section === section && s.code === route.standard)?.code
+        : undefined
+      return { view: 'comparison', chapter: current?.id ?? chapter, section, tool: chosen, ...(standard ? { standard } : {}) }
     }
     case 'prompts': return { ...route, run: data.runs.some(r => r.id === route.run) ? route.run : data.runs[0]?.id ?? '', tool: tool(route.tool), model: model(route.model) }
     case 'overview': {

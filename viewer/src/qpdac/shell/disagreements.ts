@@ -5,9 +5,9 @@ import type { TemplateResult } from '../../shared/lit.js'
 export function disagreementsView (): TemplateResult {
   return html`
     <section class="disagreements">
-      <p>Standards on which, for at least one tool, the models give different verdicts or an adversary review disputed
-        a verdict; the standards with the most such tools come first. The code opens the standard's text and the chapter
-        its comparison, where "reasons" gives every model's reasons. Filter in the column headings.</p>
+      <p>Each row represents one standard. <strong>Tools affected</strong> counts each tool once if reviewers gave
+        different verdicts or a cross-check challenged a verdict. Select a tool to compare the reviewers’ reasons
+        or a standard code to read its wording.</p>
       <div class="table-host" data-host="disagreements"></div>
     </section>
   `

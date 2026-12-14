@@ -261,11 +261,11 @@ export type ViewId = 'overview' | 'repositories' | 'comparison' | 'chapters' | '
 export type Route =
   | { view: 'overview'; model: string | null; member?: string }
   | { view: 'repositories' }
-  | { view: 'comparison'; chapter: string; section: string | null; tool: string | null }
+  | { view: 'comparison'; chapter: string; section: string | null; tool: string | null; standard?: string }
   | { view: 'chapters'; chapter: string; line: number | null }
   | { view: 'prompts'; run: string; tool: string | null; model: string | null }
   | { view: 'reviews' }
   | { view: 'disagreements' }
   | { view: 'tools'; tool: string }
-  | { view: 'catalog'; mode: 'features' | 'terms'; term: { snapshot: string; id: string } | null }
+  | { view: 'catalog'; mode: 'matrix' | 'features' | 'terms'; term: { snapshot: string; id: string } | null }
   | { view: 'tables'; table: string }

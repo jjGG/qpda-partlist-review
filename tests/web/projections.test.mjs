@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { catalogFeatures, catalogTerms, featureSections, queryWords } from '../../viewer/src/qpdac/projections/catalog.ts'
+import { catalogFeatures, catalogTerms, featureCell, featureDetails, featureSections, queryWords } from '../../viewer/src/qpdac/projections/catalog.ts'
 import { chapterView, sectionView } from '../../viewer/src/qpdac/projections/comparison.ts'
 import { disagreementRows } from '../../viewer/src/qpdac/projections/disagreements.ts'
+import { navigation } from '../../viewer/src/qpdac/projections/navigation.ts'
 import { promptsView } from '../../viewer/src/qpdac/projections/prompts.ts'
 import { heatmap, levelRange, tiles } from '../../viewer/src/qpdac/projections/overview.ts'
 import { defectGroups, reviewRows } from '../../viewer/src/qpdac/projections/reviews.ts'
@@ -88,15 +89,37 @@ test('a section a tool excludes is shown with its verdicts, marked as excluded',
 test('a section lists its features per tool; the chapter its proposed features and defects', () => {
   const view = sectionView(DATA, 'qp', 'QP1')
   const [median] = view.features
-  assert.deepEqual([median.label, median.featureClass, median.caution, median.references], ['median centring', 'disputed', 'Assumes few changes.', ['10.1/x']])
+  assert.deepEqual(median, catalogFeatures(DATA, '', 'QP1')[0].features[0])
+  assert.deepEqual(featureDetails(median), [
+    ['Review scope', 'Centre on the median.'],
+    ['Why disputed?', 'Assumes few changes.'],
+    ['DOI', '10.1/x'],
+    ['PSI draft term', 'MedianNormalization · exact · psi/T1'],
+    ['Feature ID', 'median']
+  ])
   assert.deepEqual(view.rows.map(row => row.features.map(marks => marks.map(mark => mark.kind))), [[['found', 'unclear']], [['not found', 'found']], [['missing', 'missing']]])
   assert.deepEqual(view.rows[0].defects.map(defects => defects.map(defect => defect.summary)), [[], ['Drops NA silently.']])
   assert.deepEqual(sectionView(DATA, 'qp', 'QP2').features, [])
   const chapter = chapterView(DATA, 'qp')
-  assert.deepEqual(chapter.proposed.map(column => [column.label, column.featureClass]), [['robust z-score', 'standard']])
+  assert.deepEqual(chapter.proposed, ['robust z-score'])
   assert.deepEqual(chapter.proposedRows[0].marks[0].map(mark => mark.kind), ['found', 'missing'])
   assert.deepEqual(chapter.defects.map(defect => [defect.tool.id, defect.run, defect.standard, defect.summary]),
     [['alpha', 'Normalisation', null, 'Docs say mean.'], ['alpha', 'Normalisation', 'QP1.1', 'Drops NA silently.']])
+})
+
+test('the six main tabs group the review configuration and disagreements under Configuration', () => {
+  const overview = navigation(DATA, { view: 'overview', model: null })
+  assert.deepEqual(overview.primary.map(tab => tab.label),
+    ['Overview', 'Repositories', 'Comparison', 'Features', 'Reviews', 'Configuration'])
+  assert.equal(overview.primary[3].route.mode, 'matrix')
+  assert.deepEqual(overview.configuration, [])
+  const config = navigation(DATA, overview.primary.at(-1).route)
+  assert.deepEqual(config.configuration.map(tab => tab.route.view), ['chapters', 'tools', 'prompts', 'tables', 'disagreements'])
+  for (const { route } of config.configuration) {
+    const tabs = navigation(DATA, route)
+    assert.deepEqual(tabs.configuration, config.configuration)
+    assert.deepEqual(tabs.primary.filter(tab => tab.route.view === route.view).map(tab => tab.label), ['Configuration'])
+  }
 })
 
 test('disagreements list the standards where a tool\'s models differ or an adversary disputed, most tools first', () => {
@@ -111,7 +134,11 @@ test('disagreements list the standards where a tool\'s models differ or an adver
     section: 'QP1 · Normalisation',
     sectionId: 'QP1',
     count: 2,
-    tools: 'Beta, Alpha'
+    tools: 'Beta, Alpha',
+    links: [
+      { title: 'Beta', href: '#/comparison/qp?section=QP1&tool=beta&standard=QP1.1' },
+      { title: 'Alpha', href: '#/comparison/qp?section=QP1&tool=alpha&standard=QP1.1' }
+    ]
   })
 })
 
@@ -167,6 +194,61 @@ test('the catalog lists features by section, filtered by section and by every wo
   assert.equal(catalogFeatures(DATA, '', '')[0].features[0].references[0].term.label, 'MedianNormalization')
   assert.deepEqual(featureSections(DATA).map(group => [group.chapter.id, ids(group.sections)]), [['qp', ['QP1']]])
   assert.deepEqual(catalogTerms(DATA, 'quantiles').map(entry => entry.term.id), ['T2'])
+})
+
+test('feature hints distinguish sample counts and intensity cutoffs without changing the review scope', () => {
+  const details = id => Object.fromEntries(featureDetails({
+    feature: { id, description: 'Original scope.', class: 'standard', references: [], prepaired_row: 'Filtering' },
+    references: []
+  }))
+  const counts = details('overall_detection_filter')
+  assert.equal(counts['Review scope'], 'Original scope.')
+  assert.equal(counts.PrePAIReD, 'Filtering')
+  assert.match(counts.Example, /3 of 10 samples/)
+  assert.match(details('group_detection_filter').Example, /separately in each group/)
+  assert.match(details('sample_detection').Example, /features in each sample/)
+  assert.match(details('minimum_intensity_threshold').Example, /each measured intensity/)
+  assert.equal(details('unrelated').Example, undefined)
+})
+
+test('feature cells distinguish disputed methods from conflicting evidence for one tool', () => {
+  const section = DATA.sections.find(s => s.id === 'QP1')
+  const [feature] = section.features
+  assert.equal(feature.class, 'disputed')
+  const cell = id => featureCell(DATA, section, feature, DATA.tools.find(t => t.id === id))
+  const alpha = cell('alpha')
+  assert.equal(alpha.status, 'found')
+  assert.equal(alpha.contested, false)
+  assert.deepEqual(alpha.evidence.map(e => [e.reviewer, e.finding.status]), [['gpt', 'found'], ['Qwen', 'unclear']])
+  assert.equal(cell('beta').status, 'found')
+  assert.equal(cell('beta').contested, true)
+  assert.deepEqual(cell('gamma'), { status: 'missing', contested: false, evidence: [] })
+})
+
+test('feature cells keep unclear, negative and challenged findings distinct', () => {
+  const data = structuredClone(DATA)
+  const section = data.sections.find(s => s.id === 'QP1')
+  const tool = data.tools.find(t => t.id === 'alpha')
+  const cell = () => featureCell(data, section, section.features[0], tool)
+  const [first, second] = cell().evidence
+  first.finding.false_claim = true
+  assert.equal(cell().contested, true)
+  first.finding.false_claim = false
+  first.finding.status = 'not found'
+  assert.equal(cell().status, 'unclear')
+  assert.equal(cell().contested, false)
+  second.finding.status = 'not found'
+  assert.equal(cell().status, 'not found')
+  assert.equal(cell().contested, false)
+})
+
+test('the matrix ignores proposals, other runs and tools outside the chapter', () => {
+  const section = DATA.sections.find(s => s.id === 'QP1')
+  const tool = DATA.tools.find(t => t.id === 'alpha')
+  const [feature] = section.features
+  assert.equal(featureCell(DATA, section, { ...feature, label: 'robust z-score' }, tool).status, 'missing')
+  assert.equal(featureCell(DATA, { ...section, id: 'QP2' }, feature, tool).status, 'missing')
+  assert.equal(featureCell(DATA, section, feature, { ...tool, chapters: ['general'] }).status, 'out of scope')
 })
 
 test('a config table gives one object per row, keyed by its columns', () => {

@@ -4,7 +4,7 @@
 
 ## Check for an existing term
 
-1. Open the <a href="../index.html#/catalog">Features catalog</a> and search for `quantile normalisation`.
+1. Open the <a href="../index.html#/catalog?view=features">Features list</a> and search for `quantile normalisation`.
 2. Under **PSI references**, follow **QuantileNormalization**. The definition and draft term ID let you check the match.
 3. For a feature with no link, search **PSI terms** for the method and its synonyms. A blank reference can mean that an existing term still needs linking.
 

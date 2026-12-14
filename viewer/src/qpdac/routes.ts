@@ -15,7 +15,10 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
   const [view = '', item] = path.split('/').map(decodeURIComponent)
   const query = new URLSearchParams(search)
   switch (view) {
-    case 'comparison': return { view, chapter: item || defaults.chapter, section: query.get('section'), tool: query.get('tool') }
+    case 'comparison': {
+      const standard = query.get('standard')
+      return { view, chapter: item || defaults.chapter, section: query.get('section'), tool: query.get('tool'), ...(standard ? { standard } : {}) }
+    }
     case 'chapters': {
       const line = Number(query.get('line'))
       return { view, chapter: item || defaults.chapter, line: Number.isInteger(line) && line > 0 ? line : null }
@@ -30,7 +33,8 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
       const snapshot = query.get('snapshot')
       const term = query.get('term')
       if (snapshot && term) return { view, mode: 'terms', term: { snapshot, id: term } }
-      return { view, mode: query.get('view') === 'terms' ? 'terms' : 'features', term: null }
+      const mode = query.get('view')
+      return { view, mode: mode === 'terms' || mode === 'features' ? mode : 'matrix', term: null }
     }
     default: {
       const member = query.get('member')
@@ -60,7 +64,9 @@ export function routeHash (route: Route, set = setFromHash(globalThis.location?.
 function routePath (route: Route): string {
   switch (route.view) {
     case 'overview': return withQuery('#/overview', { model: route.model, member: route.member ?? null })
-    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, { section: route.section, tool: route.tool })
+    case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, {
+      section: route.section, tool: route.tool, standard: route.standard ?? null
+    })
     case 'chapters': return withQuery(`#/chapters/${encodeURIComponent(route.chapter)}`, { line: route.line === null ? null : String(route.line) })
     case 'prompts': return withQuery(`#/prompts/${encodeURIComponent(route.run)}`, { tool: route.tool, model: route.model })
     case 'repositories': return '#/repositories'
@@ -70,6 +76,6 @@ function routePath (route: Route): string {
     case 'tables': return `#/tables/${encodeURIComponent(route.table)}`
     case 'catalog':
       if (route.term) return withQuery('#/catalog', { snapshot: route.term.snapshot, term: route.term.id })
-      return withQuery('#/catalog', { view: route.mode === 'terms' ? 'terms' : null })
+      return withQuery('#/catalog', { view: route.mode === 'matrix' ? null : route.mode })
   }
 }

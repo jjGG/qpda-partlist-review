@@ -11,18 +11,27 @@ test('routes survive a round trip through the address', () => {
     { view: 'overview', model: 'codex-gpt-6-2-sol' },
     { view: 'comparison', chapter: 'qp', section: null, tool: null },
     { view: 'comparison', chapter: 'unsupervised', section: 'UL2', tool: 'prolfqua' },
+    { view: 'comparison', chapter: 'general', section: 'G1', tool: 'alpha', standard: 'G1.4a' },
     { view: 'repositories' },
     { view: 'prompts', run: 'eda', tool: null, model: null },
     { view: 'prompts', run: 'eda', tool: 'dapar', model: 'codex-gpt-6-2-sol' },
     { view: 'reviews' },
     { view: 'disagreements' },
     { view: 'tools', tool: 'dapar' },
+    { view: 'catalog', mode: 'matrix', term: null },
     { view: 'catalog', mode: 'features', term: null },
     { view: 'catalog', mode: 'terms', term: null },
     { view: 'catalog', mode: 'terms', term: { snapshot: 'psi-quant-overlap', id: 'R8Y2' } },
     { view: 'tables', table: 'run_sections' }
   ]
   for (const route of routes) assert.deepEqual(parseRoute(routeHash(route), DEFAULTS), route)
+})
+
+test('the catalog opens the matrix and keeps the selected set when switching views', () => {
+  const matrix = { view: 'catalog', mode: 'matrix', term: null }
+  assert.deepEqual(parseRoute('#/catalog?set=qpda', DEFAULTS), matrix)
+  assert.equal(routeHash(matrix, 'qpda'), '#/catalog?set=qpda')
+  assert.equal(routeHash({ ...matrix, mode: 'features' }, 'qpda'), '#/catalog?view=features&set=qpda')
 })
 
 test('empty and partial addresses fall back to the defaults', () => {

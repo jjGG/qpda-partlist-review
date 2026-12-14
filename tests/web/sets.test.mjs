@@ -62,6 +62,15 @@ test('links preserve set, model and member and fall back within the destination 
   assert.equal(scopedRoute(data, { view: 'chapters', chapter: 'general', line: 3 }).line, null)
 })
 
+test('links to reasons only expand a standard in the selected section and set', () => {
+  const small = scopeExport(fixture(), 'small')
+  const route = { view: 'comparison', chapter: 'qp', section: 'QP1', tool: 'beta', standard: 'QP1.1' }
+  assert.deepEqual(scopedRoute(small, parseRoute(routeHash(route, 'small'), {})), route)
+  assert.equal(scopedRoute(small, { ...route, section: 'QP2' }).standard, undefined)
+  assert.equal(scopedRoute(small, { ...route, tool: 'gamma' }).standard, undefined)
+  assert.equal(scopedRoute(small, { ...route, chapter: 'general' }).standard, undefined)
+})
+
 test('flags require one model and unanimous Y from every reference, with eligible disputes', () => {
   const data = scopeExport(fixture(), 'small')
   const flags = () => improvements(data, 'beta', 'codex-gpt')

@@ -39,6 +39,18 @@ const COLUMNS: ColumnDefinition[] = [
 
 const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
   {
+    title: 'Tools affected',
+    field: 'count',
+    frozen: true,
+    width: 148,
+    sorter: 'number',
+    headerSortStartingDir: 'desc',
+    hozAlign: 'center',
+    vertAlign: 'middle',
+    cssClass: 'disagreement-count',
+    headerTooltip: 'Each tool counts once per standard, even if several reviewers disagree.'
+  },
+  {
     title: 'Standard',
     field: 'code',
     headerFilter: 'input',
@@ -46,7 +58,27 @@ const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
     formatterParams: { urlField: 'source' },
     headerTooltip: 'Opens the standard\'s text'
   },
-  { title: 'Label', field: 'label', headerFilter: 'input', maxWidth: 360, tooltip: true },
+  { title: 'Label', field: 'label', headerFilter: 'input', formatter: 'textarea', width: 260 },
+  {
+    title: 'View reasons by tool',
+    field: 'tools',
+    headerFilter: 'input',
+    variableHeight: true,
+    minWidth: 250,
+    widthGrow: 2,
+    formatter: (cell: CellComponent) => {
+      const row = cell.getRow().getData() as DisagreementRow
+      const list = document.createElement('div')
+      list.className = 'disagreement-links'
+      for (const item of row.links) {
+        const link = document.createElement('a')
+        link.href = item.href
+        link.textContent = item.title
+        list.append(link)
+      }
+      return list
+    }
+  },
   {
     title: 'Chapter',
     field: 'chapter',
@@ -58,7 +90,7 @@ const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
     title: 'Section',
     field: 'section',
     ...listFilter,
-    maxWidth: 320,
+    width: 200,
     tooltip: true,
     formatter: 'link',
     formatterParams: {
@@ -67,9 +99,7 @@ const DISAGREEMENT_COLUMNS: ColumnDefinition[] = [
         return routeHash({ view: 'comparison', chapter: String(row.chapterId), section: String(row.sectionId), tool: null })
       }
     }
-  },
-  { title: 'Tools', field: 'count', hozAlign: 'right', headerTooltip: 'Tools whose models give different verdicts, or with a verdict an adversary review disputed' },
-  { title: 'Which tools', field: 'tools', headerFilter: 'input', maxWidth: 420, tooltip: true }
+  }
 ]
 
 /** Columns of the tables whose cells are sentences: wrapped instead of cut. */
@@ -88,7 +118,10 @@ export async function mountReviews (host: HTMLElement, rows: ReviewRow[]): Promi
 
 /** Mount the standards the reviewers disagree on in `host`. */
 export async function mountDisagreements (host: HTMLElement, rows: DisagreementRow[]): Promise<Tabulator> {
-  return await build(host, { data: rows, columns: DISAGREEMENT_COLUMNS, placeholder: 'No disagreements' })
+  return await build(host, {
+    data: rows, columns: DISAGREEMENT_COLUMNS, placeholder: 'No disagreements',
+    layout: 'fitColumns', initialSort: [{ column: 'count', dir: 'desc' }]
+  })
 }
 
 /** Mount a table of config/ in `host`: its columns as in the file, each with a text filter; a

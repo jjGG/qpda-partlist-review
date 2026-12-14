@@ -2,10 +2,10 @@ import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { reportPage, standardSource } from '../links.js'
 import { chapterView, sectionView, SYMBOLS } from '../projections/comparison.js'
-import type { ChapterDefect, ChapterView, FeatureColumn, FeatureMark, Mark, SectionView, ToolRow } from '../projections/comparison.js'
+import type { ChapterDefect, ChapterView, FeatureMark, Mark, SectionView, ToolRow } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
 import { sourceText } from '../render/chapter-markdown.js'
-import { featureClassMark } from '../render/feature-class.js'
+import { featureClassMark, featureLabel } from '../render/feature-class.js'
 import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
 import type { Export, Tool } from '../types.js'
@@ -40,10 +40,6 @@ function score (cell: Cell): TemplateResult {
 function toolCell (tool: Tool, excluded: boolean, section: string | null): TemplateResult {
   return html`<th scope="row" class="tool"><a href=${routeHash({ view: 'tools', tool: tool.id })}>${tool.title}</a>
     ${excluded ? html`<span class="excluded-label" title="${tool.title}'s entry leaves ${section ?? 'this section'} out of its scores">excluded</span>` : nothing}</th>`
-}
-
-function featureHeading (column: FeatureColumn): TemplateResult {
-  return html`<th scope="col" title=${column.description ?? ''}>${column.label}${featureClassMark(column.featureClass, column.caution)}</th>`
 }
 
 /** One defect: tool, run, model's report, the standard it names, summary and evidence. */
@@ -85,7 +81,7 @@ function allSections (data: Export, view: ChapterView, chosen: string | null): T
       ? html`<details class="note"><summary>Features proposed by the reviews: ${view.proposed.length}</summary>
           <div class="table-scroll">
             <table class="matrix transposed features">
-              <thead><tr><th scope="col" class="tool">Tool</th>${view.proposed.map(featureHeading)}</tr></thead>
+              <thead><tr><th scope="col" class="tool">Tool</th>${view.proposed.map(label => html`<th scope="col">${label}</th>`)}</tr></thead>
               <tbody>${view.proposedRows.map(row => html`<tr>${toolCell(row.tool, false, null)}
                 ${row.marks.map(marks => html`<td>${marks.map(featureMark)}</td>`)}</tr>`)}</tbody>
             </table>
@@ -126,7 +122,7 @@ function toolRows (data: Export, view: SectionView, row: ToolRow, chosen: string
             if (!standard) return nothing
             const reasons = row.reasons[index] ?? []
             const defects = row.defects[index] ?? []
-            return html`<div class="reasons">
+            return html`<div class="reasons" data-reasons=${openKey(tool.id, standard.code)}>
               <p><strong>${tool.title}</strong>, <a href=${standardSource(data.chapters, standard)}>${standard.code}</a> ${standard.label}</p>
               ${reasons.length === 0
                 ? html`<p>No verdicts yet.</p>`
@@ -163,7 +159,7 @@ function oneSection (data: Export, view: SectionView, chosen: string | null, ope
       ? html`<h4>Features of ${section.id}</h4>
           <div class="table-scroll">
             <table class="matrix transposed features">
-              <thead><tr><th scope="col" class="tool">Tool</th>${view.features.map(featureHeading)}</tr></thead>
+              <thead><tr><th scope="col" class="tool">Tool</th>${view.features.map(entry => html`<th scope="col">${featureLabel(entry)}</th>`)}</tr></thead>
               <tbody>${view.rows.map(row => html`<tr class=${row.tool.id === chosen ? 'chosen' : ''}>
                 ${toolCell(row.tool, row.excluded, section.id)}
                 ${row.features.map(marks => html`<td class=${row.excluded ? 'excluded' : ''}>${marks.map(featureMark)}</td>`)}</tr>`)}</tbody>
@@ -211,8 +207,8 @@ export function comparisonView (data: Export, chapterId: string, sectionId: stri
             <tr><td>?</td><td>the reviewer could not decide</td></tr>
             <tr><td>${DISPUTED}</td><td>an adversary review disputes the answer</td></tr>
             <tr><td><span class="excluded-label">excluded</span></td><td>the tool's entry leaves the section out of its scores; the verdicts are still shown</td></tr>
-            <tr><td>${featureClassMark('disputed', null)}</td><td>feature: a widely used method, valid only under assumptions that often fail; hover for the caution</td></tr>
-            <tr><td>${featureClassMark('unsafe', null)}</td><td>feature: a method that breaks the test's error control unless the tool accounts for it</td></tr>
+            <tr><td>${featureClassMark('disputed')}</td><td>The method depends on assumptions that often fail. Hover over its name for details.</td></tr>
+            <tr><td>${featureClassMark('unsafe')}</td><td>The method breaks the test's error control unless the tool accounts for it.</td></tr>
             <tr><td>—</td><td>no review yet</td></tr>
           </tbody>
         </table>

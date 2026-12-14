@@ -1,4 +1,6 @@
-import type { Chapter, Export, Feature, FeatureClass, Finding, Model, Review, Section, Standard, Tool, Verdict, VerdictValue } from '../types.js'
+import type { Chapter, Export, Finding, Model, Review, Section, Standard, Tool, Verdict, VerdictValue } from '../types.js'
+import { catalogFeatures } from './catalog.js'
+import type { CatalogFeature } from './catalog.js'
 import { cellShare, scoreCell } from './overview.js'
 import type { Cell } from './overview.js'
 
@@ -26,15 +28,6 @@ export interface ToolScore { tool: Tool; score: Cell }
 
 export interface ChapterDefect { tool: Tool; model: Model; run: string; summary: string; evidence: string; standard: string | null; report: string }
 
-/** A feature row as a column heading. */
-export interface FeatureColumn {
-  label: string
-  description: string | null
-  featureClass: FeatureClass
-  caution: string | null
-  references: string[]
-}
-
 /** A section in the chapter view: per tool (in the view's tool order) its score in the section, or excluded. */
 export interface SectionSummary { section: Section; standards: number; cells: Array<{ excluded: boolean; score: Cell }> }
 
@@ -51,7 +44,7 @@ export interface ChapterView {
   models: Model[]
   sections: SectionSummary[]
   /** Features the reviews found that no row of the chapter covers, and who found them. */
-  proposed: FeatureColumn[]
+  proposed: string[]
   proposedRows: ProposedRow[]
   defects: ChapterDefect[]
 }
@@ -73,7 +66,7 @@ export interface SectionView {
   section: Section
   models: Model[]
   standards: Standard[]
-  features: FeatureColumn[]
+  features: CatalogFeature[]
   /** Tools in the chapter view's order. */
   rows: ToolRow[]
 }
@@ -88,16 +81,6 @@ function featureMark (model: Model, reviews: Review[], label: string): FeatureMa
     return { kind: finding.status, model, report: review.report, note: finding.note }
   }
   return { kind: 'missing', model }
-}
-
-function featureColumn (label: string, feature?: Feature): FeatureColumn {
-  return {
-    label,
-    description: feature?.description ?? null,
-    featureClass: feature?.class ?? 'standard',
-    caution: feature?.caution ?? null,
-    references: feature?.references ?? []
-  }
 }
 
 function sectionOf (data: Export, id: string): Section {
@@ -169,7 +152,7 @@ export function chapterView (data: Export, chapterId: string): ChapterView {
     notReviewed: data.tools.filter(tool => !tool.chapters.includes(chapter.id)),
     models,
     sections,
-    proposed: proposed.map(label => featureColumn(label)),
+    proposed,
     proposedRows: tools.map(({ tool }) => ({ tool, marks: proposed.map(label => models.map(model => featureMark(model, reviewsOf(tool, model), label))) })),
     defects
   }
@@ -202,5 +185,6 @@ export function sectionView (data: Export, chapterId: string, sectionId: string)
     features: section.features.map(feature => models.map(model => featureMark(model, reviewsOf(tool, model, section.id), feature.label)))
   }))
 
-  return { chapter, section, models, standards, features: section.features.map(feature => featureColumn(feature.label, feature)), rows }
+  const features = catalogFeatures(data, '', sectionId)[0]?.features ?? []
+  return { chapter, section, models, standards, features, rows }
 }

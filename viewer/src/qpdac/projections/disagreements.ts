@@ -1,4 +1,5 @@
 import { standardSource } from '../links.js'
+import { routeHash } from '../routes.js'
 import type { Export } from '../types.js'
 
 // The standards the reviewers disagree on: for a tool, its models give different verdicts on the
@@ -17,8 +18,9 @@ export interface DisagreementRow {
   sectionId: string
   /** Number of tools with a disagreement on the standard. */
   count: number
-  /** Their titles, in export order. */
+  /** Plain text for filtering and sorting, with a direct link to each tool's reasons. */
   tools: string
+  links: Array<{ title: string; href: string }>
 }
 
 /** One row per standard where at least one tool shows a disagreement, most tools first; ties keep
@@ -46,7 +48,11 @@ export function disagreementRows (data: Export): DisagreementRow[] {
       section: `${section.id} · ${section.title}`,
       sectionId: section.id,
       count: tools.length,
-      tools: tools.map(tool => tool.title).join(', ')
+      tools: tools.map(tool => tool.title).join(', '),
+      links: tools.map(tool => ({
+        title: tool.title,
+        href: routeHash({ view: 'comparison', chapter: chapter.id, section: section.id, tool: tool.id, standard: standard.code })
+      }))
     }]
   })
   return rows.sort((a, b) => b.count - a.count)

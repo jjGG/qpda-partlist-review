@@ -1,9 +1,10 @@
 import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { DOCS, ROUNDS } from '../links.js'
-import { toolList } from '../projections/tools.js'
+import { navigation } from '../projections/navigation.js'
+import type { Tab } from '../projections/navigation.js'
 import { routeHash } from '../routes.js'
-import type { Export, ScopedExport, Route, ViewId } from '../types.js'
+import type { Export, ScopedExport, Route } from '../types.js'
 import { catalogView, termAnchor } from './catalog.js'
 import { chaptersView } from './chapters.js'
 import { comparisonView, openKey } from './comparison.js'
@@ -14,22 +15,6 @@ import { repositoriesView } from './repositories.js'
 import { reviewsView } from './reviews.js'
 import { tablesView } from './tables.js'
 import { toolsView } from './tools.js'
-
-/** One entry of the view navigation, and the route it opens. */
-interface Tab { id: ViewId; label: string; route: (data: Export) => Route }
-
-const TABS: Tab[] = [
-  { id: 'overview', label: 'Overview', route: () => ({ view: 'overview', model: null }) },
-  { id: 'repositories', label: 'Repositories', route: () => ({ view: 'repositories' }) },
-  { id: 'comparison', label: 'Comparison', route: data => ({ view: 'comparison', chapter: data.chapters[0]?.id ?? '', section: null, tool: null }) },
-  { id: 'chapters', label: 'Chapters', route: data => ({ view: 'chapters', chapter: data.chapters[0]?.id ?? '', line: null }) },
-  { id: 'prompts', label: 'Prompts', route: data => ({ view: 'prompts', run: data.runs[0]?.id ?? '', tool: null, model: null }) },
-  { id: 'reviews', label: 'Reviews', route: () => ({ view: 'reviews' }) },
-  { id: 'disagreements', label: 'Disagreements', route: () => ({ view: 'disagreements' }) },
-  { id: 'tools', label: 'Tool configurations', route: data => ({ view: 'tools', tool: toolList(data)[0]?.id ?? '' }) },
-  { id: 'catalog', label: 'Features catalog', route: () => ({ view: 'catalog', mode: 'features', term: null }) },
-  { id: 'tables', label: 'Tables', route: data => ({ view: 'tables', table: data.tables[0]?.id ?? '' }) }
-]
 
 // The light-DOM shell renders the route it is given. Composition supplies the export and the
 // route, and mounts the tables into the hosts the Reviews, Disagreements and Tables views leave.
@@ -68,7 +53,12 @@ export class QpdacApp extends LitElement {
       this.catalogSection = ''
     }
     const previous = changed.get('route') as Route | undefined
-    if (previous && (previous.view !== this.route.view || (previous.view === 'catalog' && this.route.view === 'catalog' && previous.mode !== this.route.mode))) {
+    if (previous && this.route.view === 'comparison' && this.route.standard && this.route.tool) {
+      this.open = new Set([openKey(this.route.tool, this.route.standard)])
+    }
+    const termsChanged = previous?.view === 'catalog' && this.route.view === 'catalog' &&
+      (previous.mode === 'terms') !== (this.route.mode === 'terms')
+    if (previous && (previous.view !== this.route.view || termsChanged)) {
       this.catalogQuery = ''
     }
   }
@@ -76,6 +66,10 @@ export class QpdacApp extends LitElement {
   updated (changed: Map<PropertyKey, unknown>): void {
     if (!changed.has('route')) return
     const route = this.route
+    if (route.view === 'comparison' && route.tool && route.standard) {
+      const key = openKey(route.tool, route.standard)
+      this.querySelector(`[data-reasons="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' })
+    }
     if (route.view === 'catalog' && route.term) {
       document.getElementById(termAnchor(route.term.snapshot, route.term.id))?.scrollIntoView({ block: 'nearest' })
     }
@@ -123,6 +117,9 @@ export class QpdacApp extends LitElement {
 
   render (): TemplateResult {
     const data = this.data
+    const tabs = data ? navigation(data, this.route) : null
+    const link = (tab: Tab) => html`
+      <a href=${routeHash(tab.route)} aria-current=${String(tab.route.view === this.route.view)}>${tab.label}</a>`
     return html`
       <header class="masthead">
         <h1><abbr title="Quantitative Proteomics Downstream Analysis Comparison">QPDAC</abbr>
@@ -138,15 +135,16 @@ export class QpdacApp extends LitElement {
         <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>
       </header>
       <nav class="tabs" aria-label="Views">
-        ${data
-          ? TABS.map(tab => html`<a href=${routeHash(tab.route(data))} aria-current=${String(this.route.view === tab.id)}>${tab.label}</a>`)
-          : nothing}
+        ${tabs?.primary.map(link)}
         <span class="external">
           <a href=${DOCS}>Documentation</a>
           <a href=${ROUNDS}>Review rounds</a>
           ${data ? html`<a href=${data.repository} target="_blank">GitHub</a>` : nothing}
         </span>
       </nav>
+      ${tabs?.configuration.length
+        ? html`<nav class="segments" aria-label="Configuration">${tabs.configuration.map(link)}</nav>`
+        : nothing}
       <main>${data ? this.#view(data) : nothing}</main>
     `
   }

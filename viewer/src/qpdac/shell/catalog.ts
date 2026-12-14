@@ -3,7 +3,8 @@ import type { TemplateResult } from '../../shared/lit.js'
 import { repositoryFile } from '../links.js'
 import { catalogFeatures, catalogTerms, featureSections } from '../projections/catalog.js'
 import type { CatalogFeature } from '../projections/catalog.js'
-import { featureClassMark, referenceLinks } from '../render/feature-class.js'
+import { featureClassMark, featureHint, referenceLinks } from '../render/feature-class.js'
+import { featureMatrix } from './feature-matrix.js'
 import { routeHash } from '../routes.js'
 import type { Export, Route } from '../types.js'
 
@@ -17,9 +18,10 @@ export function termAnchor (snapshot: string, id: string): string {
   return `term-${snapshot}-${id}`
 }
 
-function featureRow ({ feature, references }: CatalogFeature): TemplateResult {
+function featureRow (entry: CatalogFeature): TemplateResult {
+  const { feature, references } = entry
   return html`<tr>
-    <th scope="row">${feature.label}${feature.id ? html`<code>${feature.id}</code>` : nothing}</th>
+    <th scope="row">${featureHint(entry, html`${feature.label}`)}${feature.id ? html`<code>${feature.id}</code>` : nothing}</th>
     <td>${feature.description ?? ''}${feature.prepaired_row ? html`<small>PrePAIReD · ${feature.prepaired_row}</small>` : nothing}</td>
     <td>${references.length === 0
       ? '—'
@@ -27,29 +29,30 @@ function featureRow ({ feature, references }: CatalogFeature): TemplateResult {
           <small>${ref.relation === 'exact' ? 'Exact match' : `${ref.relation} term`}</small></div>`)}</td>
     <td>${feature.class === 'standard'
       ? ''
-      : html`${featureClassMark(feature.class, feature.caution)}<small>${feature.caution}${referenceLinks(feature.references)}</small>`}</td>
+      : html`${featureHint(entry, html`${featureClassMark(feature.class)}`)}<small>${feature.caution}${referenceLinks(feature.references)}</small>`}</td>
   </tr>`
 }
 
 /** Feature rows with their PSI references, or the PSI terms, filtered by a search. */
 export function catalogView (data: Export, route: CatalogRoute, state: CatalogState): TemplateResult {
   const query = route.term && state.query === '' ? route.term.id : state.query
-  const sections = route.mode === 'features' ? catalogFeatures(data, query, state.section) : []
+  const sections = route.mode !== 'terms' ? catalogFeatures(data, query, state.section) : []
   const terms = route.mode === 'terms' ? catalogTerms(data, query) : []
-  const count = route.mode === 'features'
+  const count = route.mode !== 'terms'
     ? sections.reduce((total, section) => total + section.features.length, 0)
     : terms.length
-  const noun = route.mode === 'features' ? (count === 1 ? 'feature' : 'features') : (count === 1 ? 'term' : 'terms')
+  const noun = route.mode !== 'terms' ? (count === 1 ? 'feature' : 'features') : (count === 1 ? 'term' : 'terms')
   return html`
     <section class="catalog">
       <div class="catalog-toolbar">
         <nav class="segments" aria-label="Catalog views">
-          <a href=${routeHash({ view: 'catalog', mode: 'features', term: null })} aria-current=${String(route.mode === 'features')}>Features</a>
+          <a href=${routeHash({ view: 'catalog', mode: 'matrix', term: null })} aria-current=${String(route.mode === 'matrix')}>Matrix</a>
+          <a href=${routeHash({ view: 'catalog', mode: 'features', term: null })} aria-current=${String(route.mode === 'features')}>Feature list</a>
           <a href=${routeHash({ view: 'catalog', mode: 'terms', term: null })} aria-current=${String(route.mode === 'terms')}>PSI terms</a>
         </nav>
         <label>Search <input type="search" placeholder="Method, definition or term ID" .value=${query}
           @input=${(event: Event) => { state.setQuery((event.currentTarget as HTMLInputElement).value) }}></label>
-        ${route.mode === 'features'
+        ${route.mode !== 'terms'
           ? html`<label>Section <select @change=${(event: Event) => { state.setSection((event.currentTarget as HTMLSelectElement).value) }}>
               <option value="" ?selected=${state.section === ''}>All sections</option>
               ${featureSections(data).map(group => html`<optgroup label=${group.chapter.title}>
@@ -61,6 +64,7 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
         ${data.vocabularies.map(snapshot => html`<a href=${repositoryFile(data.repository, data.build.commit, snapshot.path)} target="_blank"
           title=${snapshot.title}>PSI snapshot (TSV)</a>`)}
       </div>
+      ${route.mode === 'matrix' && sections.length > 0 ? featureMatrix(data, sections) : nothing}
       ${route.mode === 'features'
         ? sections.map(section => html`
           <section class="catalog-section">
@@ -90,7 +94,8 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
               <dt>Snapshot</dt><dd><a href=${snapshot.source_url} target="_blank">${snapshot.title}</a></dd>
             </dl>
           </details>`)}
-      ${count === 0 ? html`<p>No matches.</p>` : nothing}
+      ${count === 0 ? html`<p>${route.mode !== 'terms' && !featureSections(data).length
+        ? 'No features are defined for this comparison set.' : 'No matches.'}</p>` : nothing}
     </section>
   `
 }

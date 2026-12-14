@@ -35,10 +35,13 @@ def test_registered_comparisons() -> None:
     registry = load_registry(REPO_ROOT)
     assert len(registry.entries) == 12
     assert sum(len(g.members) for g in registry.sets) == 13
-    assert [len(registry.select(s)) for s in (None, "data_import", "all")] == [66, 15, 78]
+    assert [len(registry.select(s)) for s in (None, "data_import", "all")] == [58, 15, 71]
     qpda, imports = registry.sets
+    assert qpda.chapters == ("general", "eda", "regression", "unsupervised", "qp")
+    assert all(run.id != "sp" for _, run in registry.select("qpda"))
+    assert sum(run.id == "sp" for _, run in registry.select("data_import")) == 5
     assert qpda.pairs() & imports.pairs() == {
-        ("proteobridge", run) for run in ("general_docs_tests", "general_code", "sp")
+        ("proteobridge", run) for run in ("general_docs_tests", "general_code")
     }
     assert imports.chapters == ("sp", "general")
     assert {m.tool for m in imports.members if m.role == "reference" and m.review_url} == {
@@ -48,7 +51,7 @@ def test_registered_comparisons() -> None:
     }
     entries = {e.tool: e for e in registry.entries}
     assert entries["apb2"].components == entries["proteobridge"].components[:1]
-    for name, count in (("qpda", 98), ("data_import", 89)):
+    for name, count in (("qpda", 77), ("data_import", 89)):
         total = sum(
             len(section.standards)
             for tool, run in registry.select(name)
@@ -65,7 +68,7 @@ def test_suite_gains_three_runs_when_added_to_the_downstream_comparison(tmp_path
     roster = tmp_path / "config/set_tools.tsv"
     replace_in(roster, "qpda\tproteobridge\tmember\t\n", "")
     before = load_registry(tmp_path)
-    assert len(before.select("all")) == 75
+    assert len(before.select("all")) == 68
     _add(tmp_path, "set_tools", "qpda\tproteobridge\tmember\t")
     after = load_registry(tmp_path)
     added = set(after.select("all")) - set(before.select("all"))
