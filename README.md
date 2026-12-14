@@ -46,7 +46,7 @@ Each active tool needs at least one membership. Archive its entry when the last 
 | [config/runs.tsv](config/runs.tsv), [config/run_sections.tsv](config/run_sections.tsv) | The runs: which sections of a chapter one review covers |
 | [config/features.tsv](config/features.tsv) | Feature rows per section; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
 | [config/sources.yaml](config/sources.yaml) | Pinned rOpenSci standards source, vendored verbatim in [standards/](standards/), and the PSI vocabulary |
-| [prompts/review.md](prompts/review.md), [prompts/adversary_review.md](prompts/adversary_review.md) | Task templates of the two prompts |
+| [prompts/qpda/](prompts/qpda/), [prompts/data_import/](prompts/data_import/) | Task templates of the two prompts |
 | [skills/qpda-review/](skills/qpda-review/SKILL.md), [skills/qpda-adversary-review/](skills/qpda-adversary-review/SKILL.md) | Instructions inlined into every prompt |
 | [workflow.smk](workflow.smk) | Schedules reviews and adversary reviews |
 
@@ -59,7 +59,10 @@ From the repository root, choose a folder outside the checkout. Reuse the folder
 ```bash
 uv sync --frozen --group workflow --group docs
 source .venv/bin/activate
-make round ROUND="$HOME/qpdac-rounds/example"
+mkdir -p "$HOME/qpdac-rounds/by-set"
+ln -s "$HOME/qpdac-rounds/by-set" output
+qpdac prepare-round --set qpda
+qpdac prepare-round --set data_import
 qpdac grid all --dry-run
 qpdac grid review --set data_import --dry-run
 qpdac grid all --set all --dry-run
@@ -71,7 +74,7 @@ The preview lists pending jobs without starting any models. After checking the l
 qpdac grid all
 ```
 
-Snakemake runs missing reviews and checks, updates tool profiles and builds the local site in `build/site/`. Each adversary check can start when its own report and session are ready, while other reviews continue.
+Each set keeps its own manifest, reviews, generated prompts, logs and published results under `output/<set>/`. Snakemake runs missing reviews and checks, updates tool profiles and builds the local site in `build/site/`. Use `qpdac build-site --set data_import` to update one set while serving both. Each adversary check can start when its own report and session are ready, while other reviews continue.
 
 - `qpdac view` serves the local site at `localhost:8102`.
 - `qpdac snapshot` archives the round, including sessions. Run `qpdac build-site` to include the new archive on the site.
@@ -83,10 +86,10 @@ See [Running reviews](docs/running.md) for the workflow diagram, model pairings 
 
 [GitHub Actions](https://github.com/wolski/qpda-partlist-review/actions/workflows/docker.yml) builds the runtime for ARM64 and AMD64 when the Dockerfile, model settings or Docker workflow change on `main`. It tests both images before publishing `ghcr.io/wolski/qpda-partlist-review:latest`.
 
-Install the image once with `./bin/qpdacdock update`. From the checkout root in each new Bash or tmux shell, select the same round as the workstation and preview its jobs. Replace the example round name with yours.
+Install the image once with `./bin/qpdacdock update`. From the checkout root in each new Bash or tmux shell, link `output` to the parent of the two local set folders and preview the jobs.
 
 ```bash
-source ./setup.sh 2026-12-12-entrypoints
+source ./setup.sh
 ```
 
 `qpdacdock grid all` forwards `grid all` to `qpdac` inside `qpdac:current`. The supplied image runs the `pi` jobs for Qwen and DeepSeek. See [Running in Docker](docs/running.md#running-in-docker) for the workstation jobs and round sync.

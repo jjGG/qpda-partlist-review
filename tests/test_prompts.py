@@ -8,14 +8,18 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from qpda_partlist_review.clones import load_clones
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import (
     PROMPT_FILES,
+    pinned_prompt,
     prompt_kind,
     render_prompt,
     split_prompt,
     write_prompts,
 )
+from qpda_partlist_review.tools import load_tool
 from support import ALPHA_RUN, BETA_RUN, REPO_ROOT, replace_in
 
 if TYPE_CHECKING:
@@ -245,3 +249,24 @@ def test_a_prompt_of_an_earlier_round_splits_before_its_skill_file(repo: Path) -
     task, rest = split_prompt(prompt)
     assert f"{task}\n\n{rest}" == prompt
     assert rest.startswith('<file path="SKILL.md">')
+
+
+def test_only_the_original_revisions_use_the_sets_archived_template(repo: Path) -> None:
+    run = load_partlist(repo).run("normalisation")
+    clones = load_clones(repo, "alpha", load_tool(repo, "alpha").components_for(run))
+    revision = "0331113b34b8b8a4f760633756ef5d174c011451"
+
+    def render(commit: str | None) -> str:
+        return pinned_prompt(repo, "review", "alpha", run, clones, skill_commit=commit)
+
+    current = render(None)
+    assert render(revision) == current
+    archive = repo / "prompts/pre-checklist"
+    archive.mkdir()
+    shutil.copy(repo / "prompts/review.md", archive)
+    replace_in(archive / "review.md", "Review one", "Original one")
+    original = render(revision)
+    assert "Original one" in original
+    assert "# Required standard IDs" not in original
+    assert original.split("# Standards:")[1] == current.split("# Standards:")[1]
+    assert render("0" * 40) == current

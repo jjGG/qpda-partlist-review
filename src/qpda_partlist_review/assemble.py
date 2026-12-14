@@ -185,18 +185,32 @@ class Evidence:
             tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in pins),
             str(path),
         )
-        _verify_message(folder, pinned_prompt(self.root, "review", entry.tool, run, pins))
+        _verify_message(
+            folder,
+            pinned_prompt(
+                self.root, "review", entry.tool, run, pins, skill_commit=info.skill_commit
+            ),
+        )
         checks: list[AdversaryRun] = []
         for sub in sorted(folder.glob("adversary/*")):
             if not has_evidence(sub):
                 continue
             try:
-                self.identity(sub, reviewer.adversary or "")
+                checker = self.identity(sub, reviewer.adversary or "")
                 checked = load_adversary(sub / ADVERSARY_FILE, self.book)
                 _check_place(sub / ADVERSARY_FILE, self.root, checked.tool, checked.run)
                 check_adversary_complete(checked, report, True, str(sub))
                 _verify_message(
-                    sub, pinned_prompt(self.root, "adversary", entry.tool, run, pins, folder)
+                    sub,
+                    pinned_prompt(
+                        self.root,
+                        "adversary",
+                        entry.tool,
+                        run,
+                        pins,
+                        folder,
+                        skill_commit=checker.skill_commit,
+                    ),
                 )
             except QpdaError as error:
                 self.reject(sub, error)

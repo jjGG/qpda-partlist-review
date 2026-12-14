@@ -192,12 +192,12 @@ def record_pins(
         _save(path, merge_rounds(current, Round(roster, pins)))
 
 
-def prepare_round(root: Path, labels: tuple[str, ...] = ()) -> None:
-    """Resolve the full union once using trusted checkouts for tag versions."""
+def prepare_round(root: Path, labels: tuple[str, ...] = (), *, set_id: str | None = None) -> None:
+    """Resolve the selected runs once using trusted checkouts for tag versions."""
     current = load_round(root)
     known = current.commits()
     pins: dict[str, tuple[Clone, ...]] = {}
-    for entry, run in load_registry(root).select("all"):
+    for entry, run in load_registry(root).select(set_id or "all"):
         selected: list[Clone] = []
         for c in entry.components_for(run):
             key = (c.repository, c.version)

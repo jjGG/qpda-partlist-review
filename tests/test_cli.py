@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 from typing import TYPE_CHECKING
@@ -555,3 +556,106 @@ def test_invalid_gemini_settings_in_preview(
     message = capsys.readouterr().err
     assert "config/gemini.yaml" in message
     assert error in message
+
+
+@pytest.fixture
+def separate(repo: Path, verified: None) -> Path:
+    """Two sets reuse alpha but hold different reviews in their own rounds."""
+    for table, row in (
+        ("sets", "second\tSecond\tSecond?\t0"),
+        ("set_tools", "second\talpha\tmember\t"),
+        ("set_chapters", "second\tqp"),
+    ):
+        with (repo / f"config/{table}.tsv").open("a", encoding="utf-8") as stream:
+            stream.write(row + "\n")
+    for name in ("qpda", "second"):
+        folder = repo / "output" / name
+        shutil.copytree(repo / "reviews", folder / "reviews")
+        templates = repo / "prompts" / name
+        templates.mkdir()
+        for path in (repo / "prompts").glob("*.md"):
+            shutil.copy(path, templates)
+    shutil.rmtree(repo / "output/second" / ALPHA_RUN)
+    shutil.rmtree(repo / "output/second" / BETA_RUN)
+    (repo / "docs").mkdir()
+    return repo
+
+
+def test_set_commands_use_distinct_rounds(separate: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    base = ["--root", str(separate)]
+    first = separate / "output/qpda"
+    second = separate / "output/second"
+    replace_in(separate / "prompts/second/review.md", "Review one", "Inspect one")
+    assert main([*base, "prompts", "--set", "all"]) == 0
+    prompt = "prompts/alpha/normalisation.md"
+    assert "Review one" in (first / prompt).read_text()
+    assert "Inspect one" in (second / prompt).read_text()
+    assert not (second / "prompts/beta").exists()
+    assert main([*base, "export", "--set", "all"]) == 2
+    assert main([*base, "export", "--set", "second"]) == 0
+    assert (second / "data/qpdac.json").exists()
+    assert not (first / "data").exists()
+    assert main([*base, "prepare-round"]) == 0
+    assert main([*base, "prepare-round", "--set", "second"]) == 0
+
+    def sync(work: Path, target: str) -> None:
+        assert (work / "reviews").resolve() == second / "reviews"
+        assert target == "example:/rounds/second"
+
+    monkeypatch.setattr(cli, "sync_round", sync)
+    assert main([*base, "sync-round", "example:/rounds/", "--set", "second"]) == 0
+    shutil.rmtree(separate / "prompts/second")
+    assert main([*base, "prompts", "--set", "second"]) == 2
+
+
+def test_grid_uses_independent_workspaces(separate: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        name = command[-1].split("=")[1]
+        calls.append(name)
+        for directory in ("reviews", "logs", ".snakemake"):
+            assert (cwd / directory).resolve() == separate / "output" / name / directory
+        assert (cwd / "prompts").resolve() == separate / "prompts" / name
+        return subprocess.CompletedProcess(command, int(name == "second"))
+
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    assert main(["--root", str(separate), "grid", "review", "--set", "all"]) == 1
+    assert calls == ["qpda", "second"]
+
+
+def test_site_retains_other_sets_across_rebuilds(
+    separate: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake_run(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        _guides(cwd.parent)
+        return subprocess.CompletedProcess(command, status)
+
+    monkeypatch.setattr(cli, "run_process", fake_run)
+    status = 1
+    base = ["--root", str(separate), "build-site"]
+    assert main(base) == 1
+    status = 0
+    assert main([*base, "--set", "qpda"]) == 0
+    assert 'data-sets="qpda"' in (separate / "build/site/index.html").read_text()
+    (separate / "output/qpda/site/data/qpdac.json").unlink()
+    assert main([*base, "--set", "second"]) == 2
+    assert main(base) == 0
+    site = separate / "build/site"
+    assert 'data-sets="qpda second"' in (site / "index.html").read_text()
+    primary = site / "sets/qpda/data/qpdac.json"
+    other = site / "sets/second/data/qpdac.json"
+    assert len(json.loads(primary.read_text())["reviews"]) == 3
+    assert len(json.loads(other.read_text())["reviews"]) == 1
+    original = primary.read_bytes()
+    shutil.rmtree(separate / "output/second" / CODEX_RUN)
+    assert main([*base, "--set", "second"]) == 0
+    assert primary.read_bytes() == original
+    assert not json.loads(other.read_text())["reviews"]
+    (separate / "output/second/reviews/round.json").unlink()
+    assert main(base) == 2
+    assert primary.read_bytes() == original

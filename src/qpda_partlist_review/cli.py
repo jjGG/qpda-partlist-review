@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from subprocess import CalledProcessError
 from subprocess import run as run_process
@@ -37,11 +38,14 @@ from qpda_partlist_review.api import (
     primary_config,
     primary_workspace,
     profile_tool,
+    publish_sets,
     publish_site,
     redact_file,
     render_prompt,
     run,
+    selected_sets,
     serve,
+    set_workspace,
     stage_site,
     sync,
     sync_round,
@@ -52,7 +56,7 @@ from qpda_partlist_review.api import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Generator, Sequence
 
     from loguru import Record
 
@@ -68,6 +72,19 @@ SetOption = Annotated[str | None, Parameter(name="--set")]
 RepositoryRoot = Annotated[Path, Parameter(parse=False)]
 
 
+@contextmanager
+def _workspace(root: Path, set_id: str | None) -> Generator[Path]:
+    """Select one independent round, or the working directory of a legacy checkout."""
+    if not (root / "output").is_dir():
+        yield root
+        return
+    if set_id == "all":
+        msg = "Choose one comparison set for this command"
+        raise QpdaError(msg)
+    with set_workspace(root, selected_sets(root, set_id)[0]) as work:
+        yield work
+
+
 @app.command(name="render-prompt")
 def _render_prompt(
     tool: str,
@@ -76,6 +93,7 @@ def _render_prompt(
     *,
     kind: PromptKind = "review",
     report: Path | None = None,
+    set_id: SetOption = None,
     root: RepositoryRoot,
 ) -> int:
     """Print the prompt of one run.
@@ -85,10 +103,12 @@ def _render_prompt(
         run_id: Run id from config/runs.tsv.
         kind: Prompt to render.
         report: The checked report.md for an adversary prompt.
+        set_id: Comparison id.
         root: Repository root: ``--root`` or the nearest checkout.
     """
     reviewed = None if report is None else report.resolve().parent
-    sys.stdout.write(render_prompt(root, kind, tool, run_id, reviewed))
+    with _workspace(root, set_id) as work:
+        sys.stdout.write(render_prompt(work, kind, tool, run_id, reviewed))
     return 0
 
 
@@ -133,21 +153,28 @@ def _prompts(
         root: Repository root: ``--root`` or the nearest checkout.
     """
     for path in write_prompts(root, root / out, set_id):
-        print(path.relative_to(root))
+        print(path.resolve() if (root / "build").is_symlink() else path.relative_to(root))
     return 0
 
 
 @app.command(name="prepare-round")
-def _prepare_round(*labels: str, root: RepositoryRoot) -> int:
+def _prepare_round(*labels: str, root: RepositoryRoot, set_id: SetOption = None) -> int:
     """Record pins and intended primary labels, defaulting to all configured reviewers."""
-    prepare_round(root, labels)
+    with _workspace(root, set_id) as work:
+        prepare_round(
+            work, labels, set_id=set_id or (selected_sets(root, None)[0] if work != root else None)
+        )
     return 0
 
 
 @app.command(name="sync-round")
-def _sync_round(target: str, /, *, root: RepositoryRoot) -> int:
+def _sync_round(target: str, /, *, root: RepositoryRoot, set_id: SetOption = None) -> int:
     """Merge compatible manifests and sync new review files both ways with a round folder."""
-    sync_round(root, target)
+    with _workspace(root, set_id) as work:
+        sync_round(
+            work,
+            target if work == root else f"{target.rstrip('/')}/{selected_sets(root, set_id)[0]}",
+        )
     return 0
 
 
@@ -267,6 +294,7 @@ def _run(  # noqa: PLR0913 (one parameter per `qpdac run` option)
     model: str,
     kind: PromptKind = "review",
     report: Path | None = None,
+    set_id: SetOption = None,
     workdir_base: Path | None = None,
     pi_agent_dir: Path | None = None,
     codex_home: Path | None = None,
@@ -285,6 +313,7 @@ def _run(  # noqa: PLR0913 (one parameter per `qpdac run` option)
         model: Model id. For pi, use <provider>/<model id>.
         kind: Review to run.
         report: The checked report.md for an adversary run.
+        set_id: Comparison id.
         workdir_base: Parent folder for the run directory.
         pi_agent_dir: pi agent folder. Defaults to ~/.pi/agent.
         codex_home: Codex home. Defaults to $QPDA_CODEX_HOME or ~/.config/qpda/codex-home.
@@ -309,11 +338,12 @@ def _run(  # noqa: PLR0913 (one parameter per `qpdac run` option)
         effort=effort,
         force=force,
     )
-    result = run(root, request)
-    print(f"run directory: {result.run_dir}")
-    print(f"command: {shlex.join(result.command)}")
-    if result.destination is not None:
-        print(f"copied to: {result.destination}")
+    with _workspace(root, set_id) as work:
+        result = run(work, request)
+        print(f"run directory: {result.run_dir}")
+        print(f"command: {shlex.join(result.command)}")
+        if result.destination is not None:
+            print(f"copied to: {result.destination.resolve()}")
     return 0
 
 
@@ -330,14 +360,17 @@ def _check_prompt(run_dir: Path, /) -> int:
 
 
 @app.command(name="snapshot")
-def _snapshot(*, out: Path = SNAPSHOT_DIR, root: RepositoryRoot) -> int:
+def _snapshot(*, out: Path = SNAPSHOT_DIR, root: RepositoryRoot, set_id: SetOption = None) -> int:
     """Write the review round, sessions and export included, as one zip.
 
     Args:
         out: Folder for the snapshot.
+        set_id: Comparison id.
         root: Repository root: ``--root`` or the nearest checkout.
     """
-    print(write_snapshot(root, root / out).relative_to(root))
+    with _workspace(root, set_id) as work:
+        path = write_snapshot(work, work / out)
+        print(path.relative_to(root) if work == root else path.resolve())
     return 0
 
 
@@ -371,14 +404,18 @@ def _profile(tool: str, /, *, root: RepositoryRoot) -> int:
 
 
 @app.command(name="export")
-def _export(*, out: Path = Path("build/data"), root: RepositoryRoot) -> int:
+def _export(
+    *, out: Path = Path("build/data"), root: RepositoryRoot, set_id: SetOption = None
+) -> int:
     """Write the comparison as data to qpdac.json.
 
     Args:
         out: Folder for qpdac.json.
+        set_id: Comparison id.
         root: Repository root: ``--root`` or the nearest checkout.
     """
-    print(write_export(root, root / out))
+    with _workspace(root, set_id) as work:
+        print(write_export(work, work / out).resolve())
     return 0
 
 
@@ -390,8 +427,28 @@ def _site(*, root: RepositoryRoot) -> int:
 
 
 @app.command(name="build-site")
-def _build_site(*, root: RepositoryRoot) -> int:
-    """Build the complete site in build/site/."""
+def _build_site(*, root: RepositoryRoot, set_id: SetOption = None) -> int:
+    """Build the shared site, optionally refreshing just one independent round."""
+    if not (root / "output").is_dir():
+        return _build_round(root)
+    for name in selected_sets(root, set_id or "all"):
+        if not (root / "output" / name / "reviews/round.json").is_file():
+            msg = f"Missing round for {name}. Run qpdac prepare-round --set {name}."
+            raise QpdaError(msg)
+        with set_workspace(root, name) as work:
+            shutil.copytree(
+                root / "docs",
+                work / "docs",
+                ignore=shutil.ignore_patterns("site-src", "site", ".cache"),
+            )
+            if status := _build_round(work):
+                return status
+    print(publish_sets(root))
+    return 0
+
+
+def _build_round(root: Path) -> int:
+    """Build and publish one round from a consistent workspace."""
     print(stage_site(root))
     result = run_process(
         [sys.executable, "-m", "zensical", "build", "--clean"], cwd=root / "docs", check=False
@@ -470,6 +527,14 @@ def _launch(
         return 2
     command, bound, ignored = app.parse_args(tokens)
     repository = root.resolve() if root is not None else find_root(Path.cwd())
+    # Expand "all" into isolated invocations, including a separate Snakemake state per set.
+    if command in (_grid, _prompts, _clone) and (repository / "output").is_dir():
+        for name in selected_sets(repository, bound.arguments.get("set_id")):
+            with set_workspace(repository, name) as work:
+                bound.arguments.update(root=work, set_id=name)
+                if code := command(*bound.args, **bound.kwargs):
+                    return code
+        return 0
     if "root" in ignored:
         bound.arguments["root"] = repository
     return command(*bound.args, **bound.kwargs)

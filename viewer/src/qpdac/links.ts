@@ -1,14 +1,14 @@
 // Where the viewer links to: the guides and report pages under docs/, the round zips under
 // rounds/, the standards' text, and files of this repository on GitHub.
 
-import { routeHash } from './routes.js'
+import { routeHash, siteFolder } from './routes.js'
 import type { Chapter, Standard } from './types.js'
 
 /** Folder of the guides and report pages, relative to the viewer. */
-export const DOCS = 'docs/'
+export const DOCS = `${siteFolder()}docs/`
 
 /** Folder of the review rounds' zips and their index page, relative to the viewer. */
-export const ROUNDS = 'rounds/'
+export const ROUNDS = `${siteFolder()}rounds/`
 
 /** The page of a report or adversary review: `reviews/a/b/c/report.md` → `docs/reviews/a/b/c/report/`. */
 export function reportPage (path: string): string {

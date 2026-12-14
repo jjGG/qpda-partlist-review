@@ -1,10 +1,10 @@
 # Running reviews
 
-The **grid** lists who reviews what. Each job pairs one tool, one run (a group of standards) and one model. By default, four models review the same code independently.
+The **grid** lists who reviews what. Each job pairs one tool, one run (a group of standards) and one model. Each round records which models are expected to review the code.
 
 ## Choose a comparison set
 
-The default `qpda` compares proteomics downstream analysis tools. Select `data_import` for APB2, ProteoBridge and the three scientific data importers. Select `all` to schedule the union once. For example, ProteoBridge has six runs per model in `qpda` and three in `data_import`. All three also belong to `qpda`, so scheduling both sets still gives the suite six runs per model.
+The default `qpda` compares proteomics downstream analysis tools. Select `data_import` for APB2, ProteoBridge and the three scientific data importers. With independent outputs, `--set all` schedules each set separately. ProteoBridge has five runs per reviewer in `qpda` and three in `data_import`. Each set keeps its own evidence, including both General runs.
 
 ```sh
 qpdac grid review --dry-run
@@ -106,18 +106,18 @@ From the checkout root, pull the release and preview the same round as the works
 ```bash
 git pull --ff-only
 ./bin/qpdacdock update
-source ./setup.sh 2026-12-12-entrypoints
+source ./setup.sh
 ```
 
 **`qpdacdock update`** checks that Pi loads both models with a 65,536-token output limit before switching to the new GitHub image. Docker mounts the URL file read-only. The image writes Pi’s settings in memory for the life of the container.
 
-**`source ./setup.sh`** adds the launcher to this shell and previews the selected round. A name selects or creates `../rounds/<name>`. Omit it to reuse the current round. Only switch rounds while the grid is idle.
+**`source ./setup.sh`** adds the launcher to this shell and previews the selected round. For independent rounds, link `output` to the parent directory of the sets before sourcing the script. The launcher mounts that directory. For older checkouts without `output`, a name selects or creates `../rounds/<name>`. Only switch rounds while the grid is idle.
 
 **`qpdacdock grid all`** starts Qwen and DeepSeek. If one job fails, independent reviews continue and the command reports failure at the end. Check the job logs and rerun the command to resume. Codex and Claude Code use the workstation logins.
 
 The checkout supplies the standards and prompts. Setup uses `../home` for the runtime cache and `../site` for the site. Keep the checkout, rounds, cache and URL file on a disk Docker can read.
 
-For a split round, use `HARNESSES='[codex, claude-code]' qpdac grid adversary` on the workstation. Once both machines are idle, use `make sync-round` with `QPDA_SYNC_TARGET` set to the other round folder. Sync compares the two manifests before copying evidence, merges compatible pins and leaves existing evidence in place. A conflict stops the transfer. Check the two round selections and resolve the conflicting assignments or pins before retrying. Repeat the grids to check reports received from the other machine.
+For a split round, use `HARNESSES='[codex, claude-code]' qpdac grid adversary` on the workstation. Once both machines are idle, use `make sync-round` with `SET=data_import` or `SET=qpda` and `QPDA_SYNC_TARGET` set to the remote parent of both sets. The command appends the chosen set ID. Sync compares the two manifests before copying evidence, merges compatible pins and leaves existing evidence in place. A conflict stops the transfer. Check the two round selections and resolve the conflicting assignments or pins before retrying. Repeat the grids to check reports received from the other machine.
 
 ## How one report reaches the site
 
@@ -139,11 +139,22 @@ Does DAPAR + ProStaR keep the original intensities after normalisation? Standard
 
 ## Review rounds
 
-`make round ROUND=/path/to/round` links `reviews/` to a folder outside the repository. An existing round resumes where it left off. Editing Markdown leaves completed reviews in place.
+For independent rounds, create a parent directory outside Git and link it once from the checkout. Each comparison has its own task templates under `prompts/<set>/`. Each `output/<set>/` contains its own `reviews/round.json`, reports, recorded prompts, logs, generated prompt previews, workflow state and site. To start another round for one set, retain its former folder under an archive name and prepare a fresh folder for that set.
+
+```sh
+mkdir -p "$HOME/qpdac-rounds/by-set"
+ln -s "$HOME/qpdac-rounds/by-set" output
+qpdac prepare-round --set qpda
+qpdac prepare-round --set data_import
+qpdac prompts --set all
+qpdac build-site
+```
+
+Use `qpdac build-site --set data_import` to refresh the importer results and keep the last published proteomics round. The viewer reads `sets/<set>/data/qpdac.json` and the report links point to the matching set. Without an `output` directory, the older single-round layout uses the `reviews` link selected by `make round ROUND=/path/to/round`.
 
 Run `qpdac prepare-round` to record the full roster and resolved commits in `reviews/round.json`. For a smaller primary roster, pass the desired reviewer folder labels at creation, for example `qpdac prepare-round codex-gpt-6-2-sol`. The configured rotation still identifies the checker. Without preparation the first executed job records the configured roster and workers append their pins as needed. Rerunning preparation after adding tools appends the new pins. Local harness and tool filters leave coverage targets unchanged.
 
-For a round that predates the manifest, confirm the intended reviewer labels and check tagged versions against trusted checkouts before running `qpdac prepare-round`. Synchronise the manifest with the reports. A receiving host needs no checkouts to validate them. Each scored report must have matching component pins, complete answers, matching runner metadata and a saved prompt that agrees with both the current instructions and the session’s first message. The Overview lists the reasons for excluded records.
+For a round that predates the manifest, confirm the intended reviewer labels and check tagged versions against trusted checkouts before running `qpdac prepare-round`. Synchronise the manifest with the reports. A receiving host needs no checkouts to validate them. Each scored report must have matching component pins, complete answers, matching runner metadata and a saved prompt that agrees with both the applicable template and the session’s first message. For the three known proteomics revisions before the ID checklist, the validator renders the original task from `prompts/qpda/pre-checklist/` with the same standards and pinned sources. The Overview lists the reasons for excluded records.
 
 The grid leaves occupied review folders alone, including incomplete or obsolete evidence. Check the reported reason and preserve the original round before replacing work. A missing or invalid adversary check leaves the original score intact.
 

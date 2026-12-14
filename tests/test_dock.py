@@ -319,3 +319,14 @@ def test_image_rejects_invalid_endpoint_files_without_echoing_them(
     assert "private.invalid" not in result.stderr
     assert not result.stdout
     assert not (tmp_path / ".config/qpda/pi-agent/models.json").exists()
+
+
+def test_mounts_the_set_outputs_instead_of_the_legacy_round(checkout: Path, tmp_path: Path) -> None:
+    output = tmp_path / "independent rounds"
+    output.mkdir()
+    (checkout / "output").symlink_to(output)
+    assert main(["build-site"]) == 17
+    command = (tmp_path / "arguments").read_text().splitlines()
+    assert f"{output}:{output}" in command
+    old = (checkout / "reviews").resolve()
+    assert f"{old}:{old}" not in command

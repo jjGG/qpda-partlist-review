@@ -55,8 +55,11 @@ while [[ ! -f config/sources.yaml ]]; do
     cd ..
 done
 root=$(pwd -P)
-[[ -L reviews && -d reviews ]] || fail "Select a review round with make round ROUND=/path/to/round"
-round=$(cd reviews && pwd -P)
+round_dir=reviews
+if [[ -L output || -d output ]]; then round_dir=output; fi
+[[ -d "$round_dir" && ( -L "$round_dir" || "$round_dir" == output ) ]] ||
+    fail "Select a review round with make round ROUND=/path/to/round or link output"
+round=$(cd "$round_dir" && pwd -P)
 home=${QPDAC_HOME:-"$HOME/.qpdac-home"}
 endpoints=${QPDAC_ENDPOINTS:-"${root%/*}/endpoints.json"}
 use_local_docker

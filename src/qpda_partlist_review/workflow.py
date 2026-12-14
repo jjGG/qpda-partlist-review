@@ -279,3 +279,37 @@ def codex_slots(config: dict[str, Any], label: str) -> int:
 def endpoint_slots(config: dict[str, Any], label: str, endpoint: str) -> int:
     """Return 1 when the review uses the named local endpoint."""
     return int(reviewer(config, label).local_endpoint == endpoint)
+
+
+def selected_sets(root: Path, name: str | None) -> list[str]:
+    """Resolve a selection in registry order before using any id as a folder name."""
+    registry = load_registry(root)
+    registry.select(name)
+    return [s.id for s in registry.sets if name in ("all", s.id) or (name is None and s.is_default)]
+
+
+@contextmanager
+def set_workspace(root: Path, set_id: str) -> Generator[Path]:
+    """Give each comparison independent persistent outputs and its own task templates.
+
+    The transient working directory keeps the same paths for the runner and Snakemake.
+    Only the selected set's evidence, logs and generated files are writable through it.
+    """
+    output = root / "output" / set_id
+    templates = root / "prompts" / set_id
+    if not templates.is_dir():
+        msg = f"Missing prompt folder for {set_id}: {templates}"
+        raise QpdaError(msg)
+    build = root / "build"
+    build.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=build) as tmp:
+        work = Path(tmp)
+        for name in ("config", "skills", "tools", "clones", "src", "workflow.smk"):
+            (work / name).symlink_to(root / name)
+        (work / ".venv").symlink_to(Path(sys.executable).parent.parent)
+        (work / "prompts").symlink_to(templates)
+        for name in ("reviews", "logs", ".snakemake"):
+            (output / name).mkdir(exist_ok=True, parents=True)
+            (work / name).symlink_to(output / name)
+        (work / "build").symlink_to(output)
+        yield work

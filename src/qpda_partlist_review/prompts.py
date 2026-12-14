@@ -130,6 +130,17 @@ def render_prompt(
     return pinned_prompt(root, kind, tool, spec, clones, reviewed)
 
 
+# These revisions predate the required-ID checklist. Only a set that ships the
+# original task templates can replay them. New runs always use the current templates.
+PRE_CHECKLIST = frozenset(
+    {
+        "0331113b34b8b8a4f760633756ef5d174c011451",
+        "4a4fff91da5adea9530eacea5217cbc18866ce63",
+        "fe57b248406f17f760e47db00e0860ab91d1d174",
+    }
+)
+
+
 def pinned_prompt(
     root: Path,
     kind: PromptKind,
@@ -137,13 +148,19 @@ def pinned_prompt(
     run_spec: Run,
     clones: tuple[Clone, ...],
     reviewed: Path | None = None,
+    *,
+    skill_commit: str | None = None,
 ) -> str:
     """Render from resolved component identities, including on hosts without checkouts."""
     run = run_spec.id
     if (kind == "adversary") != (reviewed is not None):
         msg = "an adversary prompt needs the reviewed run, and a review prompt none"
         raise QpdaError(msg)
-    template_path = root / PROMPTS_DIR / PROMPT_FILES[kind]
+    templates = root / PROMPTS_DIR
+    historical = skill_commit in PRE_CHECKLIST and (templates / "pre-checklist").is_dir()
+    if historical:
+        templates /= "pre-checklist"
+    template_path = templates / PROMPT_FILES[kind]
     if not template_path.is_file():
         msg = f"{template_path}: file not found"
         raise QpdaError(msg)
@@ -157,7 +174,7 @@ def pinned_prompt(
     parts = [
         _part("# Task", task),
         _part(RULES, _without_front_matter(_read(skill / "SKILL.md"))),
-        _required_standard_ids(run_spec),
+        *([] if historical else [_required_standard_ids(run_spec)]),
         _standards(root, run_spec),
         _part("# Feature rows", feature_rows(run_spec, "##")),
         _part("# Report template", _read(skill / TEMPLATE_FILES[kind])),

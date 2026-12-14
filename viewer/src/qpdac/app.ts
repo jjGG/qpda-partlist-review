@@ -21,7 +21,12 @@ async function main (): Promise<void> {
   const app = document.querySelector('qpdac-app')
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
-    const full = await loadExport(exportUrl())
+    const url = exportUrl()
+    const full = await loadExport(url)
+    const available = app.dataset.sets?.split(' ')
+    if (available && !new URLSearchParams(location.search).has('data')) {
+      full.sets = full.sets.filter(s => available.includes(s.id)).map(s => ({ ...s, is_default: s.id === available[0] }))
+    }
     const defaultId = full.sets.find(s => s.is_default)?.id ?? null
     let data = scopeExport(full, setFromHash(window.location.hash))
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
@@ -52,6 +57,11 @@ async function main (): Promise<void> {
     }
     const report = (error: unknown): void => { app.error = String(error) }
     const navigate = async (): Promise<void> => {
+      // A different round owns both the JSON and all its relative evidence links.
+      if (exportUrl() !== url) {
+        window.location.reload()
+        return
+      }
       const before = app.route.view
       const id = setFromHash(window.location.hash)
       if ((id ?? defaultId) !== data.comparison.id) {

@@ -19,7 +19,13 @@ from qpda_partlist_review.partlist import (
 )
 from qpda_partlist_review.profile import GitHistory, fetch_json, git_history, profile_tool
 from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt, write_prompts
-from qpda_partlist_review.publish import PUBLISHED_SITE, VIEW_PORT, publish_site, serve
+from qpda_partlist_review.publish import (
+    PUBLISHED_SITE,
+    VIEW_PORT,
+    publish_sets,
+    publish_site,
+    serve,
+)
 from qpda_partlist_review.redact import default_replacements, redact_file, redact_text
 from qpda_partlist_review.reports import AdversaryReview, Review, load_adversary, load_review
 from qpda_partlist_review.rounds import load_round, prepare_round, sync_round
@@ -45,6 +51,8 @@ from qpda_partlist_review.workflow import (
     Reviewer,
     primary_config,
     primary_workspace,
+    selected_sets,
+    set_workspace,
 )
 
 __all__ = [
@@ -97,13 +105,16 @@ __all__ = [
     "primary_workspace",
     "profile_tool",
     "prompt_kind",
+    "publish_sets",
     "publish_site",
     "redact_file",
     "redact_text",
     "render_prompt",
     "run",
+    "selected_sets",
     "serve",
     "session_format",
+    "set_workspace",
     "stage_site",
     "sync",
     "sync_round",

@@ -25,3 +25,6 @@ logs/
 # Viewer build
 viewer/node_modules/
 viewer/dist/
+
+# Per-set review rounds (linked outside the checkout)
+/output

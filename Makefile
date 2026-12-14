@@ -3,6 +3,8 @@ IMAGE ?= qpdac
 QPDAC_HOME ?= $(HOME)/.qpdac-home
 QPDAC_ENDPOINTS ?= $(abspath ../endpoints.json)
 HARNESSES ?= all
+SET_ARG = $(if $(SET),--set "$(SET)")
+ROUND_ROOT = $(if $(wildcard output),output,reviews)
 # The image runs as the calling user with the checkout and the round folder at their host paths.
 # Its home holds uv's cache. Pi settings live in memory until the container exits.
 # Docker mounts only folders its daemon can read: on a host whose homes are on NFS, keep the
@@ -12,7 +14,7 @@ DOCKER_RUN = test -s "$(QPDAC_ENDPOINTS)" && mkdir -p "$(QPDAC_HOME)" && docker 
 	--env HOME=/home/qpdac --env USER=$$(id -un) --volume "$(QPDAC_HOME):/home/qpdac" \
 	--volume "$(abspath $(QPDAC_ENDPOINTS)):/run/qpdac-endpoints.json:ro" \
 	--tmpfs "/home/qpdac/.config/qpda/pi-agent:mode=0700,uid=$$(id -u),gid=$$(id -g)" \
-	--volume $(CURDIR):$(CURDIR) --volume $(realpath reviews):$(realpath reviews) \
+	--volume $(CURDIR):$(CURDIR) --volume "$(realpath $(ROUND_ROOT)):$(realpath $(ROUND_ROOT))" \
 	--workdir $(CURDIR) $(IMAGE):current qpdac-prepare-pi /run/qpdac-endpoints.json
 
 .DEFAULT_GOAL := help
@@ -66,7 +68,7 @@ build:  ## Build the distributions and inspect the wheel
 	uv run --frozen python scripts/package_smoke.py
 
 docs:  ## Build the guides and publish viewer, export and guides into build/site/
-	$(VENV_BIN)/qpdac build-site
+	$(VENV_BIN)/qpdac build-site $(SET_ARG)
 
 docs-serve:  ## Serve the published site locally
 	$(VENV_BIN)/qpdac view
@@ -85,24 +87,23 @@ round:  ## Point reviews at a round's folder, created if new: make round ROUND=<
 	ln -sfn "$(abspath $(ROUND))/reviews" reviews
 
 round-check:
-	@test -L reviews || { echo "reviews is no round link: make round ROUND=<round folder>"; exit 2; }
+	@test -d output || test -L reviews || { echo "reviews is no round link: make round ROUND=<round folder>"; exit 2; }
 
 grid: round-check  ## Run this machine's reviews: make grid HARNESSES='[pi]'
-	$(VENV_BIN)/snakemake -s workflow.smk -j 6 --resources qwen=2 deepseek=2 codex=2 \
-		--config 'harnesses=$(HARNESSES)'
+	HARNESSES='$(HARNESSES)' $(VENV_BIN)/qpdac grid review $(SET_ARG)
 
 sync-round: round-check  ## Merge round manifests and copy new runs both ways
 	@test -n "$$QPDA_SYNC_TARGET" || { echo "set QPDA_SYNC_TARGET=<user>@<host>:<round>"; exit 2; }
-	$(VENV_BIN)/qpdac sync-round "$$QPDA_SYNC_TARGET"
+	$(VENV_BIN)/qpdac sync-round "$$QPDA_SYNC_TARGET" $(SET_ARG)
 
 snapshot: round-check  ## Write the round's zip into build/snapshots/; on the review host: make docker-snapshot
-	$(VENV_BIN)/qpdac snapshot
+	$(VENV_BIN)/qpdac snapshot $(SET_ARG)
 
 image:  ## Pull and verify the GitHub image on this machine
 	IMAGE="$(IMAGE)" ./bin/qpdacdock update
 
 docker-%: round-check  # Run a target in the image: make docker-docs, make docker-grid
-	$(DOCKER_RUN) sh -c "uv sync -q --frozen --group workflow --group docs && make $* HARNESSES='$(HARNESSES)'"
+	$(DOCKER_RUN) sh -c "uv sync -q --frozen --group workflow --group docs && make $* HARNESSES='$(HARNESSES)' SET='$(SET)'"
 
 publish-site: round-check  ## Review host: pull, build the site in the image, copy to $$QPDA_SITE_DIR
 	@test -n "$$QPDA_SITE_DIR" || { echo "set QPDA_SITE_DIR=<folder the web server serves>"; exit 2; }

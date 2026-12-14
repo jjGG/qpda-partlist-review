@@ -59,7 +59,7 @@ Add one row with a unique ID, title and question in `config/sets.tsv`. Mark exac
 
 Reuse a tool entry when comparing the same software in another set. APB2 alone and the three-component ProteoBridge suite have separate entries and reports because their scope differs. Both entries pin the same APB2 commit.
 
-Preview the union with `qpdac grid review --set all --dry-run`. Adding membership can reuse every existing report. Removing a membership leaves other sets intact. When the last membership ends, move the entry to `tools/archived/` and retain earlier reports in their review round.
+Give each set its own `prompts/<set>/review.md` and `prompts/<set>/adversary_review.md`. Preview the sets with `qpdac grid review --set all --dry-run`. Each independent round reuses its own eligible reports. Removing a membership leaves other sets intact. When the last membership ends, move the entry to `tools/archived/` and retain earlier reports in their review round.
 
 ## Repository statistics
 

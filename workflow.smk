@@ -20,12 +20,14 @@ from qpda_partlist_review.workflow import (
 
 configfile: "config/review-grid.yaml"
 
-ROOT = Path(workflow.basedir)
+ROOT = Path.cwd()
 QPDAC = ".venv/bin/qpdac"
 LOCAL_LABELS = local_label_pattern(config)
 
 # Reviews live in a round folder outside git; reviews is a link to it (make round ROUND=<folder>).
 # Without the link, runs would land in an untracked folder of the checkout that no sync copies.
+if (ROOT / "output").is_dir():
+    raise ValueError("Use qpdac grid with --set to select the independent output directory")
 if not (ROOT / "reviews").is_symlink():
     raise ValueError("reviews is no round link: make round ROUND=<round folder>")
 
@@ -69,7 +71,12 @@ rule selected_profile:
 rule all:
     input: REVIEWS, CHECKS, PROFILES
     log: "logs/site.log"
-    shell: "make docs > {log:q} 2>&1"
+    params:
+        build=(
+            f"{QPDAC} --root ../.. build-site --set {config['comparison_set']}"
+            if (ROOT / "build").is_symlink() else "make docs"
+        )
+    shell: "{params.build} > {log:q} 2>&1"
 
 
 use rule all as site

@@ -30,6 +30,11 @@ esac
         printf 'Missing or empty endpoint file: %s. Set QPDAC_ENDPOINTS.\n' "$QPDAC_ENDPOINTS" >&2
         exit 2
     fi
+    if [[ -d output ]]; then
+        (( $# == 0 )) || { printf 'Separate rounds already selected through output.\n' >&2; exit 2; }
+        printf 'Previewing %s\n' "$(cd output && pwd -P)"
+        exec ./bin/qpdacdock grid all --set all --dry-run
+    fi
     if (( $# == 1 )); then
         make round ROUND="../rounds/$1" || exit $?
     fi

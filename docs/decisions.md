@@ -18,7 +18,7 @@
 
 ## Comparison sets
 
-**Comparison set** changes the question, tools and chapters displayed across the site. The proteomics view opens by default and includes General, EDA, Regression, Unsupervised and QP. Only Scientific Data Import includes Software Packaging and Usability (SP), followed by General. Both sets reuse the same two General reports for ProteoBridge. Per model, the suite has 77 counted standards in proteomics (68 General and nine QP) and 89 in scientific data import (68 General and 21 SP).
+**Comparison set** changes the question, tools and chapters displayed across the site. The proteomics view opens by default and includes General, EDA, Regression, Unsupervised and QP. Only Scientific Data Import includes Software Packaging and Usability (SP), followed by General. Each set stores its own two General reports per reviewer for ProteoBridge. Per model, the suite has 77 counted standards in proteomics (68 General and nine QP) and 89 in scientific data import (68 General and 21 SP).
 
 Coverage shows how many required primary reports passed validation out of the number of runs expected across the selected reviewers. The site counts adversary checks separately. Missing or stale reports contribute no votes. A high score based on a single run can therefore have low coverage.
 

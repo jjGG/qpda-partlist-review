@@ -14,11 +14,13 @@ from functools import partial
 from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from loguru import logger
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import write_export
+from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.snapshot import SNAPSHOT_DIR
 
 WEB_ROOT = Path(__file__).parent / "viewer" / "web"
@@ -125,3 +127,42 @@ def serve(site: Path, host: str = "127.0.0.1", port: int = VIEW_PORT) -> None:
             server.serve_forever()
         except KeyboardInterrupt:
             return
+
+
+def publish_sets(root: Path) -> Path:
+    """Assemble the viewer from separately built rounds. Preserve the last good site on failure."""
+    groups = sorted(load_registry(root).sets, key=lambda group: not group.is_default)
+    site = root / PUBLISHED_SITE
+    site.parent.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=site.parent) as tmp:
+        staging = Path(tmp) / "site"
+        shutil.copytree(WEB_ROOT, staging)
+        ids: list[str] = []
+        for group in groups:
+            source = root / "output" / group.id / "site"
+            if not source.exists() and not (site / "sets" / group.id).exists():
+                continue
+            if not (source / DATA_DIR / "qpdac.json").is_file():
+                msg = f"Missing published results for {group.id}. Run qpdac build-site."
+                raise QpdaError(msg)
+            ids.append(group.id)
+            target = staging / "sets" / group.id
+            for name in (DATA_DIR, DOCS_DIR, ROUNDS_DIR):
+                shutil.copytree(source / name, target / name)
+            # The documentation and archive index link back to their parent.
+            (target / "index.html").write_text(
+                '<meta http-equiv="refresh" '
+                f'content="0; url=../../#/overview?set={escape(group.id)}">',
+                encoding="utf-8",
+            )
+        index = staging / "index.html"
+        index.write_text(
+            index.read_text(encoding="utf-8").replace(
+                "<qpdac-app>", f'<qpdac-app data-sets="{escape(" ".join(ids))}">'
+            ),
+            encoding="utf-8",
+        )
+        if site.exists():
+            site.rename(Path(tmp) / "previous")
+        staging.rename(site)
+    return site

@@ -79,3 +79,17 @@ function routePath (route: Route): string {
       return withQuery('#/catalog', { view: route.mode === 'matrix' ? null : route.mode })
   }
 }
+
+/** Each published round has its own export, evidence pages and archives. */
+export function setFolder (ids: string[], hash: string): string {
+  const requested = setFromHash(hash)
+  const selected = ids.find(id => id === requested) ?? ids[0]
+  return selected ? `sets/${encodeURIComponent(selected)}/` : ''
+}
+
+/** The publisher lists the default set first. Standalone exports keep their own layout. */
+export function siteFolder (): string {
+  const site = globalThis.document?.querySelector('qpdac-app')?.getAttribute('data-sets')
+  if (!site || new URLSearchParams(location.search).has('data')) return ''
+  return setFolder(site.split(' '), location.hash)
+}

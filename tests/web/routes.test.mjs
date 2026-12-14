@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { guideAnchor, guidePage, reportPage, repositoryUrl, runFile, standardSource } from '../../viewer/src/qpdac/links.ts'
-import { parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
+import { setFolder, parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { chapter: 'general', run: 'general_docs', tool: 'alpha', table: 'chapters' }
 
@@ -66,4 +66,12 @@ test('a chapter address names its line', () => {
   assert.deepEqual(parseRoute('#/chapters/qp?line=32', defaults), { view: 'chapters', chapter: 'qp', line: 32 })
   assert.deepEqual(parseRoute('#/chapters', defaults), { view: 'chapters', chapter: 'general', line: null })
   assert.equal(routeHash({ view: 'chapters', chapter: 'qp', line: 32 }), '#/chapters/qp?line=32')
+})
+
+test('independent sites resolve the selected round, including deep links and default routes', () => {
+  const ids = ['qpda', 'data_import']
+  assert.equal(setFolder(ids, '#/reviews?set=data_import'), 'sets/data_import/')
+  assert.equal(setFolder(ids, '#/comparison/general'), 'sets/qpda/')
+  assert.equal(setFolder(ids, '#/overview?set=../bad'), 'sets/qpda/')
+  assert.equal(setFolder([], '#/overview?set=data_import'), '')
 })
