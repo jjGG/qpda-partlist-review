@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
 from typing import TYPE_CHECKING
+from zipfile import ZipFile
 
 import pytest
 
 from qpda_partlist_review import cli
 from qpda_partlist_review.cli import main
-from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, replace_in
+from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, REPO_ROOT, replace_in
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -439,3 +441,117 @@ def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "sync"]) == 0
     assert "updated: skills/qpda-review/references/runs.md" in capsys.readouterr().out
     assert main(["--root", str(repo), "sync", "--check"]) == 0
+
+
+def _gemini(root: Path, *options: str) -> int:
+    return main(["--root", str(root), "gemini", "--set", "data_import", *options])
+
+
+@pytest.mark.parametrize(
+    ("name", "summary"),
+    [("qpda", "66 reviews on 8 tools"), ("data_import", "15 reviews on 5 tools")],
+)
+def test_gemini_preview(name: str, summary: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(REPO_ROOT), "gemini", "--set", name, "--dry-run"]) == 0
+    assert capsys.readouterr().out.strip().endswith(summary)
+
+
+def test_gemini_uses_the_grid_and_resumes(
+    gemini_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = gemini_repo
+    folder = root.parent / "gemini-data_import"
+    dest = folder / "reviews/alpha/general/gemini-gemini-test"
+    monkeypatch.setenv("HARNESSES", "[pi]")
+    monkeypatch.setenv("MODE", "stop")
+    assert _gemini(root) != 0
+    assert not folder.with_suffix(".zip").exists()
+    assert (
+        "agy exited with status 6"
+        in (folder / "logs/review/alpha/general/gemini-gemini-test.log").read_text()
+    )
+    monkeypatch.setenv("MODE", "normal")
+    monkeypatch.delattr("builtins.input")
+    assert _gemini(root) == 0
+    assert (root / ALPHA_RUN / "report.md").is_file()
+    assert not (root / "reviews/round.json").exists()
+    assert list((folder / ".snakemake/log").glob("*.log"))
+    assert (dest / "session.jsonl").is_file()
+    assert (dest / "prompt.md").read_text() == (root / "example.md.prompt").read_text()
+    with ZipFile(folder.with_suffix(".zip")) as archive:
+        assert sorted(archive.namelist()) == [
+            f"alpha/general/gemini-gemini-test/{name}"
+            for name in ("prompt.md", "report.md", "run.json")
+        ]
+        assert all(b"private session" not in archive.read(name) for name in archive.namelist())
+    monkeypatch.setenv("MODE", "stop")
+    replace_in(root / "config/gemini.yaml", "model: ask", "model: gemini-new")
+    assert _gemini(root) == 0
+    assert _gemini(root, "--model", "gemini-other") == 2
+    replace_in(dest / "prompt.md", "Task", "Changed")
+    assert _gemini(root, "--model", "gemini-test") == 2
+
+
+def test_gemini_config_and_timeout(
+    gemini_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = gemini_repo / "config/gemini.yaml"
+    config.write_text("model: gemini-test\ntimeout_min: 12\n", encoding="utf-8")
+    monkeypatch.delattr("builtins.input")
+    assert _gemini(gemini_repo, "--dry-run") == 0
+    assert "config/gemini.yaml | model: gemini-test | timeout: 12 min" in capsys.readouterr().out
+    assert not (gemini_repo.parent / "gemini-data_import").exists()
+
+    def inspect_grid(
+        command: list[str], *, cwd: Path, check: bool
+    ) -> subprocess.CompletedProcess[bytes]:
+        assert command[1:6] == ["-m", "snakemake", "-s", "workflow.smk", "selected_review"]
+        assert command[command.index("-j") + 1] == "1"
+        assert "comparison_set=data_import" in command
+        grid = json.loads((cwd / "config/review-grid.yaml").read_text())
+        assert grid["models"] == [{"harness": "gemini", "model": "gemini-alternative"}]
+        assert grid["timeout_min"] == 12
+        assert not grid["adversary"]
+        return subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setattr(cli, "run_process", inspect_grid)
+    assert (
+        _gemini(
+            gemini_repo, "--model", "gemini-alternative", "--out", str(gemini_repo.parent / "new")
+        )
+        == 1
+    )
+
+
+def test_gemini_requires_compatible_round(gemini_repo: Path, fake_bin: Path) -> None:
+    folder = gemini_repo.parent / "gemini-data_import"
+    (folder / "reviews").mkdir(parents=True)
+    marker = folder / "model.txt"
+    marker.write_text("gemini-test")
+    assert _gemini(gemini_repo) == 2
+    marker.unlink()
+    (fake_bin.parent / "bin/agy").write_text("#!/bin/sh\nexit 1\n")
+    assert _gemini(gemini_repo) == 2
+    assert _gemini(gemini_repo, "--model", "other") == 2
+    other = {"harness": "codex", "model": "gpt-test", "primary": True}
+    (folder / "reviews/round.json").write_text(json.dumps({"reviewers": [other], "pins": {}}))
+    assert _gemini(gemini_repo) == 2
+
+
+@pytest.mark.parametrize(
+    ("yaml", "error"),
+    [
+        ("model: ask\ntimeout_min: 0", "timeout_min must be positive"),
+        ("model: ask\ntimeout_min: true", "expected an integer"),
+        ("model: unrelated\ntimeout_min: 5", "Gemini model ID"),
+        ("model: ask\ntimeout_mins: 10", "unknown settings"),
+    ],
+)
+def test_invalid_gemini_settings_in_preview(
+    gemini_repo: Path, capsys: pytest.CaptureFixture[str], yaml: str, error: str
+) -> None:
+    (gemini_repo / "config/gemini.yaml").write_text(yaml, encoding="utf-8")
+    assert _gemini(gemini_repo, "--dry-run") == 2
+    message = capsys.readouterr().err
+    assert "config/gemini.yaml" in message
+    assert error in message

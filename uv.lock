@@ -1277,6 +1277,7 @@ dependencies = [
     { name = "cyclopts" },
     { name = "loguru" },
     { name = "pyyaml" },
+    { name = "snakemake" },
 ]
 
 [package.dev-dependencies]
@@ -1297,15 +1298,13 @@ docs = [
     { name = "pymdown-extensions" },
     { name = "zensical" },
 ]
-workflow = [
-    { name = "snakemake" },
-]
 
 [package.metadata]
 requires-dist = [
     { name = "cyclopts", specifier = ">=5.2,<6" },
     { name = "loguru", specifier = ">=0.7.3,<0.8" },
     { name = "pyyaml", specifier = ">=6,<7" },
+    { name = "snakemake", specifier = ">=9,<10" },
 ]
 
 [package.metadata.requires-dev]
@@ -1326,7 +1325,7 @@ docs = [
     { name = "pymdown-extensions", specifier = ">=11,<12" },
     { name = "zensical", specifier = "==0.0.43" },
 ]
-workflow = [{ name = "snakemake", specifier = ">=9,<10" }]
+workflow = []
 
 [[package]]
 name = "referencing"

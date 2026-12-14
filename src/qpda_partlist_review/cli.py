@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 import sys
 from pathlib import Path
+from subprocess import CalledProcessError
 from subprocess import run as run_process
 from typing import TYPE_CHECKING, Annotated, Literal
 
@@ -21,18 +23,19 @@ from qpda_partlist_review.api import (
     Harness,
     PromptKind,
     QpdaError,
+    Reviewer,
     RunRequest,
     check_prompt,
     clone_tool,
     default_replacements,
     deploy,
     find_root,
-    gemini_config,
-    gemini_round,
     load_registry,
     load_round,
     load_tool,
     prepare_round,
+    primary_config,
+    primary_workspace,
     profile_tool,
     publish_site,
     redact_file,
@@ -44,6 +47,7 @@ from qpda_partlist_review.api import (
     sync_round,
     write_export,
     write_prompts,
+    write_review_zip,
     write_snapshot,
 )
 
@@ -147,6 +151,14 @@ def _sync_round(target: str, /, *, root: RepositoryRoot) -> int:
     return 0
 
 
+def _gemini_model_id(value: str, where: str) -> str:
+    """Check an Antigravity model ID before passing it to the grid."""
+    if not re.fullmatch(r"gemini-[a-z0-9.-]+", value):
+        msg = f"{where}: choose a Gemini model ID from 'agy models'."
+        raise QpdaError(msg)
+    return value
+
+
 @app.command(name="gemini")
 def _gemini(
     *,
@@ -166,23 +178,38 @@ def _gemini(
         root: Repository root: ``--root`` or the nearest checkout.
     """
     folder = root.parent / f"gemini-{set_id}" if out is None else out.resolve()
-    if dry_run:
-        settings = gemini_config(root, folder, model)
-        print(
-            f"config/gemini.yaml | model: {settings.model or 'ask'} | "
-            f"timeout: {settings.timeout_min} min per review"
-        )
-        jobs = load_registry(root).select(set_id)
-        for entry, run in jobs:
-            print(f"{entry.tool}/{run.id}")
-        print(f"{len(jobs)} reviews on {len({entry.tool for entry, _ in jobs})} tools")
-        return 0
-
-    def ask() -> str:
-        return input("Enter a Gemini model ID from the list above: ")
-
-    archive = gemini_round(root, set_id, folder, model, ask)
-    print(f"Review round complete. Share {archive}")
+    settings = primary_config(root, folder, "gemini", model)
+    jobs = load_registry(root).select(set_id)
+    selected = settings.model
+    if selected is not None:
+        _gemini_model_id(selected, "--model" if model is not None else "config/gemini.yaml")
+    print(
+        f"config/gemini.yaml | model: {selected or 'ask'} | "
+        f"timeout: {settings.timeout_min} min per review",
+        flush=True,
+    )
+    try:
+        if selected is None and not dry_run:
+            run_process(["agy", "models"], check=True)  # noqa: S607 (fixed CLI on PATH)
+            selected = _gemini_model_id(
+                input("Enter a Gemini model ID from the list above: ").strip(), "Model"
+            )
+        reviewer = Reviewer("gemini", selected or "ask")
+        with primary_workspace(
+            root, folder, reviewer, settings.timeout_min, dry_run=dry_run
+        ) as work:
+            code = _run_grid(work, "review", set_id, dry_run=dry_run, jobs=1, harnesses=None)
+            if code:
+                logger.error("Grid stopped. See {} for job logs.", folder / "logs")
+                return code
+            if dry_run:
+                print(f"{len(jobs)} reviews on {len({entry.tool for entry, _ in jobs})} tools")
+            else:
+                archive = write_review_zip(work, set_id, reviewer.label, folder)
+                print(f"Review round complete. Share {archive}")
+    except (OSError, CalledProcessError, EOFError) as exc:
+        msg = f"Check Antigravity CLI (agy) and the output folder: {exc}"
+        raise QpdaError(msg) from exc
     return 0
 
 
@@ -203,17 +230,27 @@ def _grid(
         dry_run: List jobs without running them.
         root: Repository root: ``--root`` or the nearest checkout.
     """
+    if set_id:
+        load_registry(root).select(set_id)
+    return _run_grid(
+        root, stage, set_id, dry_run=dry_run, jobs=6, harnesses=os.environ.get("HARNESSES")
+    )
+
+
+def _run_grid(
+    root: Path, stage: str, set_id: str | None, *, dry_run: bool, jobs: int, harnesses: str | None
+) -> int:
+    """Run the requested stage of the shared Snakemake workflow."""
     target = "all" if stage == "all" else f"selected_{stage}"
     command = [sys.executable, "-m", "snakemake", "-s", "workflow.smk", target, "--keep-going"]
-    command.extend(["-j", "1" if dry_run or stage == "profile" else "6"])
+    command.extend(["-j", "1" if dry_run or stage == "profile" else str(jobs)])
     if dry_run:
         command.append("--dry-run")
     command.extend(["--resources", "qwen=2", "deepseek=2", "codex=2"])
     settings: list[str] = []
-    if harnesses := os.environ.get("HARNESSES"):
+    if harnesses:
         settings.append(f"harnesses={harnesses}")
     if set_id:
-        load_registry(root).select(set_id)
         settings.append(f"comparison_set={set_id}")
     if settings:
         command.extend(["--config", *settings])

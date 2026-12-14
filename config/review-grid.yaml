@@ -17,6 +17,9 @@ models:
     model: claude-opus-5-5
     effort: medium
     default_primary: false
+  # Optional for a new round. Use a model ID from "agy models".
+  # - harness: gemini
+  #   model: gemini-4-hydrogen-medium
 
 # Tools to review: "all" (every member of the selected set) or a list of tool ids.
 tools: all

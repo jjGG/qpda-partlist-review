@@ -1,4 +1,4 @@
-"""Reading harness session files (Claude Code, pi and Codex JSONL)."""
+"""Reading harness session files (Claude Code, pi, Codex and Gemini JSONL)."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ import re
 from typing import TYPE_CHECKING, Literal, cast
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.fields import as_mapping, mapping
+from qpda_partlist_review.fields import as_mapping, mapping, text
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-type SessionFormat = Literal["claude-code", "pi", "codex"]
+type SessionFormat = Literal["claude-code", "pi", "codex", "gemini"]
 """Session file formats: Claude Code project JSONL, pi session JSONL (version 3), or Codex
-rollout JSONL."""
+rollout JSONL, or the Antigravity CLI stream with a QPDAC input record."""
 
 INJECTED_TAG = re.compile(r"<[a-z_]+>")
 """Start of a Codex user message the harness injects, such as ``<environment_context>``."""
@@ -38,10 +38,10 @@ def session_format(path: Path) -> SessionFormat:
     Returns:
         "pi" if the first record is a pi session header, "codex" if it is a Codex
         ``session_meta`` record, "claude-code" if the file has Claude Code user or assistant
-        records.
+        records, "gemini" for Antigravity streams prefixed by QPDAC.
 
     Raises:
-        QpdaError: If the file is missing, not JSONL, or in neither format.
+        QpdaError: If the file is missing, not JSONL, or in an unknown format.
     """
     return _detect(_records(path), path)
 
@@ -53,10 +53,11 @@ def first_user_message(path: Path) -> str:
     blocks, such as tool results. pi records skipped: every message whose role is not "user".
     Codex records skipped: everything but user ``message`` response items, and user messages
     Codex injects, whose stripped text starts with a tag such as ``<environment_context>``.
-    The text blocks of a message are joined with newlines.
+    Gemini uses the prompt argument recorded at dispatch because Antigravity's user_input
+    step omits the text. The text blocks of a message are joined with newlines.
 
     Args:
-        path: JSONL session file in Claude Code, pi or Codex format.
+        path: JSONL session file in a supported harness format.
 
     Returns:
         The message text, as recorded.
@@ -66,7 +67,10 @@ def first_user_message(path: Path) -> str:
     """
     records = _records(path)
     readers = {"pi": _pi_user_text, "codex": _codex_user_text, "claude-code": _claude_user_text}
-    messages = (readers[_detect(records, path)](record) for record in records)
+    kind = _detect(records, path)
+    if kind == "gemini":
+        return text(records[0], "prompt", str(path))
+    messages = (readers[kind](record) for record in records)
     for message in messages:
         if message is not None:
             return message
@@ -83,11 +87,11 @@ def tool_calls(path: Path) -> list[str]:
 
     Claude Code: ``tool_use`` blocks of assistant messages. pi: ``toolCall`` blocks of assistant
     messages. Codex: ``function_call``, ``custom_tool_call`` and ``local_shell_call`` response
-    items. String values longer than ``ARGUMENT_LIMIT`` characters are cut and marked with
-    their length.
+    items. Gemini: completed tool steps. String values longer than ``ARGUMENT_LIMIT`` characters
+    are cut and marked with their length.
 
     Args:
-        path: JSONL session file in Claude Code, pi or Codex format.
+        path: JSONL session file in a supported harness format.
 
     Returns:
         ``<name> <arguments as JSON>`` per call, in session order.
@@ -96,7 +100,12 @@ def tool_calls(path: Path) -> list[str]:
         QpdaError: If the file is unreadable.
     """
     records = _records(path)
-    readers = {"pi": _pi_calls, "codex": _codex_calls, "claude-code": _claude_calls}
+    readers = {
+        "gemini": _gemini_calls,
+        "pi": _pi_calls,
+        "codex": _codex_calls,
+        "claude-code": _claude_calls,
+    }
     reader = readers[_detect(records, path)]
     return [
         f"{name} {json.dumps(_shortened(arguments), ensure_ascii=False)}"
@@ -149,14 +158,55 @@ def _records(path: Path) -> list[dict[str, object]]:
 
 def _detect(records: list[dict[str, object]], path: Path) -> SessionFormat:
     first = records[0].get("type") if records else None
+    if first == "qpdac_input" and records[0].get("harness") == "gemini":
+        _gemini_result(records, path)
+        return "gemini"
     if first == "session":
         return "pi"
     if first == "session_meta":
         return "codex"
     if any(record.get("type") in ("user", "assistant") for record in records):
         return "claude-code"
-    msg = f"{path}: neither a Claude Code, a pi nor a Codex session file"
+    msg = f"{path}: unrecognized session format"
     raise QpdaError(msg)
+
+
+def gemini_usage(path: Path) -> dict[str, object] | None:
+    """Validate the Antigravity stream before saving any evidence and read its usage."""
+    return as_mapping(_gemini_result(_records(path), path).get("usage"))
+
+
+GEMINI_MIN_RECORDS = 3  # QPDAC input, Antigravity init and terminal result.
+
+
+def _gemini_result(records: list[dict[str, object]], path: Path) -> dict[str, object]:
+    """Require one init for the requested model and one successful terminal result."""
+    if (
+        len(records) < GEMINI_MIN_RECORDS
+        or records[1].get("event") != "init"
+        or records[-1].get("event") != "result"
+    ):
+        msg = f"{path}: incomplete Antigravity session"
+        raise QpdaError(msg)
+    model = text(records[0], "model", str(path))
+    initial = mapping(records[1].get("init"), str(path))
+    result = mapping(records[-1].get("result"), str(path))
+    if (
+        initial.get("model") != model
+        or result.get("status") != "SUCCESS"
+        or any(event.get("event") != "step_update" for event in records[2:-1])
+    ):
+        msg = f"{path}: Antigravity did not confirm a successful run with {model}"
+        raise QpdaError(msg)
+    return result
+
+
+def _gemini_calls(record: dict[str, object]) -> list[tuple[str, object]]:
+    step = as_mapping(record.get("step_update")) or {}
+    info = as_mapping(step.get("tool_info"))
+    if step.get("state") != "DONE" or step.get("step_type") != "tool" or not info:
+        return []
+    return [(str(info.get("name")), info.get("parameters"))]
 
 
 def _claude_user_text(record: dict[str, object]) -> str | None:

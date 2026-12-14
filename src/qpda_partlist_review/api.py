@@ -7,7 +7,6 @@ from qpda_partlist_review.clones import Clone, clone_tool
 from qpda_partlist_review.deploy import deploy
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data, write_export
-from qpda_partlist_review.gemini import gemini_config, gemini_round
 from qpda_partlist_review.partlist import (
     Chapter,
     Feature,
@@ -31,6 +30,7 @@ from qpda_partlist_review.runner import (
     RunRequest,
     RunResult,
     claude_command,
+    gemini_command,
     parse_harness,
     pi_command,
     run,
@@ -38,9 +38,14 @@ from qpda_partlist_review.runner import (
 from qpda_partlist_review.sessions import SessionFormat, first_user_message, session_format
 from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.site import stage_site
-from qpda_partlist_review.snapshot import SNAPSHOT_DIR, write_snapshot
+from qpda_partlist_review.snapshot import SNAPSHOT_DIR, write_review_zip, write_snapshot
 from qpda_partlist_review.sync import sync
 from qpda_partlist_review.tools import Component, ToolEntry, load_tool, tool_ids
+from qpda_partlist_review.workflow import (
+    Reviewer,
+    primary_config,
+    primary_workspace,
+)
 
 __all__ = [
     "HARNESSES",
@@ -59,6 +64,7 @@ __all__ = [
     "PromptKind",
     "QpdaError",
     "Review",
+    "Reviewer",
     "Run",
     "RunRequest",
     "RunResult",
@@ -75,8 +81,7 @@ __all__ = [
     "fetch_json",
     "find_root",
     "first_user_message",
-    "gemini_config",
-    "gemini_round",
+    "gemini_command",
     "git_history",
     "load_adversary",
     "load_partlist",
@@ -88,6 +93,8 @@ __all__ = [
     "parse_harness",
     "pi_command",
     "prepare_round",
+    "primary_config",
+    "primary_workspace",
     "profile_tool",
     "prompt_kind",
     "publish_site",
@@ -103,5 +110,6 @@ __all__ = [
     "tool_ids",
     "write_export",
     "write_prompts",
+    "write_review_zip",
     "write_snapshot",
 ]

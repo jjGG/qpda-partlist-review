@@ -38,6 +38,7 @@ from qpda_partlist_review.runner import (
     run,
     version_token,
 )
+from qpda_partlist_review.sessions import first_user_message, session_format, tool_calls
 from support import (
     ALPHA_ADVERSARY_RUN,
     ALPHA_RUN,
@@ -824,3 +825,66 @@ def test_every_run_redacts_the_local_model_hosts(
     assert "Timed out at <pi-provider-host>:8000." in saved
     assert "<pi-provider-host>:8000 timed out" in saved_session
     assert "fgcz-c-999" not in saved + saved_session
+
+
+def test_gemini_run(gemini_repo: Path, tmp_path: Path) -> None:
+    result = run(
+        gemini_repo, RunRequest("alpha", "general", "gemini", "gemini-test", workdir_base=tmp_path)
+    )
+    dest = gemini_repo / "reviews/alpha/general/gemini-gemini-test"
+    assert result.destination == dest
+    prompt = (gemini_repo / "example.md.prompt").read_text()
+    assert "# Required standard IDs" in prompt
+    assert result.command == (
+        "agy",
+        "--model",
+        "gemini-test",
+        "-p",
+        prompt,
+        "--output-format",
+        "stream-json",
+    )
+    session = dest / "session.jsonl"
+    assert session_format(session) == "gemini"
+    assert first_user_message(session) == prompt
+    assert tool_calls(session) == ['read {"path": "src"}']
+    assert check_prompt(dest).passed
+    info = load_run_info(dest)
+    assert info is not None
+    assert (info.harness, info.model, info.harness_version) == ("gemini", "gemini-test", "1.2.3")
+    assert info.tokens == {"output_tokens": 37}
+    replace_in(dest / "prompt.md", "Task", "Changed")
+    assert not check_prompt(dest).passed
+
+
+@pytest.mark.parametrize(
+    ("mode", "message"),
+    [
+        ("missing", "wrote no report"),
+        ("symlink", "wrote no report"),
+        ("stop", "exited with status 6"),
+        ("incomplete", "incomplete Antigravity"),
+        ("limit", "did not confirm"),
+        ("bad-stream", "invalid JSON"),
+    ],
+)
+def test_unsuccessful_gemini_session(
+    gemini_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str, message: str
+) -> None:
+    monkeypatch.setenv("MODE", mode)
+    request = RunRequest("alpha", "general", "gemini", "gemini-test", workdir_base=tmp_path)
+    with pytest.raises(QpdaError, match=message):
+        run(gemini_repo, request)
+    assert not (gemini_repo / "reviews/alpha/general/gemini-gemini-test").exists()
+
+
+@pytest.mark.parametrize(("old", "new"), [("tool: alpha", "tool: beta"), ("G1.3", "G1.0")])
+def test_retry_invalid_gemini_report(gemini_repo: Path, tmp_path: Path, old: str, new: str) -> None:
+    report = gemini_repo / "example.md"
+    original = report.read_text(encoding="utf-8")
+    replace_in(report, old, new)
+    request = RunRequest("alpha", "general", "gemini", "gemini-test", workdir_base=tmp_path)
+    with pytest.raises(QpdaError):
+        run(gemini_repo, request)
+    report.write_text(original, encoding="utf-8")
+    assert run(gemini_repo, request).destination is not None

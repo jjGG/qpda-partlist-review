@@ -49,13 +49,13 @@ from qpda_partlist_review.reports import (
 )
 from qpda_partlist_review.rounds import ROUND, load_round, record_pins
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, RunInfo, model_slug, write_run_info
-from qpda_partlist_review.sessions import claude_project_name, codex_session_cwd
+from qpda_partlist_review.sessions import claude_project_name, codex_session_cwd, gemini_usage
 from qpda_partlist_review.tools import load_tool
 
-type Harness = Literal["claude-code", "pi", "codex"]
+type Harness = Literal["claude-code", "pi", "codex", "gemini"]
 """Supported harnesses."""
 
-HARNESSES: tuple[Harness, ...] = ("claude-code", "pi", "codex")
+HARNESSES: tuple[Harness, ...] = ("claude-code", "pi", "codex", "gemini")
 """Supported harnesses, for command-line choices."""
 
 REVIEWS_DIR = "reviews"
@@ -109,7 +109,7 @@ class RunRequest:
     Attributes:
         tool: Tool id.
         run_id: Run id: the sections reviewed, from ``config/runs.tsv``.
-        harness: "claude-code", "pi" or "codex".
+        harness: "claude-code", "pi", "codex" or "gemini".
         model: Model id; for pi ``<provider>/<model id>``.
         kind: "review" or "adversary".
         report: For adversary runs, the checked ``report.md``, with its ``prompt.md`` and
@@ -264,6 +264,11 @@ def pi_command(agent_dir: Path, run_dir: Path, model: str, prompt: str) -> list[
     ]
 
 
+def gemini_command(model: str, prompt: str) -> list[str]:
+    """Run Antigravity with the selected model and stream its session to stdout."""
+    return ["agy", "--model", model, "-p", prompt, "--output-format", "stream-json"]
+
+
 def codex_command(model: str, prompt: str) -> list[str]:
     """Return the Codex command for one run.
 
@@ -391,8 +396,8 @@ def harness_usage(harness: Harness, log: Path) -> tuple[float | None, dict[str, 
     """Return the cost in USD and the token usage a harness printed to its log.
 
     Claude Code: ``total_cost_usd`` and ``usage`` of the last stream-json ``result`` event.
-    Codex: no cost; ``usage`` of the last ``turn.completed`` event. pi: neither. Lines that
-    are not JSON objects are skipped.
+    Gemini: usage from the successful Antigravity result. Codex: usage of the last
+    ``turn.completed`` event. pi: neither.
 
     Args:
         harness: The harness that wrote the log.
@@ -403,6 +408,8 @@ def harness_usage(harness: Harness, log: Path) -> tuple[float | None, dict[str, 
     """
     if harness == "pi":
         return None, None
+    if harness == "gemini":
+        return None, gemini_usage(log)
     wanted = "result" if harness == "claude-code" else "turn.completed"
     event: dict[str, object] = {}
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -608,13 +615,14 @@ def run(
     started = time.time()
     _execute(command, run_dir, environment, request.timeout_s)
     duration = time.time() - started
+    # Parse the terminal event before copying a failed session into the round.
+    cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
     _collect(
         root,
         request,
         _PreparedRun(clones, checked, run_dir, destination, home, agent_dir, started),
     )
     (destination / PROMPT_FILE).write_text(prompt, encoding="utf-8")
-    cost, tokens = harness_usage(harness, run_dir / HARNESS_LOG)
     info = RunInfo(
         harness=harness,
         harness_version=version,
@@ -639,6 +647,8 @@ def _command(
         return claude_command(model, prompt, effort)
     if harness == "pi":
         return pi_command(agent_dir, run_dir, model, prompt)
+    if harness == "gemini":
+        return gemini_command(model, prompt)
     return codex_command(model, prompt)
 
 
@@ -653,6 +663,17 @@ def _execute(
     log = run_dir / HARNESS_LOG
     try:
         with log.open("wb") as stdout:
+            if command[0] == "agy":
+                # agy reports a user_input step without the text. Record the actual argv
+                # at dispatch, explicitly distinguished from the events agy emits.
+                header = {
+                    "type": "qpdac_input",
+                    "harness": "gemini",
+                    "model": command[command.index("--model") + 1],
+                    "prompt": command[command.index("-p") + 1],
+                }
+                stdout.write((json.dumps(header) + "\n").encode())
+                stdout.flush()
             completed = subprocess.run(  # noqa: S603 (argument list, no shell)
                 command,
                 cwd=run_dir,
@@ -686,7 +707,7 @@ def _collect(root: Path, request: RunRequest, prepared: _PreparedRun) -> None:
     checked, run_dir, destination = prepared.checked, prepared.run_dir, prepared.destination
     name = REPORT_FILE if checked is None else ADVERSARY_FILE
     produced = run_dir / name
-    if not produced.is_file():
+    if produced.is_symlink() or not produced.is_file():
         msg = f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}"
         raise QpdaError(msg)
     partlist = load_partlist(root)
@@ -706,6 +727,8 @@ def _collect(root: Path, request: RunRequest, prepared: _PreparedRun) -> None:
         session = find_claude_session(run_dir, claude_config_dir())
     elif harness == "pi":
         session = find_pi_session(run_dir)
+    elif harness == "gemini":
+        session = run_dir / HARNESS_LOG
     else:
         session = find_codex_session(prepared.codex_home, prepared.started, run_dir)
         replacements |= codex_replacements(session, prepared.codex_home)

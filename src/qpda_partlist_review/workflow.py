@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
+import fcntl
+import json
 import re
+import shutil
+import sys
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING, Any
 
 from qpda_partlist_review.assemble import has_evidence, load_comparison
+from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.fields import integer, mapping, read_yaml, text
 from qpda_partlist_review.rounds import ROUND, Identity, read_round
 from qpda_partlist_review.runinfo import model_slug
 from qpda_partlist_review.sets import load_registry
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 ADVERSARY_MIN_REVIEWERS = 2
 """An adversary review needs a second reviewer to check the first."""
@@ -30,6 +41,84 @@ class Reviewer:
     def label(self) -> str:
         """Run-folder name, as `qpdac run` names it: ``<harness>-<model slug>``."""
         return f"{self.harness}-{model_slug(self.model)}"
+
+
+@dataclass(frozen=True)
+class PrimaryConfig:
+    """Single-reviewer settings for a new or resumed round."""
+
+    model: str | None
+    timeout_min: int
+
+
+def primary_config(root: Path, folder: Path, harness: str, requested: str | None) -> PrimaryConfig:
+    """Read the project defaults, keeping a saved model fixed on resume."""
+    path = root / "config" / f"{harness}.yaml"
+    data = mapping(read_yaml(path), str(path))
+    if unknown := data.keys() - {"model", "timeout_min"}:
+        msg = f"{path}: unknown settings {sorted(unknown)}"
+        raise QpdaError(msg)
+    minutes = integer(data, "timeout_min", str(path))
+    if minutes <= 0:
+        msg = f"{path}: timeout_min must be positive"
+        raise QpdaError(msg)
+    value = text(data, "model", str(path))
+    model = requested if requested is not None else (None if value == "ask" else value)
+    if (folder / "model.txt").exists():
+        msg = f"{folder} contains a pre-grid round. Keep it and choose a new --out folder."
+        raise QpdaError(msg)
+    if (folder / ROUND).is_file():
+        saved = list(read_round(folder / ROUND).reviewers.values())
+        if len(saved) != 1 or saved[0].harness != harness or saved[0].effort is not None:
+            msg = f"{folder} has a different roster. Choose a new --out folder."
+            raise QpdaError(msg)
+        model = saved[0].model
+        if requested is not None and requested != model:
+            msg = f"This round uses {model}. Resume without --model or use a new output folder."
+            raise QpdaError(msg)
+    return PrimaryConfig(model, minutes)
+
+
+@contextmanager
+def primary_workspace(
+    root: Path, folder: Path, reviewer: Reviewer, timeout_min: int, *, dry_run: bool
+) -> Generator[Path]:
+    """Give a single-reviewer grid its own round without switching the checkout's link.
+
+    Both Snakemake and the runner read the same grid file, including on resume. Keep the
+    temporary workspace inside the checkout so Git records the actual project revision.
+    """
+    build = root / "build"
+    build.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=build) as tmp:
+        work = Path(tmp)
+        for name in ("workflow.smk", "skills", "tools", "prompts", "clones"):
+            (work / name).symlink_to(root / name)
+        (work / ".venv").symlink_to(Path(sys.executable).parent.parent)
+        shutil.copytree(root / "config", work / "config")
+        path = work / "config/review-grid.yaml"
+        grid = mapping(read_yaml(path), str(path))
+        grid.update(
+            models=[{"harness": reviewer.harness, "model": reviewer.model}],
+            harnesses="all",
+            tools="all",
+            adversary=False,
+            timeout_min=timeout_min,
+        )
+        path.write_text(json.dumps(grid), encoding="utf-8")
+        (work / "reviews").symlink_to(folder / "reviews", target_is_directory=True)
+        if dry_run:
+            yield work
+            return
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (folder / ".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            (folder / "reviews").mkdir(exist_ok=True)
+            for name in ("logs", ".snakemake"):
+                (folder / name).mkdir(exist_ok=True)
+                (work / name).symlink_to(folder / name)
+            (root / "clones").mkdir(exist_ok=True)
+            yield work
 
 
 def reviewers(config: dict[str, Any]) -> list[Reviewer]:

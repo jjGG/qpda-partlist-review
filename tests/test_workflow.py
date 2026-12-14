@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from qpda_partlist_review.assemble import load_comparison
 from qpda_partlist_review.workflow import (
     adversary_targets,
     codex_slots,
@@ -23,7 +24,7 @@ from qpda_partlist_review.workflow import (
     reviewers,
     run_args,
 )
-from support import BETA_RUN, CODEX_RUN, REPO_ROOT, replace_in
+from support import ALPHA_ADVERSARY_RUN, ALPHA_RUN, BETA_RUN, CODEX_RUN, REPO_ROOT, replace_in
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -271,3 +272,58 @@ def test_no_adversary_reviews_unless_asked_and_with_a_second_reviewer(repo: Path
     single = {**config, "adversary": True, "models": GRID["models"][:1]}
     assert adversary_targets(repo, single) == []
     assert adversary_targets(repo, {**config, "adversary": True})
+
+
+@pytest.mark.usefixtures("verified")
+@pytest.mark.parametrize("gemini_first", [True, False])
+def test_grid_runs_gemini_on_either_side_of_an_adversary_pair(
+    gemini_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gemini_first: bool
+) -> None:
+    """Exercise the real review -> adversary dependency with two fake CLIs."""
+    root = gemini_repo
+    reviews = root / "reviews"
+    source = reviews.rename(tmp_path / "fixtures")
+    folder = tmp_path / "round"
+    folder.mkdir()
+    reviews.symlink_to(folder, target_is_directory=True)
+    (root / ".venv").symlink_to(REPO_ROOT / ".venv", target_is_directory=True)
+    primary = source / ALPHA_RUN.relative_to("reviews") / "report.md"
+    check = source / ALPHA_ADVERSARY_RUN.relative_to("reviews") / "adversary.md"
+    agy, claude = (primary, check) if gemini_first else (check, primary)
+    monkeypatch.setenv("EXAMPLE", str(agy))
+    monkeypatch.setenv("AGY_REPORT_NAME", agy.name)
+    monkeypatch.setenv("FAKE_REPORT", str(claude))
+    monkeypatch.setenv("FAKE_REPORT_NAME", claude.name)
+    models = [{"harness": "gemini", "model": "gemini-test"}, GRID["models"][-1]]
+    config = {**GRID, "tools": ["alpha"], "models": models, "adversary": True}
+    (root / "config/review-grid.yaml").write_text(json.dumps(config), encoding="utf-8")
+    first, second = [r.label for r in reviewers(config)]
+    if not gemini_first:
+        first, second = second, first
+    target = f"reviews/alpha/normalisation/{first}/adversary/{second}/adversary.md"
+    assert target in adversary_targets(root, config)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "snakemake",
+            "-s",
+            "workflow.smk",
+            target,
+            "-j",
+            "1",
+            "--printshellcmds",
+        ],
+        cwd=root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    comparison = load_comparison(root)
+    assert not comparison.issues
+    (review,) = comparison.runs
+    assert review.label == first
+    assert [a.label for a in review.adversaries] == [second]
+    if gemini_first:
+        assert 'read {"path": "src"}' in (root / target).with_name("prompt.md").read_text()

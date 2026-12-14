@@ -118,3 +118,68 @@ def fake_bin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name in ("CLAUDE_CONFIG_DIR", "PI_CODING_AGENT_DIR", "QPDA_CODEX_HOME", "CODEX_HOME"):
         monkeypatch.delenv(name, raising=False)
     return home
+
+
+@pytest.fixture
+def gemini_repo(repo: Path, fake_bin: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """One job with both components, a complete synthetic report and a fake agy on PATH."""
+    shutil.copy(REPO_ROOT / "workflow.smk", repo)
+    with (repo / "config/review-grid.yaml").open("a", encoding="utf-8") as stream:
+        stream.write("pi_agent_dir: ~/.config/qpda/pi-agent\n")
+    for table, row in (
+        ("sets", "data_import\tImport\tImport?\t0"),
+        ("set_chapters", "data_import\tgeneral"),
+        ("set_tools", "data_import\talpha\tmember\t"),
+    ):
+        with (repo / f"config/{table}.tsv").open("a", encoding="utf-8") as stream:
+            stream.write(row + "\n")
+    original = (repo / ALPHA_RUN / "report.md").read_text(encoding="utf-8")
+    header = original.split("  harness:")[0].replace("run: normalisation", "run: general")
+    report = (
+        header
+        + """  harness: Antigravity CLI
+  model: gemini-test
+  skill: qpda-review
+  verdicts:
+    - {standard: G1.0, verdict: "Y", reason: "Cited."}
+    - {standard: G1.3, verdict: "N", reason: "No glossary."}
+---
+"""
+    )
+    (repo / "example.md").write_text(report, encoding="utf-8")
+    monkeypatch.setenv("EXAMPLE", str(repo / "example.md"))
+    monkeypatch.setenv("MODE", "normal")
+
+    def choose(prompt: str) -> str:
+        assert "Gemini model ID" in prompt
+        return "gemini-test"
+
+    monkeypatch.setattr("builtins.input", choose)
+    make_executable(
+        fake_bin.parent / "bin",
+        "agy",
+        r"""set -eu
+case "$1" in
+  --version) echo 'agy 1.2.3'; exit 0 ;;
+  models) echo 'gemini-test'; exit 0 ;;
+esac
+test "$1" = --model && test "$2" = gemini-test || exit 3
+test "$3" = -p && test "$5" = --output-format && test "$6" = stream-json || exit 4
+test -d src/alphalib && test -d src/alphaapp || exit 5
+printf '%s' "$4" > "$EXAMPLE.prompt"
+echo '{"event":"init","init":{"model":"gemini-test"}}'
+echo '{"event":"step_update","step_update":{"state":"DONE","step_type":"user_input"}}'
+echo '{"event":"step_update","step_update":{"state":"DONE","step_type":"tool",'\
+'"tool_info":{"name":"read","parameters":{"path":"src"},"output":"private session"}}}'
+case "$MODE" in
+    stop) exit 6 ;;
+    missing) : ;;
+    symlink) ln -s "$EXAMPLE" report.md ;;
+    bad-stream) echo 'malformed' ;;
+    incomplete) exit 0 ;;
+    limit) echo '{"event":"result","result":{"status":"ERROR"}}'; exit 0 ;;
+    *) cp "$EXAMPLE" "${AGY_REPORT_NAME:-report.md}" ;;
+esac
+echo '{"event":"result","result":{"status":"SUCCESS","usage":{"output_tokens":37}}}'""",
+    )
+    return repo

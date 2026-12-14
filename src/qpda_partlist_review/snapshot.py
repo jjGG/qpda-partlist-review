@@ -12,16 +12,20 @@ import json
 import re
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
-from qpda_partlist_review.check import SESSION_FILE
+from qpda_partlist_review.assemble import Evidence
+from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, export_data
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.redact import pi_endpoint_replacements
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
-from qpda_partlist_review.rounds import ROUND
+from qpda_partlist_review.rounds import ROUND, load_round
+from qpda_partlist_review.runinfo import RUN_INFO_FILE
 from qpda_partlist_review.runner import REVIEWS_DIR, pi_agent_dir_default
+from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.tools import tool_ids
 
 if TYPE_CHECKING:
@@ -35,6 +39,23 @@ INTERNAL_HOST = re.compile(r"fgcz-c-\d+[\w.-]*")
 
 SHOWN = 10
 """Most offending files an error lists."""
+
+
+def write_review_zip(root: Path, comparison: str, label: str, folder: Path) -> Path:
+    """Share only validated reports, prompts and run records for one reviewer and set."""
+    registry = load_registry(root)
+    evidence = Evidence(root, registry.partlist, load_round(root), [])
+    archive = folder.parent / f"{folder.name}.zip"
+    with TemporaryDirectory(dir=folder.parent) as tmp:
+        pending = Path(tmp) / "results.zip"
+        with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as bundle:
+            for entry, run in registry.select(comparison):
+                dest = root / REVIEWS_DIR / entry.tool / run.id / label
+                evidence.primary(dest, entry, run)
+                for name in (REPORT_FILE, PROMPT_FILE, RUN_INFO_FILE):
+                    bundle.write(dest / name, (dest / name).relative_to(root / REVIEWS_DIR))
+        pending.replace(archive)
+    return archive
 
 
 def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Path:

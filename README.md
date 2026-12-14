@@ -37,7 +37,7 @@ Each active tool needs at least one membership. Archive its entry when the last 
 | File | What it sets |
 | --- | --- |
 | [config/sets.tsv](config/sets.tsv), [set_tools.tsv](config/set_tools.tsv), [set_chapters.tsv](config/set_chapters.tsv) | Comparison questions, default set, tool membership, reference reviews and ordered chapters |
-| [config/gemini.yaml](config/gemini.yaml) | Gemini model and timeout per review for `qpdac gemini` |
+| [config/gemini.yaml](config/gemini.yaml) | Model and timeout for [a Gemini-only run of the review grid](docs/running.md#run-a-comparison-with-gemini) |
 | [config/review-grid.yaml](config/review-grid.yaml) | Reviewing models and the order of the adversary ring, tools to review, timeout |
 | [config/schema.sql](config/schema.sql) | Declares every table below: columns, primary and foreign keys, allowed values |
 | [config/standards/](config/standards/) | Four rOpenSci chapters adapted for any language and QPDA's own chapters on [quantitative proteomics downstream analysis](config/standards/qp.md) and [software packaging and usability](config/standards/sp.md) |

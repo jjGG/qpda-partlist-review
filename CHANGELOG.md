@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Gemini uses the shared runner and Snakemake workflow for primary and adversary reviews. The `qpdac gemini` shortcut runs only primary reviews. Use a fresh `--out` folder for rounds started with the old standalone command.
+
 - Set the Gemini model and timeout per review in [config/gemini.yaml](config/gemini.yaml). Preview both with `qpdac gemini --dry-run`.
 
 - `qpdac gemini --set data_import` and `qpdac gemini --set qpda` run a resumable primary review round through Google Antigravity CLI. The results ZIP includes validated reports, prompts and model details. Session logs stay local.

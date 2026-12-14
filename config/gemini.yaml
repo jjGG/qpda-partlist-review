@@ -1,4 +1,5 @@
-# Settings for qpdac gemini. Sign in through agy. Keep credentials out of this file.
+# qpdac gemini runs the primary grid with one reviewer. Sign in through agy.
+# To include Gemini in the adversary rotation, see config/review-grid.yaml.
 #
 # For a new round, "ask" lists the models available to your Google account.
 # To skip the question, replace ask with a Gemini ID from "agy models".

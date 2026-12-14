@@ -17,6 +17,7 @@ dependencies = [
     "cyclopts>=5.2,<6",
     "loguru>=0.7.3,<0.8",
     "pyyaml>=6,<7",
+    "snakemake>=9,<10",
 ]
 
 [project.scripts]
@@ -37,9 +38,8 @@ dev = [
     "types-jsonschema>=4.23,<5",
     "types-PyYAML>=6,<7",
 ]
-workflow = [
-    "snakemake>=9,<10",
-]
+# Keep existing setup commands working now that the CLI installs Snakemake.
+workflow = []
 docs = [
     "pymdown-extensions>=11,<12",
     "zensical==0.0.43",
@@ -135,6 +135,8 @@ skip_covered = true
 
 [tool.deptry]
 known_first_party = ["qpda_partlist_review"]
+# The grid runs Snakemake in a subprocess via python -m snakemake.
+per_rule_ignores = { DEP002 = ["snakemake"] }
 
 [tool.check-tests-structure]
 sources_path = "src/qpda_partlist_review"

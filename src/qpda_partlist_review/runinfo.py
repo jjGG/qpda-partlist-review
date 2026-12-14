@@ -33,13 +33,13 @@ class RunInfo:
     """The content of ``run.json``.
 
     Attributes:
-        harness: "claude-code", "pi" or "codex".
+        harness: "claude-code", "pi", "codex" or "gemini".
         harness_version: Version printed by ``<harness> --version``; None if unknown.
         model: Model id as given to the harness.
         started: Start of the run, ISO 8601 in UTC, e.g. ``2026-12-08T18:13:07Z``.
         duration_s: Wall-clock duration of the harness run, in seconds.
         cost_usd: Claude Code only: ``total_cost_usd`` of the run; None otherwise.
-        tokens: Token usage reported by the harness (Claude Code: the result's ``usage``;
+        tokens: Token usage reported by the harness (Claude Code and Gemini: the result's ``usage``;
             Codex: the last turn's ``usage``); None for pi or when not reported.
         prompt_check: "passed" or "failed": the prompt check of the copied run.
         skill_commit: Commit of this repository (skills, prompts, chapters) the run used;

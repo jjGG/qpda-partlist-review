@@ -1,4 +1,4 @@
-"""Tests for reading Claude Code, pi and Codex session files."""
+"""Tests for reading Claude Code, pi, Codex and Gemini session files."""
 
 from __future__ import annotations
 
@@ -147,7 +147,7 @@ def test_blank_lines_are_ignored(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("content", "message"),
     [
-        ('{"type": "summary"}\n', "neither a Claude Code, a pi nor a Codex session file"),
+        ('{"type": "summary"}\n', "unrecognized session format"),
         ('{"type": "user"\n', r"s.jsonl:1: invalid JSON"),
         ("[1, 2]\n", "expected a mapping"),
         ('{"type": "assistant", "message": {"content": "hi"}}\n', "no user message found"),
@@ -251,3 +251,32 @@ def test_tool_calls_cut_long_arguments(tmp_path: Path) -> None:
     )
     (call,) = tool_calls(session)
     assert call == 'Write {"file_path": "r.md", "content": "' + "x" * 300 + '… (400 characters)"}'
+
+
+@pytest.mark.parametrize(
+    "stream",
+    [
+        [
+            {"event": "init", "init": {"model": "other"}},
+            {"event": "result", "result": {"status": "SUCCESS"}},
+        ],
+        [
+            {"event": "init", "init": {"model": "gemini-test"}},
+            {"event": "result", "result": {"status": "ERROR"}},
+            {"event": "result", "result": {"status": "SUCCESS"}},
+        ],
+        [{"event": "step_update"}, {"event": "result", "result": {"status": "SUCCESS"}}],
+        [{"event": "init", "init": {"model": "gemini-test"}}, {"event": "step_update"}],
+    ],
+)
+def test_gemini_rejects_wrong_model_or_invalid_stream(
+    tmp_path: Path, stream: list[dict[str, object]]
+) -> None:
+    header: dict[str, object] = {
+        "type": "qpdac_input",
+        "harness": "gemini",
+        "model": "gemini-test",
+        "prompt": "Review",
+    }
+    with pytest.raises(QpdaError, match="Antigravity"):
+        first_user_message(_write(tmp_path / "session.jsonl", [header, *stream]))

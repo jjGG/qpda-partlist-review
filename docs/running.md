@@ -1,6 +1,6 @@
 # Running reviews
 
-The **grid** lists who reviews what. Each job pairs one tool, one run (a group of standards) and one model. Four models review the same code independently.
+The **grid** lists who reviews what. Each job pairs one tool, one run (a group of standards) and one model. By default, four models review the same code independently.
 
 ## Choose a comparison set
 
@@ -75,7 +75,7 @@ source .venv/bin/activate
 uv pip install -e .
 ```
 
-Choose **one** set. Each command runs a complete round of primary reviews with one Gemini model.
+Choose **one** set. `qpdac gemini` runs the same Snakemake workflow as `qpdac grid review` with one Gemini model and one job at a time. It leaves your current round selected.
 
 | Comparison | Command |
 | --- | --- |
@@ -86,7 +86,9 @@ Choose **one** set. Each command runs a complete round of primary reviews with o
 
 Add `--dry-run` to check the model, timeout and selected reviews without downloading tools or calling Gemini. Repeat the command after a quota reset to resume. QPDAC keeps the round’s saved model and skips completed reports after checking their prompts and source versions. To switch models, start a new round with `--out` and a new folder.
 
-A successful round writes `gemini-data_import.zip` or `gemini-qpda.zip` beside the checkout. The ZIP contains reports, prompts and model details. Session logs and failed attempts stay in the adjacent folder. This command runs independently of the Snakemake grid. It does not schedule adversary checks or publish the results.
+Share `gemini-data_import.zip` or `gemini-qpda.zip` beside the checkout. It contains each validated `report.md`, `prompt.md` and `run.json`. Sessions and logs stay local. Antigravity omits the prompt text from its stream, so the prompt check compares `prompt.md` with the argument QPDAC recorded when launching `agy`.
+
+For **adversary checks**, add `harness: gemini` and its `model` ID as one entry under `models` in [the review grid](https://github.com/wolski/qpda-partlist-review/blob/main/config/review-grid.yaml) before starting a new round. Run `qpdac grid adversary`. Gemini checks the preceding model’s reports and the next model checks Gemini’s reports.
 
 ## Running in Docker
 
