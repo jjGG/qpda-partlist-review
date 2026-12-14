@@ -65,6 +65,27 @@ flowchart TD
 
 **For reviews and checks, run `qpdac grid adversary` once.** Skip `qpdac grid review` unless you want to stop after primary reviews.
 
+## Run a comparison with Gemini
+
+Use [Google Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) on macOS or Linux. Run `agy` once to sign in, check `/usage`, then exit. Install QPDAC from the repository root.
+
+```bash
+uv venv
+source .venv/bin/activate
+uv pip install -e .
+```
+
+Choose **one** set. Each command runs a complete round of primary reviews with one Gemini model.
+
+| Comparison | Command |
+| --- | --- |
+| Scientific data import | `qpdac gemini --set data_import` |
+| Proteomics downstream analysis | `qpdac gemini --set qpda` |
+
+Choose a model ID from the list or supply `--model`. Add `--dry-run` to list the reviews without downloading tools or calling Gemini. To resume after a quota reset, repeat the command. QPDAC checks saved reports against their prompts and source versions and skips completed work. Use `--out` with a new folder to start a separate round.
+
+A successful round writes `gemini-data_import.zip` or `gemini-qpda.zip` beside the checkout. The ZIP contains reports, prompts and model details. Session logs and failed attempts stay in the adjacent folder. This command runs independently of the Snakemake grid. It does not schedule adversary checks or publish the results.
+
 ## Running in Docker
 
 Keep only the two model server URLs in `../endpoints.json`, beside the checkout. Replace these examples with the internal base URLs. Set `QPDAC_ENDPOINTS` to use a different file.

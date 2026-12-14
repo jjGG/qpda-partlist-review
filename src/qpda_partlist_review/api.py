@@ -7,6 +7,7 @@ from qpda_partlist_review.clones import Clone, clone_tool
 from qpda_partlist_review.deploy import deploy
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data, write_export
+from qpda_partlist_review.gemini import gemini_round
 from qpda_partlist_review.partlist import (
     Chapter,
     Feature,
@@ -74,6 +75,7 @@ __all__ = [
     "fetch_json",
     "find_root",
     "first_user_message",
+    "gemini_round",
     "git_history",
     "load_adversary",
     "load_partlist",

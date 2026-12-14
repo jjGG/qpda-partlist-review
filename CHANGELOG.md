@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- `qpdac gemini --set data_import` and `qpdac gemini --set qpda` run a resumable primary review round through Google Antigravity CLI. The results ZIP includes validated reports, prompts and model details. Session logs stay local.
+
 - One site now serves both comparison sets. The selector and shareable links preserve the current view. Export format 10 includes set membership, scores, review coverage, expected reviewers and reasons for omitted evidence.
 - `qpdac grid`, `clone` and `prompts` accept `--set data_import` or `--set all`. The default remains `qpda`. Shared reviews use a single round manifest and are validated against the original pins and prompts before reuse.
 

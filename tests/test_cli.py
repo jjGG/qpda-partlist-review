@@ -26,6 +26,7 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
         "clone",
         "prompts",
         "grid",
+        "gemini",
         "prepare-round",
         "sync-round",
         "run",

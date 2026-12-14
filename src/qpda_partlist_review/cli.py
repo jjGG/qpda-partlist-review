@@ -27,6 +27,7 @@ from qpda_partlist_review.api import (
     default_replacements,
     deploy,
     find_root,
+    gemini_round,
     load_registry,
     load_round,
     load_tool,
@@ -142,6 +143,40 @@ def _prepare_round(*labels: str, root: RepositoryRoot) -> int:
 def _sync_round(target: str, /, *, root: RepositoryRoot) -> int:
     """Merge compatible manifests and sync new review files both ways with a round folder."""
     sync_round(root, target)
+    return 0
+
+
+@app.command(name="gemini")
+def _gemini(
+    *,
+    set_id: Annotated[Literal["qpda", "data_import"], Parameter(name="--set")] = "qpda",
+    model: str | None = None,
+    out: Path | None = None,
+    dry_run: bool = False,
+    root: RepositoryRoot,
+) -> int:
+    """Run a complete primary review round with Google Antigravity CLI (agy).
+
+    Args:
+        set_id: Comparison set to review.
+        model: Gemini model ID. If omitted, choose once from the available models.
+        out: Round folder. Defaults to ../gemini-<set> beside the checkout.
+        dry_run: Show the full scope without cloning tools or calling Gemini.
+        root: Repository root: ``--root`` or the nearest checkout.
+    """
+    if dry_run:
+        jobs = load_registry(root).select(set_id)
+        for entry, run in jobs:
+            print(f"{entry.tool}/{run.id}")
+        print(f"{len(jobs)} reviews on {len({entry.tool for entry, _ in jobs})} tools")
+        return 0
+
+    def ask() -> str:
+        return input("Enter a Gemini model ID from the list above: ")
+
+    folder = root.parent / f"gemini-{set_id}" if out is None else out.resolve()
+    archive = gemini_round(root, set_id, folder, model, ask)
+    print(f"Review round complete. Share {archive}")
     return 0
 
 
