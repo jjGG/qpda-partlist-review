@@ -13,7 +13,7 @@ Per report (one tool × one run):
 - [ ] Author line: person, harness, model; for a local model also the weights tag or hash and the quantisation
 - [ ] Commit of this repository's skills used
 - [ ] Session file, native format, one per report
-- [ ] `qpda check-prompt` passes: the session's first user message equals the rendered prompt template
+- [ ] `qpdac check-prompt` passes: the session's first user message equals the rendered prompt template
 - [ ] Redactions stated
 - [ ] Run setup stated: fresh empty directory, user-level instruction files off, loaded instruction files listed
 - [ ] "Not run" section: what the agent could not do
@@ -23,7 +23,7 @@ Per pull request:
 - [ ] One tool per pull request
 - [ ] Tool entry: repositories, pinned versions, licences, languages, paper DOIs; nothing else
 - [ ] Every run of the tool's chapters reviewed; standards that do not apply are NA
-- [ ] New feature rows proposed by the reports added to `config/features.tsv`, then `qpda sync`
+- [ ] New feature rows proposed by the reports added to `config/features.tsv`, then `qpdac sync`
 
 Merge gate (for maintainers):
 
