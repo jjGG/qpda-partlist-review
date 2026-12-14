@@ -1,18 +1,19 @@
 VENV_BIN := .venv/bin
 IMAGE ?= qpdac
 QPDAC_HOME ?= $(HOME)/.qpdac-home
-PI_AGENT_DIR ?= $(HOME)/.config/qpda/pi-agent
+QPDAC_ENDPOINTS ?= $(abspath ../endpoints.json)
 HARNESSES ?= all
-# The image runs as the calling user with the checkout and the round folder at their host paths;
-# its home holds uv's cache; pi writes its trust file into the agent folder with the providers.
+# The image runs as the calling user with the checkout and the round folder at their host paths.
+# Its home holds uv's cache. Pi settings live in memory until the container exits.
 # Docker mounts only folders its daemon can read: on a host whose homes are on NFS, keep the
-# checkout, the round, QPDAC_HOME and PI_AGENT_DIR on a local disk.
+# checkout, the round, QPDAC_HOME and QPDAC_ENDPOINTS on a local disk.
 # USER names the caller for getpass, since the image has no passwd entry for the host's uid.
-DOCKER_RUN = mkdir -p $(QPDAC_HOME) && docker run --rm --user $$(id -u):$$(id -g) \
-	--env HOME=/home/qpdac --env USER=$$(id -un) --volume $(QPDAC_HOME):/home/qpdac \
-	--volume $(PI_AGENT_DIR):/home/qpdac/.config/qpda/pi-agent \
+DOCKER_RUN = test -s "$(QPDAC_ENDPOINTS)" && mkdir -p "$(QPDAC_HOME)" && docker run --rm --user $$(id -u):$$(id -g) \
+	--env HOME=/home/qpdac --env USER=$$(id -un) --volume "$(QPDAC_HOME):/home/qpdac" \
+	--volume "$(abspath $(QPDAC_ENDPOINTS)):/run/qpdac-endpoints.json:ro" \
+	--tmpfs "/home/qpdac/.config/qpda/pi-agent:mode=0700,uid=$$(id -u),gid=$$(id -g)" \
 	--volume $(CURDIR):$(CURDIR) --volume $(realpath reviews):$(realpath reviews) \
-	--workdir $(CURDIR) $(IMAGE):current
+	--workdir $(CURDIR) $(IMAGE):current qpdac-prepare-pi /run/qpdac-endpoints.json
 
 .DEFAULT_GOAL := help
 .PHONY: help sync sync-web format format-check lint typecheck deps test check-web test-web build-web \

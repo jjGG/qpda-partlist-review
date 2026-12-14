@@ -70,7 +70,7 @@ Snakemake runs the missing reviews of every tool in `tools/` with the models in 
 
 ### Run the grid in Docker
 
-[GitHub Actions](https://github.com/wolski/qpda-partlist-review/actions/workflows/docker.yml) builds the runtime for ARM64 and AMD64 when the Dockerfile or its workflow changes on `main`. It tests both images before publishing `ghcr.io/wolski/qpda-partlist-review:latest`.
+[GitHub Actions](https://github.com/wolski/qpda-partlist-review/actions/workflows/docker.yml) builds the runtime for ARM64 and AMD64 when the Dockerfile, model settings or Docker workflow change on `main`. It tests both images before publishing `ghcr.io/wolski/qpda-partlist-review:latest`.
 
 Install the image once with `./bin/qpdacdock update`. From the checkout root in each new Bash or tmux shell, select the same round as the workstation and preview its jobs. Replace the example round name with yours.
 
@@ -80,7 +80,8 @@ source ./setup.sh 2026-12-12-entrypoints
 
 `qpdacdock grid all` forwards `grid all` to `qpdac` inside `qpdac:current`. The supplied image runs the `pi` jobs for Qwen and DeepSeek. See [Running in Docker](docs/running.md#running-in-docker) for the workstation jobs and round sync.
 
-Run `source ./setup.sh` without a name to reuse the selected round. Setup uses the sibling directories `../home`, `../pi-agent`, `../site` and `../rounds`. Keep `models.json` and any credentials in the private pi directory outside Git.
+Run `source ./setup.sh` without a name to reuse the selected round. The only host configuration is `../endpoints.json`, with the two private server URLs. The image supplies the model IDs and a 65,536-token output limit for each model.
+
 
 ## Contribute a review
 

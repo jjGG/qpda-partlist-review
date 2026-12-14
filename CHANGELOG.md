@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- The Docker image sets and verifies a 65,536-token output limit for Qwen and DeepSeek. Keep just their server URLs in `../endpoints.json` outside the checkout.
+- `qpdac grid` continues independent jobs after a failure and returns a failing status at the end.
 - `source ./setup.sh [round-name]` prepares a fresh review shell, checks for the local pi configuration and previews the selected round without starting reviews.
 - The checkout includes `bin/qpdacdock` so Docker hosts can update the image and preview reviews without installing Python or uv.
 - `qpdacdock update` and `make image` install the latest GitHub image on this machine and keep the existing image if the download or runtime checks fail. All `qpdacdock` commands require a local Docker socket.

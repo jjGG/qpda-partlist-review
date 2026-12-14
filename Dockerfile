@@ -32,4 +32,5 @@ ENV UV_PYTHON_DOWNLOADS=never \
     UV_LINK_MODE=copy \
     PI_OFFLINE=1
 
-RUN pi --version && uv --version && python3 --version
+COPY --chmod=755 docker/prepare_pi.py /usr/local/bin/qpdac-prepare-pi
+RUN pi --version && uv --version && python3 --version && qpdac-prepare-pi --check

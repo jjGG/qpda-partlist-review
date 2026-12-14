@@ -252,6 +252,7 @@ def test_grid_runs_the_requested_stage(
             "-s",
             "workflow.smk",
             "all",
+            "--keep-going",
             *options,
             "--resources",
             "qwen=2",

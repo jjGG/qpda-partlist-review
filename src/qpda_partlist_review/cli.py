@@ -62,7 +62,7 @@ def _prompts(args: argparse.Namespace, root: Path) -> int:
 
 def _grid(args: argparse.Namespace, root: Path) -> int:
     stage, dry_run = args.stage, args.dry_run
-    command = [sys.executable, "-m", "snakemake", "-s", "workflow.smk", "all"]
+    command = [sys.executable, "-m", "snakemake", "-s", "workflow.smk", "all", "--keep-going"]
     if stage != "all":
         command.extend(["--until", stage])
     command.extend(["-j", "1" if dry_run or stage == "profile" else "6"])

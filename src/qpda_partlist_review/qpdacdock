@@ -38,6 +38,7 @@ if [[ ${1:-} == update ]]; then
         node --version
         uv --version
         pi --version
+        qpdac-prepare-pi --check
     '
     docker image tag "$candidate" "$image"
     docker image inspect --format 'Installed {{.Os}}/{{.Architecture}} {{.Id}}' "$image"
@@ -57,8 +58,10 @@ root=$(pwd -P)
 [[ -L reviews && -d reviews ]] || fail "Select a review round with make round ROUND=/path/to/round"
 round=$(cd reviews && pwd -P)
 home=${QPDAC_HOME:-"$HOME/.qpdac-home"}
-agent=${PI_AGENT_DIR:-"$HOME/.config/qpda/pi-agent"}
+endpoints=${QPDAC_ENDPOINTS:-"${root%/*}/endpoints.json"}
 use_local_docker
+[[ -f "$endpoints" && -r "$endpoints" && -s "$endpoints" ]] || fail "Missing or empty endpoint file: $endpoints"
+if [[ $endpoints != /* ]]; then endpoints="$root/$endpoints"; fi
 mkdir -p "$home/venv"
 home=$(cd "$home" && pwd -P)
 
@@ -68,11 +71,10 @@ options=(
     --env HOME=/home/qpdac --env "USER=$(id -un)" --env "HARNESSES=${HARNESSES:-[pi]}"
     --volume "$home:/home/qpdac" --volume "$root:$root"
     --volume "$home/venv:$root/.venv" --volume "$round:$round"
+    --volume "$endpoints:/run/qpdac-endpoints.json:ro"
+    --tmpfs "/home/qpdac/.config/qpda/pi-agent:mode=0700,uid=$(id -u),gid=$(id -g)"
 )
-if [[ -d "$agent" ]]; then
-    options+=(--volume "$(cd "$agent" && pwd -P):/home/qpdac/.config/qpda/pi-agent")
-fi
 uv_args=(run)
 if [[ -f uv.lock ]]; then uv_args+=(--frozen); fi
 exec docker run "${options[@]}" --workdir "$root" "$image" \
-    uv "${uv_args[@]}" --no-dev --group workflow --group docs qpdac "$@"
+    qpdac-prepare-pi /run/qpdac-endpoints.json uv "${uv_args[@]}" --no-dev --group workflow --group docs qpdac "$@"

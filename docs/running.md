@@ -53,24 +53,30 @@ Until the zip exists, the round folders are the only copy:
 
 ## Running in Docker
 
-Install the image once with `./bin/qpdacdock update`. From the checkout root in each new Bash or tmux shell, preview the round you want to run. Use the same round name on both machines.
+Keep only the two model server URLs in `../endpoints.json`, beside the checkout. Replace these examples with the internal base URLs. Set `QPDAC_ENDPOINTS` to use a different file.
+
+```json
+{
+  "qwen": "http://qwen.example.org:8000/v1",
+  "deepseek": "http://deepseek.example.org:8000/v1"
+}
+```
+
+From the checkout root, pull the release and preview the same round as the workstation.
 
 ```bash
+git pull --ff-only
+./bin/qpdacdock update
 source ./setup.sh 2026-12-12-entrypoints
 ```
 
-**`source ./setup.sh`** adds the launcher to this shell, checks that `../pi-agent/models.json` exists and is readable, then previews the grid. A name selects or creates `../rounds/<name>`. Omit it to keep the selected round. Switch rounds only when the grid is idle.
+**`qpdacdock update`** checks that Pi loads both models with a 65,536-token output limit before switching to the new GitHub image. Docker mounts the URL file read-only. The image writes Pi’s settings in memory for the life of the container.
 
-**`qpdacdock grid all`** starts Qwen and DeepSeek through pi on this machine. Codex and Claude Code use your workstation logins. If the preview lists completed reviews, check the reasons before starting.
+**`source ./setup.sh`** adds the launcher to this shell and previews the selected round. A name selects or creates `../rounds/<name>`. Omit it to reuse the current round. Only switch rounds while the grid is idle.
 
-**`qpdacdock update`** verifies the latest GitHub image before switching `qpdac:current`. Standards and prompts come from the mounted checkout, so those edits need no image update.
+**`qpdacdock grid all`** starts Qwen and DeepSeek. If one job fails, independent reviews continue and the command reports failure at the end. Check the job logs and rerun the command to resume. Codex and Claude Code use the workstation logins.
 
-Setup uses `../home` for `QPDAC_HOME`, `../pi-agent` for `PI_AGENT_DIR` and `../site` for `QPDA_SITE_DIR`. Export a different path before sourcing to override a default. Keep provider settings and credentials outside Git.
-
-- `make docker-<target>` runs `make <target>` in it, as the calling user, with the checkout and the round folder at their host paths; `uv sync` builds `.venv` in the checkout
-- Its home is `~/.qpdac-home` (`QPDAC_HOME`), for uv's cache; the pi agent folder (`PI_AGENT_DIR`, default `~/.config/qpda/pi-agent`) is mounted writable, since pi keeps its trust file there
-- Docker mounts only what its daemon can read: where homes are on NFS, put the checkout, the rounds, `QPDAC_HOME` and `PI_AGENT_DIR` on a local disk
-- No Codex and no Claude Code in the image: their logins are personal
+The checkout supplies the standards and prompts. Setup uses `../home` for the runtime cache and `../site` for the site. Keep the checkout, rounds, cache and URL file on a disk Docker can read.
 
 ## The grid
 
@@ -196,7 +202,7 @@ pi -p --no-context-files --no-skills --no-extensions --no-mcp \
   --model <provider>/<model> "<prompt>"
 ```
 
-pi runs with a separate agent directory, so local host names stay out of the session files. Give the providers neutral names there:
+Docker configures Pi automatically. For a native run, use a separate Pi agent directory and give the providers neutral names. For example, the Qwen entry in `models.json` looks like this.
 
 ```json
 {

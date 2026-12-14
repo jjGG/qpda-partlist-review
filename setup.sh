@@ -15,7 +15,7 @@ fi
 
 # The review host keeps its runtime, model configuration and rounds beside the repo.
 export QPDAC_HOME="${QPDAC_HOME:-${PWD%/*}/home}"
-export PI_AGENT_DIR="${PI_AGENT_DIR:-${PWD%/*}/pi-agent}"
+export QPDAC_ENDPOINTS="${QPDAC_ENDPOINTS:-${PWD%/*}/endpoints.json}"
 export QPDA_SITE_DIR="${QPDA_SITE_DIR:-${PWD%/*}/site}"
 case ":$PATH:" in
     *":$PWD/bin:"*) ;;
@@ -26,8 +26,8 @@ esac
 (
     set -euo pipefail
     IFS=$'\n\t'
-    if [[ ! -r "$PI_AGENT_DIR/models.json" || ! -s "$PI_AGENT_DIR/models.json" ]]; then
-        printf 'Missing or unreadable pi configuration at %s/models.json. Set PI_AGENT_DIR.\n' "$PI_AGENT_DIR" >&2
+    if [[ ! -f "$QPDAC_ENDPOINTS" || ! -r "$QPDAC_ENDPOINTS" || ! -s "$QPDAC_ENDPOINTS" ]]; then
+        printf 'Missing or empty endpoint file: %s. Set QPDAC_ENDPOINTS.\n' "$QPDAC_ENDPOINTS" >&2
         exit 2
     fi
     if (( $# == 1 )); then

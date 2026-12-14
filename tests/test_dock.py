@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from qpda_partlist_review.dock import main
 from support import make_executable
 
 BIN = Path(__file__).resolve().parents[1] / "bin"
+PREPARE_PI = BIN.parent / "docker/prepare_pi.py"
 
 
 @pytest.fixture
@@ -21,7 +25,7 @@ def checkout(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pat
     monkeypatch.chdir(repo / "config")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", f"{tmp_path}:{BIN}:/usr/bin:/bin")
-    for key in ("IMAGE", "HARNESSES", "PI_AGENT_DIR", "QPDAC_HOME"):
+    for key in ("IMAGE", "HARNESSES", "QPDAC_ENDPOINTS", "QPDAC_HOME"):
         monkeypatch.delenv(key, raising=False)
     make_executable(
         tmp_path,
@@ -34,6 +38,7 @@ printf '%s\\n' "$@" > "$HOME/arguments"
 exit "${TEST_RUN_STATUS-17}"
 """,
     )
+    (tmp_path / "endpoints.json").write_text('{"private":"do-not-print"}', encoding="utf-8")
     return repo
 
 
@@ -45,9 +50,6 @@ def setup_checkout(checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPat
     monkeypatch.delenv("QPDA_SITE_DIR", raising=False)
     for name in ("bin", "Makefile", "setup.sh"):
         (checkout / name).symlink_to(BIN.parent / name)
-    agent = tmp_path / "pi-agent"
-    agent.mkdir()
-    (agent / "models.json").write_text('{"private":"do-not-print"}', encoding="utf-8")
     return checkout
 
 
@@ -79,7 +81,8 @@ command -v qpdacdock""",
     assert (tmp_path / "round with spaces").is_dir()
     args = (tmp_path / "arguments").read_text().splitlines()
     assert args[-4:] == ["qpdac", "grid", "all", "--dry-run"]
-    assert f"{tmp_path}/pi-agent:/home/qpdac/.config/qpda/pi-agent" in args
+    assert f"{tmp_path}/endpoints.json:/run/qpdac-endpoints.json:ro" in args
+    assert args[args.index("--tmpfs") + 1].startswith("/home/qpdac/.config/qpda/pi-agent:")
     assert f"{tmp_path}/home:/home/qpdac" in args
     assert f"{target}:{target}" in args
 
@@ -90,7 +93,7 @@ command -v qpdacdock""",
         ("bash ./setup.sh new", "source ./setup.sh"),
         ("source ./setup.sh ../other", "Usage"),
         ("source ./setup.sh one two", "Usage"),
-        ("PI_AGENT_DIR=/missing source ./setup.sh new", "models.json"),
+        ("QPDAC_ENDPOINTS=/missing source ./setup.sh new", "endpoint file"),
     ],
 )
 def test_setup_errors_leave_round_untouched(
@@ -119,6 +122,8 @@ def test_checkout_launcher_without_python(checkout: Path, tmp_path: Path) -> Non
     assert f"{home / 'venv'}:{checkout}/.venv" in command
     assert (home / "venv").is_dir()
     assert command[command.index("qpdac:current") + 1 :] == [
+        "qpdac-prepare-pi",
+        "/run/qpdac-endpoints.json",
         "uv",
         "run",
         "--frozen",
@@ -137,10 +142,10 @@ def test_checkout_launcher_without_python(checkout: Path, tmp_path: Path) -> Non
 def test_mount_overrides_and_literal_arguments(
     checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    home, agent = tmp_path / "docker home", tmp_path / "pi config"
-    agent.mkdir()
+    home, endpoints = tmp_path / "docker home", tmp_path / "private endpoints.json"
+    endpoints.write_text("{}", encoding="utf-8")
     monkeypatch.setenv("QPDAC_HOME", str(home))
-    monkeypatch.setenv("PI_AGENT_DIR", str(agent))
+    monkeypatch.setenv("QPDAC_ENDPOINTS", str(endpoints))
     monkeypatch.setenv("HARNESSES", "all")
     monkeypatch.setenv("IMAGE", "custom")
     monkeypatch.chdir(tmp_path)
@@ -148,7 +153,7 @@ def test_mount_overrides_and_literal_arguments(
     assert main(["--root", str(checkout), *args]) == 17
     command = (tmp_path / "arguments").read_text().splitlines()
     assert f"{home}:/home/qpdac" in command
-    assert f"{agent}:/home/qpdac/.config/qpda/pi-agent" in command
+    assert f"{endpoints}:/run/qpdac-endpoints.json:ro" in command
     assert "custom:current" in command
     assert "HARNESSES=all" in command
     assert "--frozen" not in command
@@ -253,6 +258,64 @@ esac""",
         assert "--pull never --network none sha256:candidate" in verified
         for executable in ("python3", "node", "uv", "pi"):
             assert f"{executable} --version" in verified
+        assert "qpdac-prepare-pi --check" in verified
         assert (tmp_path / "tagged").read_text(
             encoding="utf-8"
         ) == "sha256:candidate custom:current\n"
+
+
+def test_image_settings_match_grid_and_only_take_urls_from_host(tmp_path: Path) -> None:
+    urls = {"qwen": "http://qwen.invalid:8000/v1", "deepseek": "https://deepseek.invalid/v1"}
+    endpoints = tmp_path / "endpoints.json"
+    endpoints.write_text(json.dumps(urls), encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(PREPARE_PI), str(endpoints), sys.executable, "-c", "print('started')"],
+        env={**os.environ, "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == "started"
+    assert "maxTokens=65536" in result.stderr
+    assert ".invalid" not in result.stderr
+    assert json.loads(endpoints.read_text()) == urls
+    settings = tmp_path / ".config/qpda/pi-agent/models.json"
+    providers = json.loads(settings.read_text())["providers"]
+    grid = yaml.safe_load((BIN.parent / "config/review-grid.yaml").read_text())
+    expected = {m["model"] for m in grid["models"] if m["harness"] == "pi"}
+    assert {f"{name}/{p['models'][0]['id']}" for name, p in providers.items()} == expected
+    for name, url in urls.items():
+        provider = providers[f"local-{name}"]
+        assert provider["baseUrl"] == url
+        assert provider["apiKey"] == "unused"
+        assert provider["models"][0]["maxTokens"] == 65_536
+        assert provider["models"][0]["contextWindow"] == 1_048_576
+
+
+@pytest.mark.parametrize(
+    "contents",
+    [
+        "invalid-json",
+        '{"qwen":"http://private.invalid/v1"}',
+        '{"qwen":null,"deepseek":"http://private.invalid/v1"}',
+        '{"qwen":"http://private.invalid/v1","deepseek":"https://name:pass@private.invalid"}',
+        '{"qwen":"http://private.invalid","deepseek":"http://private.invalid","maxTokens":16}',
+    ],
+)
+def test_image_rejects_invalid_endpoint_files_without_echoing_them(
+    tmp_path: Path, contents: str
+) -> None:
+    endpoints = tmp_path / "endpoints.json"
+    endpoints.write_text(contents, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(PREPARE_PI), str(endpoints), sys.executable, "-c", "print('started')"],
+        env={**os.environ, "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "Invalid endpoints.json" in result.stderr
+    assert "private.invalid" not in result.stderr
+    assert not result.stdout
+    assert not (tmp_path / ".config/qpda/pi-agent/models.json").exists()
