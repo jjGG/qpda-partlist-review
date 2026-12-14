@@ -66,9 +66,9 @@ def check_image() -> None:
     with tempfile.TemporaryDirectory() as folder:
         agent = Path(folder)
         configure(agent, {name: f"https://{name}.invalid/v1" for name in MODELS})
-        output = subprocess.check_output(
-            ["pi", "--agent-dir", str(agent), "--list-models", "local-"], text=True
-        )
+        # The pinned Pi executable in the image is independent of the mounted checkout.
+        command = ["/usr/local/bin/pi", "--agent-dir", str(agent), "--list-models", "local-"]
+        output = subprocess.check_output(command, text=True)  # noqa: S603 (fixed image command)
         # Pi prints the context and output sizes in decimal M and K.
         for name, model in MODELS.items():
             expected = [f"local-{name}", model, "1.0M", "65.5K"]
@@ -80,11 +80,11 @@ def check_image() -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         check_image()
-    elif len(sys.argv) < 3:
+    elif not sys.argv[2:]:
         sys.exit("Usage: qpdac-prepare-pi <endpoints.json> <command> [args...]")
     else:
         folder = Path.home() / ".config/qpda/pi-agent"
         configure(folder, load_endpoints(Path(sys.argv[1])))
         os.environ["PI_CODING_AGENT_DIR"] = str(folder)
         print(f"Qwen and DeepSeek: maxTokens={MAX_TOKENS} per reply", file=sys.stderr)
-        os.execvp(sys.argv[2], sys.argv[2:])
+        os.execvp(sys.argv[2], sys.argv[2:])  # noqa: S606 (forward Docker argv without a shell)
