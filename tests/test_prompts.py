@@ -42,13 +42,15 @@ def test_review_prompt_holds_the_task_the_rules_and_the_run(repo: Path) -> None:
     assert [line for line in prompt.splitlines() if line.startswith("#")] == [
         "# Task",
         "# Rules",
+        "# Required standard IDs",
         "# Standards: QPDA standards (synthetic)",
         "## QP1 Normalisation",
         "# Feature rows",
         "## QP1 Normalisation",
         "# Report template",
     ]
-    assert "# Rules\n\nFixture.\n\n# Standards: QPDA standards (synthetic)\n\n" in prompt
+    assert "# Rules\n\nFixture.\n\n# Required standard IDs\n\n" in prompt
+    assert "- `QP1.0`\n- `QP1.1`\n- `QP1.2`\n- `QP1.3`\n\n# Standards:" in prompt
     assert (
         "# Standards: QPDA standards (synthetic)\n\nSynthetic chapter intro.\n\n"
         "## QP1 Normalisation\n\nMaking intensities comparable across samples.\n\n"
@@ -73,11 +75,18 @@ def test_a_run_quotes_every_section_with_its_sub_items(repo: Path) -> None:
         "- [**G1.2**]{#G1_2} Parent item: ([original](../../standards/general.md#L9))\n"
         "    - [**G1.2a**]{#G1_2a} first\n- [**G1.3**]{#G1_3}",
     )
-    replace_in(repo / "config/standards.tsv", "general.md#L8", "general.md#L10")
-    with (repo / "config/standards.tsv").open("a", encoding="utf-8") as table:
-        table.write("G1.2\tG1\tParent\tconfig/standards/general.md#L8\n")
-        table.write("G1.2a\tG1\tFirst\tconfig/standards/general.md#L9\n")
+    replace_in(
+        repo / "config/standards.tsv",
+        "G1.3\tG1\tStatistical terminology\tconfig/standards/general.md#L8",
+        "G1.2\tG1\tParent\tconfig/standards/general.md#L8\n"
+        "G1.2a\tG1\tFirst\tconfig/standards/general.md#L9\n"
+        "G1.3\tG1\tStatistical terminology\tconfig/standards/general.md#L10",
+    )
     prompt = render_prompt(repo, "review", "alpha", "general")
+    checklist = prompt.split("# Required standard IDs\n\n")[1].split("\n\n# Standards:")[0]
+    assert "4 in total" in checklist
+    assert checklist.split("\n\n")[1:] == ["- `G1.0`\n- `G1.2`\n- `G1.2a`\n- `G1.3`"]
+    assert "](" not in checklist
     assert (
         "## G1 Documentation\n\n"
         "- **G1.0** Statistical software should list at least one primary reference.\n"
@@ -106,6 +115,8 @@ def test_standards_keep_their_text_without_links_html_or_anchors(repo: Path) -> 
 def test_adversary_prompt_adds_the_reviewed_run(repo: Path) -> None:
     prompt = render_prompt(repo, "adversary", "alpha", "normalisation", repo / ALPHA_RUN)
     assert prompt.startswith("# Task\n\nCheck one review report with the qpda-adversary-review")
+    assert "# Required standard IDs\n\n" in prompt
+    assert "- `QP1.0`\n- `QP1.1`\n- `QP1.2`\n- `QP1.3`\n\n# Standards:" in prompt
     assert "# Report template\n\nFixture adversary-template.\n\n# Reviewed report\n" in prompt
     report = (repo / ALPHA_RUN / "report.md").read_text(encoding="utf-8").strip()
     assert f"# Reviewed report\n\n```markdown\n{report}\n```\n\n# Prompt check\n" in prompt

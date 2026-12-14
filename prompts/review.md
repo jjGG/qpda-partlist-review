@@ -1,4 +1,4 @@
-Review one run of one tool. This prompt holds everything you need besides the code, in the parts that follow this task: the rules, the run's standards, its feature rows and the report template.
+Review one run of one tool. Use the rules, required standard IDs, standards, feature rows and report template below. Before finishing, check that every listed ID has exactly one verdict.
 
 Tool: {tool}
 Run: {run}

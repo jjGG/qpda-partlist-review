@@ -1,10 +1,10 @@
 """Rendering of a review's self-contained prompt, as plain Markdown in parts.
 
 The prompt holds everything the agent reads besides the code, each part under a ``#`` heading:
-the task from ``prompts/``, the rules from the skill's ``SKILL.md``, the standards (the chapter's
-intro and the full text of each of the run's sections, each a ``##`` heading), the run's feature
-rows and the report template. An adversary prompt adds the reviewed report, its prompt check,
-the scope to check and a digest of the reviewed session.
+the task from ``prompts/``, the rules from the skill's ``SKILL.md``, the required standard IDs,
+the chapter intro and full text of the run's sections, the feature rows and the report template.
+An adversary prompt adds the reviewed report, its prompt check, the scope to check and a digest
+of the reviewed session.
 """
 
 from __future__ import annotations
@@ -112,8 +112,9 @@ def render_prompt(
             ``prompt.md`` and ``session.jsonl``; None for a review.
 
     Returns:
-        The parts Task, Rules, Standards, Feature rows and Report template; for an adversary
-        review also Reviewed report, Prompt check, Scope and Session digest.
+        The task, rules, required standard IDs, standards, feature rows and report template.
+        An adversary review also includes the reviewed report, prompt check, scope and session
+        digest.
 
     Raises:
         QpdaError: If a template, the tool entry, a clone or the reviewed review is missing or
@@ -136,6 +137,7 @@ def render_prompt(
     parts = [
         _part("# Task", task),
         _part(RULES, _without_front_matter(_read(skill / "SKILL.md"))),
+        _required_standard_ids(run_spec),
         _standards(root, run_spec),
         _part("# Feature rows", feature_rows(run_spec, "##")),
         _part("# Report template", _read(skill / TEMPLATE_FILES[kind])),
@@ -190,6 +192,17 @@ def _without_front_matter(content: str) -> str:
         return content
     end = content.index("\n---\n", 4)
     return content[end + len("\n---\n") :]
+
+
+def _required_standard_ids(run: Run) -> str:
+    """List the IDs checked by the report validator, with parents and sub-items at one level."""
+    codes = run.standard_codes()
+    instructions = (
+        f"The review needs one verdict per ID ({len(codes)} in total). "
+        "Count parent standards and sub-items separately."
+    )
+    items = "\n".join(f"- `{code}`" for code in codes)
+    return _part("# Required standard IDs", f"{instructions}\n\n{items}")
 
 
 def _standards(root: Path, run: Run) -> str:

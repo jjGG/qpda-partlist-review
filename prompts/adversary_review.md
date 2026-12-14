@@ -1,4 +1,4 @@
-Check one review report. This prompt holds everything you need besides the code, in the parts that follow this task: the rules, the run's standards, its feature rows, the report template, the reviewed report, its prompt check, the scope to check and the digest of the review session.
+Check one review report. The rules, required standard IDs, standards, feature rows and report template follow. The reviewed report, prompt check, scope and session digest come last.
 
 Tool: {tool}
 Run: {run}
