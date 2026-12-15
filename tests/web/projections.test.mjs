@@ -107,10 +107,12 @@ test('a section lists its features per tool; the chapter its proposed features a
     [['alpha', 'Normalisation', null, 'Docs say mean.'], ['alpha', 'Normalisation', 'QP1.1', 'Drops NA silently.']])
 })
 
-test('the six main tabs group the review configuration and disagreements under Configuration', () => {
+test('Downloads is a main tab and Configuration groups the review settings and disagreements', () => {
   const overview = navigation(DATA, { view: 'overview', model: null })
   assert.deepEqual(overview.primary.map(tab => tab.label),
-    ['Overview', 'Repositories', 'Comparison', 'Features', 'Reviews', 'Configuration'])
+    ['Overview', 'Repositories', 'Comparison', 'Features', 'Reviews', 'Downloads', 'Configuration'])
+  assert.deepEqual(overview.primary[5].route, { view: 'downloads' })
+  assert.deepEqual(navigation(DATA, { view: 'downloads' }).configuration, [])
   assert.equal(overview.primary[3].route.mode, 'matrix')
   assert.deepEqual(overview.configuration, [])
   const config = navigation(DATA, overview.primary.at(-1).route)

@@ -451,3 +451,30 @@ table.matrix.transposed td.excluded > button > .mark { opacity: 0.5; }
 .cell-toggle:hover, .cell-toggle[aria-expanded="true"] { border-color: var(--line); background: #ffffff; }
 table.matrix.transposed.features thead th, table.matrix.transposed.features td { white-space: normal; min-width: 8rem; max-width: 14rem; }
 table.matrix.transposed.features td code { overflow-wrap: anywhere; }
+
+/* Downloads */
+.downloads { max-width: 720px; }
+.downloads p { margin: 6px 0; }
+.downloads .download-action { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+.downloads .site-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 5px;
+  color: var(--paper);
+  background: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.downloads .site-download:hover { text-decoration: underline; }
+.downloads h3 { border-top: 1px solid var(--line); padding-top: 14px; }
+.downloads pre {
+  padding: 12px;
+  margin: 10px 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

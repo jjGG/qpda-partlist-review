@@ -255,7 +255,7 @@ export interface Export {
   scores: Score[]
 }
 
-export type ViewId = 'overview' | 'repositories' | 'comparison' | 'chapters' | 'prompts' | 'reviews' | 'disagreements' | 'tools' | 'catalog' | 'tables'
+export type ViewId = Route['view']
 
 /** What the address names: a view and its selection. */
 export type Route =
@@ -265,6 +265,7 @@ export type Route =
   | { view: 'chapters'; chapter: string; line: number | null }
   | { view: 'prompts'; run: string; tool: string | null; model: string | null }
   | { view: 'reviews' }
+  | { view: 'downloads' }
   | { view: 'disagreements' }
   | { view: 'tools'; tool: string }
   | { view: 'catalog'; mode: 'matrix' | 'features' | 'terms'; term: { snapshot: string; id: string } | null }

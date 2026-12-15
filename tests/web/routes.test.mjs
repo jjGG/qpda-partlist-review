@@ -16,6 +16,7 @@ test('routes survive a round trip through the address', () => {
     { view: 'prompts', run: 'eda', tool: null, model: null },
     { view: 'prompts', run: 'eda', tool: 'dapar', model: 'codex-gpt-6-2-sol' },
     { view: 'reviews' },
+    { view: 'downloads' },
     { view: 'disagreements' },
     { view: 'tools', tool: 'dapar' },
     { view: 'catalog', mode: 'matrix', term: null },

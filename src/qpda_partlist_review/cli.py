@@ -441,13 +441,13 @@ def _build_site(*, root: RepositoryRoot, set_id: SetOption = None) -> int:
                 work / "docs",
                 ignore=shutil.ignore_patterns("site-src", "site", ".cache"),
             )
-            if status := _build_round(work):
+            if status := _build_round(work, include_zip=False):
                 return status
     print(publish_sets(root))
     return 0
 
 
-def _build_round(root: Path) -> int:
+def _build_round(root: Path, *, include_zip: bool = True) -> int:
     """Build and publish one round from a consistent workspace."""
     print(stage_site(root))
     result = run_process(
@@ -458,7 +458,7 @@ def _build_round(root: Path) -> int:
     site = root / PUBLISHED_SITE
     if site.is_dir():
         shutil.rmtree(site)
-    print(publish_site(root, site))
+    print(publish_site(root, site, include_zip=include_zip))
     return 0
 
 

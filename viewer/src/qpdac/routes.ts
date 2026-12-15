@@ -3,7 +3,7 @@ import type { Route } from './types.js'
 // The address names the view and its selection, so any view, chapter or tool can be shared:
 // #/overview?model=<label>, #/repositories, #/comparison/<chapter>?section=<id>&tool=<tool>, #/chapters/<chapter>?line=<n>,
 // #/prompts/<run>?tool=<tool>&model=<label>,
-// #/reviews, #/disagreements,
+// #/reviews, #/downloads, #/disagreements,
 // #/tools/<tool>, #/catalog?view=terms&snapshot=<id>&term=<id>, #/tables/<table>.
 
 /** What an address falls back to: the first chapter, run, tool and table. */
@@ -26,6 +26,7 @@ export function parseRoute (hash: string, defaults: Defaults): Route {
     case 'prompts': return { view, run: item || defaults.run, tool: query.get('tool'), model: query.get('model') }
     case 'repositories': return { view }
     case 'reviews': return { view }
+    case 'downloads': return { view }
     case 'disagreements': return { view }
     case 'tools': return { view, tool: item || defaults.tool }
     case 'tables': return { view, table: item || defaults.table }
@@ -71,6 +72,7 @@ function routePath (route: Route): string {
     case 'prompts': return withQuery(`#/prompts/${encodeURIComponent(route.run)}`, { tool: route.tool, model: route.model })
     case 'repositories': return '#/repositories'
     case 'reviews': return '#/reviews'
+    case 'downloads': return '#/downloads'
     case 'disagreements': return '#/disagreements'
     case 'tools': return `#/tools/${encodeURIComponent(route.tool)}`
     case 'tables': return `#/tables/${encodeURIComponent(route.table)}`

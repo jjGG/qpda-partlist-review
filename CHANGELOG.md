@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- The Downloads tab offers one ZIP with all published comparisons, reports, prompts, session files and guides. It also links to the selected comparison’s JSON export.
+
 - Gemini uses the shared runner and Snakemake workflow for primary and adversary reviews. The `qpdac gemini` shortcut runs only primary reviews. Use a fresh `--out` folder for rounds started with the old standalone command.
 
 - Set the Gemini model and timeout per review in [config/gemini.yaml](config/gemini.yaml). Preview both with `qpdac gemini --dry-run`.

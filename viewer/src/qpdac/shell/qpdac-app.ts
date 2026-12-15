@@ -9,6 +9,7 @@ import { catalogView, termAnchor } from './catalog.js'
 import { chaptersView } from './chapters.js'
 import { comparisonView, openKey } from './comparison.js'
 import { disagreementsView } from './disagreements.js'
+import { downloadsView } from './downloads.js'
 import { overviewView } from './overview.js'
 import { promptsView } from './prompts.js'
 import { repositoriesView } from './repositories.js'
@@ -103,6 +104,7 @@ export class QpdacApp extends LitElement {
       case 'chapters': return chaptersView(data, route.chapter)
       case 'prompts': return promptsView(data, route.run, route.tool, route.model)
       case 'reviews': return reviewsView(data)
+      case 'downloads': return downloadsView(data)
       case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)
       case 'tables': return tablesView(data, route.table)

@@ -323,6 +323,21 @@ def test_publish_writes_viewer_export_and_guides(
     index = (site / "rounds" / "index.html").read_text(encoding="utf-8")
     newer = index.index('href="qpdac-reviews-2026-12-20.zip"')
     assert newer < index.index('href="qpdac-reviews-2026-12-11.zip"')
+    _check_site_download(site)
+
+
+def _check_site_download(site: Path) -> None:
+    """The download contains exactly the public files under one site/ folder."""
+    download = site / "qpdac-site.zip"
+    with ZipFile(download) as archive:
+        expected = {
+            "site/" + path.relative_to(site).as_posix(): path
+            for path in site.rglob("*")
+            if path.is_file() and path != download
+        }
+        assert sorted(archive.namelist()) == sorted(expected)
+        for name, path in expected.items():
+            assert archive.read(name) == path.read_bytes()
 
 
 def test_publish_without_rounds_says_so(repo: Path) -> None:
@@ -647,6 +662,8 @@ def test_site_retains_other_sets_across_rebuilds(
     assert main(base) == 0
     site = separate / "build/site"
     assert 'data-sets="qpda second"' in (site / "index.html").read_text()
+    _check_site_download(site)
+    assert not (separate / "output/qpda/site/qpdac-site.zip").exists()
     primary = site / "sets/qpda/data/qpdac.json"
     other = site / "sets/second/data/qpdac.json"
     assert len(json.loads(primary.read_text())["reviews"]) == 3
@@ -656,6 +673,7 @@ def test_site_retains_other_sets_across_rebuilds(
     assert main([*base, "--set", "second"]) == 0
     assert primary.read_bytes() == original
     assert not json.loads(other.read_text())["reviews"]
+    _check_site_download(site)
     (separate / "output/second/reviews/round.json").unlink()
     assert main(base) == 2
     assert primary.read_bytes() == original

@@ -22,6 +22,7 @@ export function navigation (data: Export, route: Route): { primary: Tab[]; confi
       { label: 'Comparison', route: { view: 'comparison', chapter, section: null, tool: null } },
       { label: 'Features', route: { view: 'catalog', mode: 'matrix', term: null } },
       { label: 'Reviews', route: { view: 'reviews' } },
+      { label: 'Downloads', route: { view: 'downloads' } },
       { label: 'Configuration', route: active ? route : chapters.route }
     ],
     configuration: active ? configuration : []

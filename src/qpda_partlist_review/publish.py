@@ -15,6 +15,7 @@ from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from loguru import logger
 
@@ -48,7 +49,18 @@ VIEW_PORT = 8102
 """Port of ``qpdac view``."""
 
 
-def publish_site(root: Path, site: Path) -> Path:
+def _write_site_zip(site: Path) -> None:
+    """Archive the finished public tree outside it so the ZIP cannot include itself."""
+    with TemporaryDirectory(dir=site.parent) as tmp:
+        download = Path(tmp) / "qpdac-site.zip"
+        with ZipFile(download, "w", ZIP_DEFLATED) as archive:
+            for path in sorted(site.rglob("*")):
+                if path.is_file():
+                    archive.write(path, Path("site") / path.relative_to(site))
+        download.replace(site / download.name)
+
+
+def publish_site(root: Path, site: Path, *, include_zip: bool = True) -> Path:
     """Write the viewer, the export, the guides and the round zips into ``site``.
 
     The viewer goes to ``site``, the export to ``site/data``, the guides to ``site/docs`` and
@@ -57,6 +69,7 @@ def publish_site(root: Path, site: Path) -> Path:
     Args:
         root: Repository root.
         site: Folder to write; it must be empty or not exist.
+        include_zip: Skip the download for intermediate rounds of a combined site.
 
     Returns:
         The site folder.
@@ -79,6 +92,8 @@ def publish_site(root: Path, site: Path) -> Path:
     write_export(root, site / DATA_DIR)
     shutil.copytree(guides, site / DOCS_DIR)
     _copy_rounds(root / SNAPSHOT_DIR, site / ROUNDS_DIR)
+    if include_zip:
+        _write_site_zip(site)
     return site
 
 
@@ -162,6 +177,7 @@ def publish_sets(root: Path) -> Path:
             ),
             encoding="utf-8",
         )
+        _write_site_zip(staging)
         if site.exists():
             site.rename(Path(tmp) / "previous")
         staging.rename(site)
