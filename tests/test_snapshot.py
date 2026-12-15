@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import zipfile
 from datetime import UTC, datetime
@@ -11,7 +12,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.snapshot import write_snapshot
+from qpda_partlist_review.export import export_data
+from qpda_partlist_review.snapshot import archive_export, write_snapshot
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN
 
 pytestmark = pytest.mark.usefixtures("verified")
@@ -46,8 +48,10 @@ def test_snapshot_holds_the_compared_tools_reviews_and_the_export(
         (repo / "tools/beta.yaml").read_text(encoding="utf-8").replace("tool: beta", "tool: gamma")
     )
     (repo / "tools/archived/gamma.yaml").write_text(entry, encoding="utf-8")
+    (repo / ALPHA_RUN / "private.txt").write_text("Private notes", encoding="utf-8")
     path = write_snapshot(repo, tmp_path / "out", now=NOW)
-    assert path == tmp_path / "out" / "qpdac-reviews-2026-12-10.zip"
+    assert path.parent == tmp_path / "out"
+    assert re.fullmatch(r"qpdac-reviews-20261210T170000Z-[0-9a-f]{16}\.zip", path.name)
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
         readme = archive.read("README.md").decode("utf-8")
@@ -61,6 +65,7 @@ def test_snapshot_holds_the_compared_tools_reviews_and_the_export(
         "config/set_tools.tsv",
         "config/set_chapters.tsv",
     } <= names
+    assert not any(name.endswith("private.txt") for name in names)
     assert export["sets"][0]["id"] == "qpda"
     assert not any(name.startswith("reviews/gamma/") for name in names)
     assert export["build"]["generated"] == "2026-12-10T17:00:00Z"
@@ -84,4 +89,33 @@ def test_a_local_model_host_stops_the_snapshot(repo: Path, tmp_path: Path, host:
         QpdaError, match=rf"local model host: {ALPHA_RUN.as_posix()}/session\.jsonl"
     ):
         write_snapshot(repo, tmp_path / "out", now=NOW)
+    assert not (tmp_path / "out").exists()
+
+
+def test_snapshot_is_immutable_and_only_changes_with_the_data(repo: Path, tmp_path: Path) -> None:
+    folder = tmp_path / "published"
+    first = write_snapshot(repo, folder, now=NOW)
+    original = first.read_bytes()
+    (repo / "docs").mkdir()
+    (repo / "docs" / "viewer.md").write_text("New viewer", encoding="utf-8")
+    assert write_snapshot(repo, folder, now=NOW.replace(hour=18)) == first
+    assert first.read_bytes() == original
+    with (repo / ALPHA_RUN / "session.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write("{}\n")
+    second = write_snapshot(repo, folder, now=NOW)
+    assert second != first
+    assert first.read_bytes() == original
+    assert set(folder.glob("*.zip")) == {first, second}
+    with zipfile.ZipFile(second) as archive:
+        assert archive.read(f"{ALPHA_RUN.as_posix()}/session.jsonl").endswith(b"{}\n")
+        assert not any(
+            name.startswith(("docs/", "assets/", "site/")) for name in archive.namelist()
+        )
+
+
+def test_missing_published_prompt_stops_archiving(repo: Path, tmp_path: Path) -> None:
+    data = export_data(repo, NOW)
+    (repo / ALPHA_RUN / "prompt.md").unlink()
+    with pytest.raises(QpdaError, match=r"missing review evidence: .*prompt.md"):
+        archive_export(repo, tmp_path / "out", data)
     assert not (tmp_path / "out").exists()

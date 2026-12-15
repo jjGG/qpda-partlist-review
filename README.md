@@ -77,8 +77,12 @@ qpdac grid all
 Each set keeps its own manifest, reviews, generated prompts, logs and published results under `output/<set>/`. Snakemake runs missing reviews and checks, updates tool profiles and builds the local site in `build/site/`. Use `qpdac build-site --set data_import` to update one set while serving both. Each adversary check can start when its own report and session are ready, while other reviews continue.
 
 - `qpdac view` serves the local site at `localhost:8102`.
-- `qpdac snapshot` archives the round, including sessions. Run `qpdac build-site` to include the new archive on the site.
+- `qpdac snapshot --set qpda` saves a version without rebuilding the site.
 - `qpdac deploy` publishes the built site to the configured server.
+
+In **Downloads**, choose a comparison and a UTC timestamp. The ZIP contains the prompts, reports, adversary checks, run records, sessions and comparison JSON. You can also download the JSON alone.
+
+`qpdac build-site` saves each changed comparison in `output/versions/<set>/`. Keep this folder when switching rounds. A content hash distinguishes versions created in the same second. Use `qpdac build-site --viewer-only` to update the viewer while preserving each export’s timestamp, files and links.
 
 See [Running reviews](docs/running.md) for the workflow diagram, model pairings and what to rerun after editing Markdown.
 

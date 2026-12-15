@@ -453,28 +453,32 @@ table.matrix.transposed.features thead th, table.matrix.transposed.features td {
 table.matrix.transposed.features td code { overflow-wrap: anywhere; }
 
 /* Downloads */
-.downloads { max-width: 720px; }
-.downloads p { margin: 6px 0; }
-.downloads .download-action { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
-.downloads .site-download {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border-radius: 5px;
-  color: var(--paper);
-  background: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-}
-.downloads .site-download:hover { text-decoration: underline; }
-.downloads h3 { border-top: 1px solid var(--line); padding-top: 14px; }
-.downloads pre {
-  padding: 12px;
-  margin: 10px 0;
-  background: var(--panel);
-  border: 1px solid var(--line);
+.downloads { max-width: 1040px; }
+.downloads .table-scroll { margin: 18px 0; }
+.downloads table { width: 100%; white-space: nowrap; }
+.downloads table th, .downloads table td { padding: 12px; }
+.downloads thead { background: var(--panel); }
+.downloads time, .downloads td { font-variant-numeric: tabular-nums; }
+.downloads .current-version {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
   border-radius: 4px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  background: var(--level-0);
+  color: var(--accent);
+  font-size: 12px;
 }
+.downloads .evidence-download {
+  display: inline-block;
+  margin-right: 14px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.downloads .evidence-download:hover { text-decoration: underline; }
+.downloads summary { cursor: pointer; }
+.downloads .checksum { display: block; width: 18ch; white-space: normal; overflow-wrap: anywhere; }
+.downloads p { margin: 6px 0; max-width: 96ch; }

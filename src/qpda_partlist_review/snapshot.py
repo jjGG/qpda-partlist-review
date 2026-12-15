@@ -1,13 +1,8 @@
-"""A review round as one zip for Zenodo: the reviews of the compared tools, with the export.
-
-The zip holds every file under ``reviews/<tool>/`` for the tools in ``tools/`` (reports,
-adversary reviews, prompts, run records and the agent sessions, which git does not keep), the
-export ``qpdac.json`` and a README. It is checked before it is written: each run needs its
-session, and no file may name a host of the local model servers.
-"""
+"""Version published comparison data and its evidence independently of the viewer."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import zipfile
@@ -19,7 +14,7 @@ from qpda_partlist_review.assemble import Evidence
 from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, export_data
-from qpda_partlist_review.fields import as_mapping
+from qpda_partlist_review.fields import as_mapping, mapping, mappings, text
 from qpda_partlist_review.redact import pi_endpoint_replacements
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
 from qpda_partlist_review.rounds import ROUND, load_round
@@ -59,40 +54,63 @@ def write_review_zip(root: Path, comparison: str, label: str, folder: Path) -> P
 
 
 def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Path:
-    """Write the round's zip, ``qpdac-reviews-<date>.zip``, into ``folder``.
+    """Archive the current evidence once, preserving earlier versions in the same folder."""
+    runs = (
+        path.parent
+        for tool in tool_ids(root)
+        for path in (root / REVIEWS_DIR / tool).rglob("*.md")
+        if path.name in (REPORT_FILE, ADVERSARY_FILE)
+    )
+    missing = [str(run.relative_to(root)) for run in runs if not (run / SESSION_FILE).is_file()]
+    if missing:
+        msg = f"runs without {SESSION_FILE}: {_shown(missing)}"
+        raise QpdaError(msg)
+    return archive_export(root, folder, export_data(root, now))
 
-    Args:
-        root: Repository root.
-        folder: Folder for the zip, created if missing.
-        now: Time to record as the export time; defaults to the current time. Its date names
-            the zip.
 
-    Returns:
-        The zip.
+def _evidence_paths(data: Json) -> set[Path]:
+    """Select only the public primary and adversary reports and their accompanying files."""
+    reports: list[Path] = []
+    for row, where in mappings(data, "reviews", EXPORT_FILE):
+        reports.append(Path(text(row, "report", where)))
+        for check, location in mappings(row, "adversaries", where):
+            reports.append(Path(text(check, "report", location)))
+    return {
+        path.parent / name
+        for path in reports
+        for name in (path.name, PROMPT_FILE, RUN_INFO_FILE, SESSION_FILE)
+    }
 
-    Raises:
-        QpdaError: If a run lacks its session, a file names a local model host, or the export
-            fails; nothing is written then.
-    """
-    data = export_data(root, now)
-    tools = tool_ids(root)
+
+def _version(root: Path, files: list[Path], data: Json) -> str:
+    """Identify the exported data and evidence independently of the viewer build."""
+    results = {key: value for key, value in data.items() if key != "build"}
+    digest = hashlib.sha256(json.dumps(results, sort_keys=True).encode())
+    for path in files:
+        digest.update(path.relative_to(root).as_posix().encode())
+        with path.open("rb") as stream:
+            digest.update(hashlib.file_digest(stream, "sha256").digest())
+    return digest.hexdigest()[:16]
+
+
+def _checked_files(root: Path, data: Json) -> list[Path]:
+    """Reject missing evidence and local host names before archiving public files."""
+    allowed = _evidence_paths(data)
     files = [
         path
-        for tool in tools
-        for path in sorted((root / REVIEWS_DIR / tool).rglob("*"))
-        if path.is_file()
+        for tool in tool_ids(root)
+        for path in (root / REVIEWS_DIR / tool).rglob("*")
+        if path.is_file() and path.relative_to(root) in allowed
     ]
+    missing = sorted(allowed - {path.relative_to(root) for path in files})
+    if missing:
+        msg = f"missing review evidence: {_shown([str(path) for path in missing])}"
+        raise QpdaError(msg)
     files.extend(
         root / "config" / name for name in ("sets.tsv", "set_tools.tsv", "set_chapters.tsv")
     )
     if (root / ROUND).is_file():
         files.append(root / ROUND)
-    runs = [path.parent for path in files if path.name in (REPORT_FILE, ADVERSARY_FILE)]
-    missing = [run for run in runs if not (run / SESSION_FILE).is_file()]
-    if missing:
-        names = [str(run.relative_to(root)) for run in missing]
-        msg = f"runs without {SESSION_FILE}: {_shown(names)}"
-        raise QpdaError(msg)
     hosts = _model_hosts()
     leaks = [
         f"{path.relative_to(root)} ({match})"
@@ -102,15 +120,33 @@ def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Pat
     if leaks:
         msg = f"files naming a local model host: {_shown(leaks)}"
         raise QpdaError(msg)
-    build = as_mapping(data.get("build")) or {}
-    date = str(build.get("generated"))[:10]
+    return sorted(files)
+
+
+def archive_export(root: Path, folder: Path, data: Json) -> Path:
+    """Return an immutable ZIP of the given export and its eligible evidence.
+
+    A rebuild of unchanged data reuses the original timestamp and archive bytes.
+    """
+    selected = _checked_files(root, data)
+    version = _version(root, selected, data)
+    existing = next(folder.glob(f"qpdac-reviews-*-{version}.zip"), None)
+    if existing:
+        return existing
+    generated = text(mapping(data["build"], "build"), "generated", "build")
+    reports = [p for p in selected if p.name in (REPORT_FILE, ADVERSARY_FILE)]
+    tools = sorted({path.relative_to(root).parts[1] for path in reports})
+    stamp = generated.replace("-", "").replace(":", "")
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"qpdac-reviews-{date}.zip"
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for file in files:
-            archive.write(file, file.relative_to(root).as_posix())
-        archive.writestr(EXPORT_FILE, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
-        archive.writestr("README.md", _readme(data, date, tools, len(runs)))
+    path = folder / f"qpdac-reviews-{stamp}-{version}.zip"
+    with TemporaryDirectory(dir=folder) as tmp:
+        pending = Path(tmp) / path.name
+        with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as archive:
+            for file in selected:
+                archive.write(file, file.relative_to(root).as_posix())
+            archive.writestr(EXPORT_FILE, json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+            archive.writestr("README.md", _readme(data, generated, tools, len(reports)))
+        path.hardlink_to(pending)
     return path
 
 
@@ -137,7 +173,7 @@ def _readme(data: Json, date: str, tools: list[str], runs: int) -> str:
     dirty = " (with uncommitted changes)" if build.get("dirty") else ""
     return f"""# QPDAC review round {date}
 
-QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares downstream analysis tools for quantitative proteomics against chapters of standards, rOpenSci's and QPDA's own. AI agents review each run, a set of sections of one chapter, of each tool at a pinned version: every standard of its sections judged Y, N or NA, and the feature rows of its sections; a second model checks each review.
+This archive contains the comparison and the evidence behind it. Each review assesses a pinned version of one tool against a set of standards. Where available, an adversary review records a second model's assessment.
 
 - Round: {date}
 - Repository: {data.get("repository")}, commit {commit}{dirty}
@@ -146,7 +182,7 @@ QPDAC, the Quantitative Proteomics Downstream Analysis Comparison, compares down
 
 ## Layout
 
-- `{EXPORT_FILE}` contains eligible reports, set-specific scores and coverage. Its `issues` list explains why preserved records were omitted.
+- `{EXPORT_FILE}` contains eligible reports, set-specific scores and coverage. Its `issues` list explains any omissions.
 - `config/sets.tsv`, `config/set_tools.tsv` and `config/set_chapters.tsv` define the comparison sets.
 - `reviews/round.json` records the intended reviewers, adversary assignments and resolved commits for rounds with a manifest.
 - `reviews/<tool>/<run>/<harness>-<model>/`: one review

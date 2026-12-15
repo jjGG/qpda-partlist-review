@@ -9,20 +9,24 @@ locally and ``qpdac deploy`` copies it to the web host.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shutil
 from functools import partial
 from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZipFile
 
 from loguru import logger
 
 from qpda_partlist_review.errors import QpdaError
-from qpda_partlist_review.export import write_export
+from qpda_partlist_review.export import EXPORT_FILE, Json, write_export
+from qpda_partlist_review.fields import mapping, text
 from qpda_partlist_review.sets import load_registry
-from qpda_partlist_review.snapshot import SNAPSHOT_DIR
+from qpda_partlist_review.snapshot import SNAPSHOT_DIR, archive_export
+from qpda_partlist_review.workflow import set_workspace
 
 WEB_ROOT = Path(__file__).parent / "viewer" / "web"
 """The built viewer, which ``make build-web`` copies here from ``viewer/``."""
@@ -49,18 +53,7 @@ VIEW_PORT = 8102
 """Port of ``qpdac view``."""
 
 
-def _write_site_zip(site: Path) -> None:
-    """Archive the finished public tree outside it so the ZIP cannot include itself."""
-    with TemporaryDirectory(dir=site.parent) as tmp:
-        download = Path(tmp) / "qpdac-site.zip"
-        with ZipFile(download, "w", ZIP_DEFLATED) as archive:
-            for path in sorted(site.rglob("*")):
-                if path.is_file():
-                    archive.write(path, Path("site") / path.relative_to(site))
-        download.replace(site / download.name)
-
-
-def publish_site(root: Path, site: Path, *, include_zip: bool = True) -> Path:
+def publish_site(root: Path, site: Path, *, history: Path | None = None) -> Path:
     """Write the viewer, the export, the guides and the round zips into ``site``.
 
     The viewer goes to ``site``, the export to ``site/data``, the guides to ``site/docs`` and
@@ -69,7 +62,7 @@ def publish_site(root: Path, site: Path, *, include_zip: bool = True) -> Path:
     Args:
         root: Repository root.
         site: Folder to write; it must be empty or not exist.
-        include_zip: Skip the download for intermediate rounds of a combined site.
+        history: Persistent folder for versions of this comparison across rounds.
 
     Returns:
         The site folder.
@@ -91,18 +84,55 @@ def publish_site(root: Path, site: Path, *, include_zip: bool = True) -> Path:
     shutil.copytree(WEB_ROOT, site, dirs_exist_ok=True)
     write_export(root, site / DATA_DIR)
     shutil.copytree(guides, site / DOCS_DIR)
-    _copy_rounds(root / SNAPSHOT_DIR, site / ROUNDS_DIR)
-    if include_zip:
-        _write_site_zip(site)
+    publish_versions(root, site, history or root / SNAPSHOT_DIR)
     return site
 
 
-def _copy_rounds(snapshots: Path, folder: Path) -> None:
-    """Copy the round zips into ``folder`` with an index page listing them, newest first."""
-    zips = sorted(snapshots.glob(ROUND_ZIPS), reverse=True)
-    folder.mkdir()
-    for path in zips:
-        shutil.copy2(path, folder / path.name)
+def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
+    """Offer the exact JSON from each ZIP, including archives from earlier export formats."""
+    with ZipFile(path) as archive:
+        raw = archive.read(EXPORT_FILE)
+        names = archive.namelist()
+    data = mapping(json.loads(raw), EXPORT_FILE)
+    generated = text(mapping(data["build"], "build"), "generated", "build")
+    document = path.with_suffix(".json")
+    document.write_bytes(raw)
+    active = current is not None and path.name == current.name
+    if active:
+        export.write_bytes(raw)
+    with path.open("rb") as stream:
+        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    return {
+        "generated": generated,
+        "current": active,
+        "zip": path.name,
+        "json": document.name,
+        "bytes": path.stat().st_size,
+        "sha256": checksum,
+        "reviews": sum(name.endswith("/report.md") for name in names),
+        "checks": sum(name.endswith("/adversary.md") for name in names),
+    }
+
+
+def publish_versions(root: Path, site: Path, history: Path) -> None:
+    """Keep review data across viewer builds and expose one version list per comparison."""
+    export = site / DATA_DIR / EXPORT_FILE
+    data = mapping(json.loads(export.read_text(encoding="utf-8")), EXPORT_FILE)
+    history.mkdir(parents=True, exist_ok=True)
+    for old in (root / SNAPSHOT_DIR).glob(ROUND_ZIPS):
+        if not (history / old.name).exists():
+            shutil.copy2(old, history / old.name)
+    current = archive_export(root, history, data) if data["reviews"] else None
+    folder = site / ROUNDS_DIR
+    folder.mkdir(exist_ok=True)
+    versions: list[Json] = []
+    for path in sorted(history.glob(ROUND_ZIPS)):
+        copy = folder / path.name
+        shutil.copy2(path, copy)
+        versions.append(_version_entry(copy, current, export))
+    versions.sort(key=lambda item: str(item["generated"]), reverse=True)
+    (folder / "versions.json").write_text(json.dumps(versions, indent=2) + "\n", encoding="utf-8")
+    zips = [folder / str(item["zip"]) for item in versions]
     (folder / "index.html").write_text(_rounds_page(zips), encoding="utf-8")
 
 
@@ -160,6 +190,10 @@ def publish_sets(root: Path) -> Path:
             if not (source / DATA_DIR / "qpdac.json").is_file():
                 msg = f"Missing published results for {group.id}. Run qpdac build-site."
                 raise QpdaError(msg)
+            if not (source / ROUNDS_DIR / "versions.json").is_file():
+                # Index pre-versioning exports once, preserving their original UTC timestamp.
+                with set_workspace(root, group.id) as work:
+                    publish_versions(work, source, root / "output/versions" / group.id)
             ids.append(group.id)
             target = staging / "sets" / group.id
             for name in (DATA_DIR, DOCS_DIR, ROUNDS_DIR):
@@ -170,6 +204,9 @@ def publish_sets(root: Path) -> Path:
                 f'content="0; url=../../#/overview?set={escape(group.id)}">',
                 encoding="utf-8",
             )
+        if not ids:
+            msg = "No published comparisons. Run qpdac build-site first."
+            raise QpdaError(msg)
         index = staging / "index.html"
         index.write_text(
             index.read_text(encoding="utf-8").replace(
@@ -177,7 +214,6 @@ def publish_sets(root: Path) -> Path:
             ),
             encoding="utf-8",
         )
-        _write_site_zip(staging)
         if site.exists():
             site.rename(Path(tmp) / "previous")
         staging.rename(site)

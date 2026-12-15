@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -270,7 +271,7 @@ def test_snapshot_prints_the_zip_relative_to_the_root(
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi-agent"))
     assert main(["--root", str(repo), "snapshot", "--out", "round"]) == 0
     printed = capsys.readouterr().out.strip()
-    assert re.fullmatch(r"round/qpdac-reviews-\d{4}-\d{2}-\d{2}\.zip", printed)
+    assert re.fullmatch(r"round/qpdac-reviews-\d{8}T\d{6}Z-[0-9a-f]{16}\.zip", printed)
     assert (repo / printed).is_file()
 
 
@@ -308,36 +309,39 @@ def test_publish_writes_viewer_export_and_guides(
     snapshots = repo / "build" / "snapshots"
     snapshots.mkdir(parents=True)
     for name in ("qpdac-reviews-2026-12-11.zip", "qpdac-reviews-2026-12-20.zip", "notes.txt"):
-        (snapshots / name).write_bytes(b"zip")
+        with ZipFile(snapshots / name, "w") as archive:
+            generated = name.removeprefix("qpdac-reviews-").removesuffix(".zip") + "T11:00:00Z"
+            archive.writestr("qpdac.json", json.dumps({"build": {"generated": generated}}))
     assert main(["--root", str(repo), "publish"]) == 0
     site = repo / "build" / "site"
     assert capsys.readouterr().out.strip() == str(site)
     assert "<qpdac-app>" in (site / "index.html").read_text(encoding="utf-8")
     assert (site / "data" / "qpdac.json").is_file()
     assert (site / "docs" / "index.html").read_text(encoding="utf-8") == "<html>guides</html>"
-    assert sorted(path.name for path in (site / "rounds").iterdir()) == [
-        "index.html",
-        "qpdac-reviews-2026-12-11.zip",
-        "qpdac-reviews-2026-12-20.zip",
-    ]
+    versions = json.loads((site / "rounds/versions.json").read_text())
+    assert [v["generated"] for v in versions] == ["2026-12-20T11:00:00Z", "2026-12-11T11:00:00Z"]
+    assert not (site / "qpdac-site.zip").exists()
+    assert not (site / "rounds/notes.txt").exists()
     index = (site / "rounds" / "index.html").read_text(encoding="utf-8")
     newer = index.index('href="qpdac-reviews-2026-12-20.zip"')
     assert newer < index.index('href="qpdac-reviews-2026-12-11.zip"')
-    _check_site_download(site)
 
 
-def _check_site_download(site: Path) -> None:
-    """The download contains exactly the public files under one site/ folder."""
-    download = site / "qpdac-site.zip"
-    with ZipFile(download) as archive:
-        expected = {
-            "site/" + path.relative_to(site).as_posix(): path
-            for path in site.rglob("*")
-            if path.is_file() and path != download
-        }
-        assert sorted(archive.namelist()) == sorted(expected)
-        for name, path in expected.items():
-            assert archive.read(name) == path.read_bytes()
+def _check_version(site: Path) -> str:
+    versions = json.loads((site / "rounds/versions.json").read_text())
+    assert len(versions) == 1
+    entry = versions[0]
+    path = site / "rounds" / entry["zip"]
+    assert entry["bytes"] == path.stat().st_size
+    assert entry["current"] is True
+    assert entry["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    with ZipFile(path) as archive:
+        raw = archive.read("qpdac.json")
+        assert raw == (site / "data/qpdac.json").read_bytes()
+        assert raw == (site / "rounds" / entry["json"]).read_bytes()
+        assert len(archive.namelist()) > 2
+        assert not any(n.endswith((".html", ".js", ".css")) for n in archive.namelist())
+    return str(entry["zip"])
 
 
 def test_publish_without_rounds_says_so(repo: Path) -> None:
@@ -662,8 +666,13 @@ def test_site_retains_other_sets_across_rebuilds(
     assert main(base) == 0
     site = separate / "build/site"
     assert 'data-sets="qpda second"' in (site / "index.html").read_text()
-    _check_site_download(site)
-    assert not (separate / "output/qpda/site/qpdac-site.zip").exists()
+    assert not (site / "qpdac-site.zip").exists()
+    first = _check_version(site / "sets/qpda")
+    assert main(["--root", str(separate), "snapshot", "--set", "qpda"]) == 0
+    history = separate / "output/versions/qpda"
+    assert list(history.glob("*.zip")) == [history / first]
+    second = _check_version(site / "sets/second")
+    assert first != second
     primary = site / "sets/qpda/data/qpdac.json"
     other = site / "sets/second/data/qpdac.json"
     assert len(json.loads(primary.read_text())["reviews"]) == 3
@@ -673,7 +682,37 @@ def test_site_retains_other_sets_across_rebuilds(
     assert main([*base, "--set", "second"]) == 0
     assert primary.read_bytes() == original
     assert not json.loads(other.read_text())["reviews"]
-    _check_site_download(site)
+    assert _check_version(site / "sets/qpda") == first
+    assert (site / "sets/second/rounds" / second).is_file()
     (separate / "output/second/reviews/round.json").unlink()
     assert main(base) == 2
     assert primary.read_bytes() == original
+
+
+def test_viewer_only_reuses_exports_and_imports_old_rounds(separate: Path) -> None:
+    args = ["--root", str(separate), "build-site", "--viewer-only"]
+    assert main(args) == 2
+    assert main(["--root", str(separate), "export", "--set", "qpda"]) == 0
+    folder = separate / "output/qpda"
+    (folder / "site/docs").mkdir(parents=True)
+    shutil.move(folder / "data", folder / "site/data")
+    original = (folder / "site/data/qpdac.json").read_bytes()
+    snapshots = folder / "snapshots"
+    snapshots.mkdir()
+    old = snapshots / "qpdac-reviews-2020-01-01.zip"
+    with ZipFile(old, "w") as archive:
+        archive.writestr("qpdac.json", json.dumps({"build": {"generated": "2020-01-01T09:30:00Z"}}))
+    assert main(args) == 0
+    site = separate / "build/site/sets/qpda"
+    history = (site / "rounds/versions.json").read_bytes()
+    current, previous = json.loads(history)
+    assert current["current"]
+    assert not previous["current"]
+    assert previous["zip"] == old.name
+    assert (site / "rounds" / old.name).read_bytes() == old.read_bytes()
+    assert (site / "data/qpdac.json").read_bytes() == original
+    shutil.rmtree(folder / "reviews")
+    assert main(args) == 0
+    assert (site / "rounds/versions.json").read_bytes() == history
+    assert (site / "data/qpdac.json").read_bytes() == original
+    assert not (folder / "reviews").exists()

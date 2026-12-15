@@ -369,7 +369,10 @@ def _snapshot(*, out: Path = SNAPSHOT_DIR, root: RepositoryRoot, set_id: SetOpti
         root: Repository root: ``--root`` or the nearest checkout.
     """
     with _workspace(root, set_id) as work:
-        path = write_snapshot(work, work / out)
+        folder = work / out
+        if work != root and out == SNAPSHOT_DIR:
+            folder = root / "output/versions" / selected_sets(root, set_id)[0]
+        path = write_snapshot(work, folder)
         print(path.relative_to(root) if work == root else path.resolve())
     return 0
 
@@ -427,8 +430,19 @@ def _site(*, root: RepositoryRoot) -> int:
 
 
 @app.command(name="build-site")
-def _build_site(*, root: RepositoryRoot, set_id: SetOption = None) -> int:
-    """Build the shared site, optionally refreshing just one independent round."""
+def _build_site(
+    *, root: RepositoryRoot, set_id: SetOption = None, viewer_only: bool = False
+) -> int:
+    """Build the shared site, optionally refreshing just one independent round.
+
+    Args:
+        root: Repository root.
+        set_id: Comparison to rebuild.
+        viewer_only: Reuse all published comparisons and guides with the packaged viewer.
+    """
+    if viewer_only:
+        print(publish_sets(root))
+        return 0
     if not (root / "output").is_dir():
         return _build_round(root)
     for name in selected_sets(root, set_id or "all"):
@@ -441,13 +455,13 @@ def _build_site(*, root: RepositoryRoot, set_id: SetOption = None) -> int:
                 work / "docs",
                 ignore=shutil.ignore_patterns("site-src", "site", ".cache"),
             )
-            if status := _build_round(work, include_zip=False):
+            if status := _build_round(work, history=root / "output/versions" / name):
                 return status
     print(publish_sets(root))
     return 0
 
 
-def _build_round(root: Path, *, include_zip: bool = True) -> int:
+def _build_round(root: Path, *, history: Path | None = None) -> int:
     """Build and publish one round from a consistent workspace."""
     print(stage_site(root))
     result = run_process(
@@ -458,7 +472,7 @@ def _build_round(root: Path, *, include_zip: bool = True) -> int:
     site = root / PUBLISHED_SITE
     if site.is_dir():
         shutil.rmtree(site)
-    print(publish_site(root, site, include_zip=include_zip))
+    print(publish_site(root, site, history=history))
     return 0
 
 

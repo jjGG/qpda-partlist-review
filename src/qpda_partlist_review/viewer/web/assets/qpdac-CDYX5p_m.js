@@ -288,28 +288,37 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
         or a standard code to read its wording.</p>
       <div class="table-host" data-host="disagreements"></div>
     </section>
-  `}var cp=`qpdac-site.zip`;async function lp(){let e=await fetch(cp,{method:`HEAD`}).catch(()=>null);if(e?.status===404)return V`<p>The ZIP is unavailable on this copy of the site.</p>`;let t=Number(e?.headers.get(`Content-Length`));return V`
-    <a class="site-download" href=${cp} download>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
-      </svg>
-      Download full site (ZIP)
-    </a>
-    ${t>0?V`<small>${Math.ceil(t/1e6)} MB</small>`:U}
-  `}function up(e){return V`
+  `}function cp(e,t){return V`
+    <tr>
+      <th scope="row">
+        <time datetime=${e.generated}>${e.generated.slice(0,19).replace(`T`,` `)}</time>
+        ${e.current?V`<span class="current-version">Current</span>`:U}
+      </th>
+      <td>${e.reviews}</td>
+      <td>${e.checks}</td>
+      <td>
+        <a class="evidence-download" href=${f+encodeURIComponent(e.zip)}
+          download="${t}-${e.zip}">ZIP · ${(e.bytes/1e6).toFixed(1)} MB</a>
+        <a href=${f+encodeURIComponent(e.json)} download="${t}-${e.json}">JSON</a>
+      </td>
+      <td><details><summary><code>${e.sha256.slice(0,12)}</code></summary>
+        <code class="checksum">${e.sha256}</code></details></td>
+    </tr>
+  `}async function lp(e){let t=await fetch(`${f}versions.json`,{cache:`no-cache`});if(!t.ok)throw Error(`Cannot load versions`);let n=await t.json();return n.length?V`
+    <div class="table-scroll">
+      <table class="plain">
+        <thead><tr><th>Version (UTC)</th><th>Reviews</th><th>Adversary checks</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
+        <tbody>${n.map(t=>cp(t,e))}</tbody>
+      </table>
+    </div>
+  `:V`<p>No versions have been published for this comparison yet.</p>`}function up(e){let t=lp(e.comparison.id).catch(()=>V`<p>Could not load versions. <a href=${f}>Browse the review archives</a>.</p>`);return V`
     <section class="downloads">
-      <h2>Full QPDAC site</h2>
-      <p>Get every published comparison, including the viewer, reports, prompts, session files and documentation.</p>
-      <div class="download-action">${$s(lp(),`Checking download size…`)}</div>
-      <h3>Open the site locally</h3>
-      <p>Unzip the download. In the folder containing <code>site</code>, run this command with Python 3.</p>
-      <pre><code>python3 -m http.server 8102 --bind 127.0.0.1 --directory site</code></pre>
-      <p>Open <a href="http://127.0.0.1:8102/" target="_blank" rel="noopener">http://127.0.0.1:8102/</a>.
-        Press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal to stop the server.</p>
-      <h3>${e.comparison.title}</h3>
-      <p><a href=${l()} download="qpdac-${e.comparison.id}.json">Download comparison data (JSON)</a></p>
-      <p><a href=${f}>Browse archived review rounds</a></p>
+      <h2>${e.comparison.title}</h2>
+      <p>Each version preserves the prompts and results together. Updating the viewer leaves these files unchanged.</p>
+      ${$s(t,`Loading versions…`)}
+      <p><strong>ZIP</strong> includes the comparison data, review reports, adversary checks, run records and sessions.
+        Older reports may include the prompt in the report itself.</p>
+      <p><strong>JSON</strong> contains the comparison data for analysis. It is the same file included in the ZIP.</p>
     </section>
   `}function dp(e,t,n,r=!1){let i=n?V`<small class="coverage" title="${n.checks} adversary checks">${n.completed}/${n.expected} reviews</small>`:U;switch(e.kind){case`score`:return V`<td class="score-cell">${Yf(e,t,r)}${i}</td>`;case`out`:return V`<td class="out-of-scope" title="The tool entry does not review this chapter">Out of scope</td>`;case`missing`:return V`<td class="missing" title="No eligible score yet">—${i}</td>`}}function fp(e,t,n){let r=e.comparison.members.filter(e=>e.role===`reference`),i=e.comparison.members.filter(e=>e.role===`member`),o=i.find(e=>e.tool===n)?.tool??i[0]?.tool;if(!r.length||!o)return U;let s=t=>e.tools.find(e=>e.id===t)?.title??t,c=t?wo(e,o,t):[];return V`<section class="benchmark">
     <h3>Potential improvements</h3>

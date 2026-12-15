@@ -96,7 +96,7 @@ sync-round: round-check  ## Merge round manifests and copy new runs both ways
 	@test -n "$$QPDA_SYNC_TARGET" || { echo "set QPDA_SYNC_TARGET=<user>@<host>:<round>"; exit 2; }
 	$(VENV_BIN)/qpdac sync-round "$$QPDA_SYNC_TARGET" $(SET_ARG)
 
-snapshot: round-check  ## Write the round's zip into build/snapshots/; on the review host: make docker-snapshot
+snapshot: round-check  ## Save a version of the selected comparison with its sessions
 	$(VENV_BIN)/qpdac snapshot $(SET_ARG)
 
 image:  ## Pull and verify the GitHub image on this machine
