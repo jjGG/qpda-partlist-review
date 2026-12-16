@@ -1,0 +1,11 @@
+schema: 2
+tool: ednajoint
+title: eDNAjoint
+chapters: [general, sp]
+components:
+  - name: ednajoint
+    repository: https://github.com/ropensci/eDNAjoint
+    version: "e86c3017c65eb281c7372868da18e0eebd45b3d3"
+    licence: GPL-3.0-only
+    language: R
+papers: []

@@ -1,0 +1,11 @@
+schema: 2
+tool: coevolve
+title: coevolve
+chapters: [general, sp]
+components:
+  - name: coevolve
+    repository: https://github.com/ropensci/coevolve
+    version: "0bdc1ca4dbafdb70c4c88ec92e82d612fe36266f"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

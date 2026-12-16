@@ -1,0 +1,11 @@
+schema: 2
+tool: melt
+title: melt
+chapters: [general, regression, sp]
+components:
+  - name: melt
+    repository: https://github.com/ropensci/melt
+    version: "bb6c98da232fceee123c3d81450ea711bf442f6c"
+    licence: GPL-2.0-or-later
+    language: R
+papers: []

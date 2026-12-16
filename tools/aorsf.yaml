@@ -1,0 +1,11 @@
+schema: 2
+tool: aorsf
+title: aorsf
+chapters: [general, sp]
+components:
+  - name: aorsf
+    repository: https://github.com/ropensci/aorsf
+    version: "085db7062d995eeafa4e210481d66af2eb02b8dc"
+    licence: MIT
+    language: R
+papers: []

@@ -1,0 +1,11 @@
+schema: 2
+tool: glmmcosinor
+title: GLMMcosinor
+chapters: [general, regression, sp]
+components:
+  - name: glmmcosinor
+    repository: https://github.com/ropensci/GLMMcosinor
+    version: "279b83dde82606f9a1f180534c3c5568cd2a757c"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

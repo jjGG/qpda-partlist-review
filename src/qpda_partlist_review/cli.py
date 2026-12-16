@@ -190,7 +190,7 @@ def _gemini_model_id(value: str, where: str) -> str:
 @app.command(name="gemini")
 def _gemini(
     *,
-    set_id: Annotated[Literal["qpda", "data_import"], Parameter(name="--set")] = "qpda",
+    set_id: Annotated[str, Parameter(name="--set")] = "qpda",
     model: str | None = None,
     out: Path | None = None,
     dry_run: bool = False,
@@ -199,15 +199,18 @@ def _gemini(
     """Run a complete primary review round with Google Antigravity CLI (agy).
 
     Args:
-        set_id: Comparison set to review.
+        set_id: One comparison ID from config/sets.tsv.
         model: Override the new round model in config/gemini.yaml.
-        out: Round folder. Defaults to gemini-qpda or gemini-data_import beside the checkout.
+        out: Round folder. Defaults to gemini-<set> beside the checkout.
         dry_run: Show the full scope without cloning tools or calling Gemini.
         root: Repository root: ``--root`` or the nearest checkout.
     """
+    if set_id == "all":
+        msg = "Choose one comparison set for this command"
+        raise QpdaError(msg)
+    jobs = load_registry(root).select(set_id)
     folder = root.parent / f"gemini-{set_id}" if out is None else out.resolve()
     settings = primary_config(root, folder, "gemini", model)
-    jobs = load_registry(root).select(set_id)
     selected = settings.model
     if selected is not None:
         _gemini_model_id(selected, "--model" if model is not None else "config/gemini.yaml")

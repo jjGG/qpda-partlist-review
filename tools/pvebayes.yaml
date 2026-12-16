@@ -1,0 +1,11 @@
+schema: 2
+tool: pvebayes
+title: pvEBayes
+chapters: [general, sp]
+components:
+  - name: pvebayes
+    repository: https://github.com/ropensci/pvEBayes
+    version: "c8b5cd89255132ab198158616dedfc382be9b68b"
+    licence: GPL-3.0-only
+    language: R
+papers: []

@@ -1,0 +1,11 @@
+schema: 2
+tool: ernest
+title: ernest
+chapters: [general, sp]
+components:
+  - name: ernest
+    repository: https://github.com/ropensci/ernest
+    version: "dbf02c7e6cdc66ef0321e04d3b1d856ad39004b5"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

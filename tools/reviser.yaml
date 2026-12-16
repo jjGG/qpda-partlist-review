@@ -1,0 +1,11 @@
+schema: 2
+tool: reviser
+title: reviser
+chapters: [general, sp]
+components:
+  - name: reviser
+    repository: https://github.com/ropensci/reviser
+    version: "2a96be4be728c7b8c4210456379e1e3779818db1"
+    licence: MIT
+    language: R
+papers: []

@@ -1,0 +1,11 @@
+schema: 2
+tool: partialling_out
+title: partialling.out
+chapters: [general, eda, sp]
+components:
+  - name: partialling_out
+    repository: https://github.com/ropensci/partialling.out
+    version: "6c1939e6dacc14c8efa9f81153031857b27334de"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

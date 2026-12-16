@@ -1,0 +1,11 @@
+schema: 2
+tool: canaper
+title: canaper
+chapters: [general, unsupervised, sp]
+components:
+  - name: canaper
+    repository: https://github.com/ropensci/canaper
+    version: "ea3c4cb9f39c037a66359efb046a712a64da0d80"
+    licence: MIT
+    language: R
+papers: []

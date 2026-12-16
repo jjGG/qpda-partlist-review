@@ -1,0 +1,11 @@
+schema: 2
+tool: galamm
+title: galamm
+chapters: [general, regression, sp]
+components:
+  - name: galamm
+    repository: https://github.com/ropensci/galamm
+    version: "76263555c20961eccd201ff07688c0866d7c2cad"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

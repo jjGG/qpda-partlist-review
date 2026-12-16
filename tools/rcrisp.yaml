@@ -1,0 +1,11 @@
+schema: 2
+tool: rcrisp
+title: rcrisp
+chapters: [general, sp]
+components:
+  - name: rcrisp
+    repository: https://github.com/CityRiverSpaces/rcrisp
+    version: "2a9da1aa46bc3ee67882917757ef3337b93dc703"
+    licence: Apache-2.0
+    language: R
+papers: []

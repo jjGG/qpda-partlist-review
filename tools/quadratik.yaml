@@ -1,0 +1,11 @@
+schema: 2
+tool: quadratik
+title: QuadratiK
+chapters: [general, unsupervised, sp]
+components:
+  - name: quadratik
+    repository: https://github.com/ropensci/QuadratiK
+    version: "1c2d53ab18a3f2dad7f56f3e53abc632ef61bbb4"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

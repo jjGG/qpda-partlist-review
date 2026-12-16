@@ -1,0 +1,11 @@
+schema: 2
+tool: tsbox
+title: tsbox
+chapters: [general, sp]
+components:
+  - name: tsbox
+    repository: https://github.com/ropensci/tsbox
+    version: "cc5215efe5d77c2da27e49484b560bff03a51fa5"
+    licence: GPL-3.0-only
+    language: R
+papers: []

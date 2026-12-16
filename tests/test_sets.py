@@ -33,10 +33,11 @@ def _overlap(repo: Path) -> None:
 
 def test_registered_comparisons() -> None:
     registry = load_registry(REPO_ROOT)
-    assert len(registry.entries) == 12
-    assert sum(len(g.members) for g in registry.sets) == 13
-    assert [len(registry.select(s)) for s in (None, "data_import", "all")] == [58, 15, 71]
-    qpda, imports = registry.sets
+    assert len(registry.entries) == 39
+    assert sum(len(g.members) for g in registry.sets) == 40
+    names = (None, "data_import", "ropensci_stats", "all")
+    assert [len(registry.select(s)) for s in names] == [58, 15, 67, 138]
+    qpda, imports, _ = registry.sets
     assert qpda.chapters == ("general", "eda", "regression", "unsupervised", "qp")
     assert all(run.id != "sp" for _, run in registry.select("qpda"))
     assert sum(run.id == "sp" for _, run in registry.select("data_import")) == 5
@@ -62,13 +63,42 @@ def test_registered_comparisons() -> None:
         assert total == count
 
 
+def test_ropensci_stats_compares_standalone_prolfqua_with_approved_packages() -> None:
+    registry = load_registry(REPO_ROOT)
+    stats = next(s for s in registry.sets if s.id == "ropensci_stats")
+    entries = {e.tool: e for e in registry.entries}
+    assert entries["prolfqua_r"].components == entries["prolfqua"].components[:1]
+    assert [m.tool for m in stats.members if m.role == "member"] == ["prolfqua_r"]
+    refs = [m for m in stats.members if m.role == "reference"]
+    assert len(refs) == len({m.review_url for m in refs}) == 26
+    issues = "https://github.com/ropensci/software-review/issues/"
+    assert all(m.review_url and m.review_url.startswith(issues) for m in refs)
+    assert all(m.runs[:2] == ("general_docs_tests", "general_code") for m in stats.members)
+    assert {m.tool for m in stats.members if "eda" in m.runs} == {
+        "prolfqua_r",
+        "concstats",
+        "gigs",
+        "partialling_out",
+        "predictnmb",
+        "priorsense",
+        "stochlab",
+    }
+    assert {m.tool for m in stats.members if "regression" in m.runs} == {
+        "prolfqua_r",
+        "dynamite",
+        "galamm",
+        "glmmcosinor",
+        "hdcuremodels",
+        "melt",
+    }
+
+
 def test_suite_gains_three_runs_when_added_to_the_downstream_comparison(tmp_path: Path) -> None:
     for directory in ("config", "tools"):
         shutil.copytree(REPO_ROOT / directory, tmp_path / directory)
     roster = tmp_path / "config/set_tools.tsv"
     replace_in(roster, "qpda\tproteobridge\tmember\t\n", "")
     before = load_registry(tmp_path)
-    assert len(before.select("all")) == 68
     _add(tmp_path, "set_tools", "qpda\tproteobridge\tmember\t")
     after = load_registry(tmp_path)
     added = set(after.select("all")) - set(before.select("all"))

@@ -1,0 +1,11 @@
+schema: 2
+tool: dfms
+title: dfms
+chapters: [general, unsupervised, sp]
+components:
+  - name: dfms
+    repository: https://github.com/ropensci/dfms
+    version: "137a9a8d5a608a3e95f4015956be8742e2a789b1"
+    licence: GPL-3.0-only
+    language: R
+papers: []

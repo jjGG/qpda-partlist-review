@@ -1,0 +1,11 @@
+schema: 2
+tool: distionary
+title: distionary
+chapters: [general, sp]
+components:
+  - name: distionary
+    repository: https://github.com/probaverse/distionary
+    version: "3c301c661786b92526c462dc334511fa267e8e84"
+    licence: MIT
+    language: R
+papers: []

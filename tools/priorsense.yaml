@@ -1,0 +1,11 @@
+schema: 2
+tool: priorsense
+title: priorsense
+chapters: [general, eda, sp]
+components:
+  - name: priorsense
+    repository: https://github.com/stan-dev/priorsense
+    version: "53274d80fb122dd83c98495dc6ad700c4e952ee8"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

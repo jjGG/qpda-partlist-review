@@ -1,0 +1,11 @@
+schema: 2
+tool: concstats
+title: concstats
+chapters: [general, eda, sp]
+components:
+  - name: concstats
+    repository: https://github.com/ropensci/concstats
+    version: "765a4af4714d28823c97232a63d73da6996ae86f"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

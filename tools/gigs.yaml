@@ -1,0 +1,11 @@
+schema: 2
+tool: gigs
+title: gigs
+chapters: [general, eda, sp]
+components:
+  - name: gigs
+    repository: https://github.com/ropensci/gigs
+    version: "c3d891fe6fdc64844cb3a36931d68def0e71ceb2"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

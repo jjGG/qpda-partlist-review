@@ -1,0 +1,11 @@
+schema: 2
+tool: epistraindynamics
+title: EpiStrainDynamics
+chapters: [general, sp]
+components:
+  - name: epistraindynamics
+    repository: https://github.com/ropensci/EpiStrainDynamics
+    version: "f4477f7abde425cf47180626c6de4ffc34903c00"
+    licence: Apache-2.0
+    language: R
+papers: []

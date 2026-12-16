@@ -1,0 +1,11 @@
+schema: 2
+tool: dynamite
+title: dynamite
+chapters: [general, regression, sp]
+components:
+  - name: dynamite
+    repository: https://github.com/ropensci/dynamite
+    version: "9383edfb1708e4a44bdd06325ed2789f2566cf60"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []

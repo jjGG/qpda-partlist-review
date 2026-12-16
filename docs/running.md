@@ -4,11 +4,16 @@ The **grid** lists who reviews what. Each job pairs one tool, one run (a group o
 
 ## Choose a comparison set
 
-The default `qpda` compares proteomics downstream analysis tools. Select `data_import` for APB2, ProteoBridge and the three scientific data importers. With independent outputs, `--set all` schedules each set separately. ProteoBridge has five runs per reviewer in `qpda` and three in `data_import`. Each set keeps its own evidence, including both General runs.
+The default `qpda` compares proteomics downstream analysis tools. Select `data_import` for APB2, ProteoBridge and the three scientific data importers.
+
+Select `ropensci_stats` to compare the standalone prolfqua R package with [26 packages approved by rOpenSci](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved). Compare **General** across all 27 packages. For [prolfqua’s two specialist categories](https://github.com/ropensci/software-review/issues/833), compare **Regression** with five peers and **Exploratory data analysis** with six. Each model gets 67 reviews.
+
+With independent outputs, `--set all` schedules each set separately. ProteoBridge has five runs per reviewer in `qpda` and three in `data_import`. Each set keeps its own evidence, including both General runs.
 
 ```sh
 qpdac grid review --dry-run
 qpdac grid review --set data_import --dry-run
+qpdac grid review --set ropensci_stats --dry-run
 qpdac grid all --set all --dry-run
 ```
 
@@ -81,12 +86,13 @@ Choose **one** set. `qpdac gemini` runs the same Snakemake workflow as `qpdac gr
 | --- | --- |
 | Scientific data import | `qpdac gemini --set data_import` |
 | Proteomics downstream analysis | `qpdac gemini --set qpda` |
+| rOpenSci statistical software | `qpdac gemini --set ropensci_stats` |
 
 [Configure Gemini in `config/gemini.yaml`](https://github.com/wolski/qpda-partlist-review/blob/main/config/gemini.yaml). With `model: ask`, QPDAC lists the models on your account when you start a round. Replace `ask` with a model ID from `agy models` to skip the question. The `--model` option overrides the file for a new round. Set `timeout_min` to the number of minutes allowed for each review. The default is 45.
 
 Add `--dry-run` to check the model, timeout and selected reviews without downloading tools or calling Gemini. Repeat the command after a quota reset to resume. QPDAC keeps the round’s saved model and skips completed reports after checking their prompts and source versions. To switch models, start a new round with `--out` and a new folder.
 
-Share `gemini-data_import.zip` or `gemini-qpda.zip` beside the checkout. It contains each validated `report.md`, `prompt.md` and `run.json`. Sessions and logs stay local. Antigravity omits the prompt text from its stream, so the prompt check compares `prompt.md` with the argument QPDAC recorded when launching `agy`.
+Share the `gemini-<set>.zip` file beside the checkout, for example `gemini-ropensci_stats.zip`. It contains each validated `report.md`, `prompt.md` and `run.json`. Sessions and logs stay local. Antigravity omits the prompt text from its stream, so the prompt check compares `prompt.md` with the argument QPDAC recorded when launching `agy`.
 
 For **adversary checks**, add `harness: gemini` and its `model` ID as one entry under `models` in [the review grid](https://github.com/wolski/qpda-partlist-review/blob/main/config/review-grid.yaml) before starting a new round. Run `qpdac grid adversary`. Gemini checks the preceding model’s reports and the next model checks Gemini’s reports.
 
@@ -117,7 +123,7 @@ source ./setup.sh
 
 The checkout supplies the standards and prompts. Setup uses `../home` for the runtime cache and `../site` for the site. Keep the checkout, rounds, cache and URL file on a disk Docker can read.
 
-For a split round, use `HARNESSES='[codex, claude-code]' qpdac grid adversary` on the workstation. Once both machines are idle, use `make sync-round` with `SET=data_import` or `SET=qpda` and `QPDA_SYNC_TARGET` set to the remote parent of both sets. The command appends the chosen set ID. Sync compares the two manifests before copying evidence, merges compatible pins and leaves existing evidence in place. A conflict stops the transfer. Check the two round selections and resolve the conflicting assignments or pins before retrying. Repeat the grids to check reports received from the other machine.
+For a split round, use `HARNESSES='[codex, claude-code]' qpdac grid adversary` on the workstation. Once both machines are idle, use `make sync-round` with the selected set ID, for example `make sync-round SET=ropensci_stats`. Set `QPDA_SYNC_TARGET` to the remote parent directory of the sets. The command appends the chosen set ID. Sync compares the two manifests before copying evidence, merges compatible pins and leaves existing evidence in place. A conflict stops the transfer. Check the two round selections and resolve the conflicting assignments or pins before retrying. Repeat the grids to check reports received from the other machine.
 
 ## How one report reaches the site
 
@@ -146,6 +152,7 @@ mkdir -p "$HOME/qpdac-rounds/by-set"
 ln -s "$HOME/qpdac-rounds/by-set" output
 qpdac prepare-round --set qpda
 qpdac prepare-round --set data_import
+qpdac prepare-round --set ropensci_stats
 qpdac prompts --set all
 qpdac build-site
 ```

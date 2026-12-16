@@ -1,0 +1,11 @@
+schema: 2
+tool: hdcuremodels
+title: hdcuremodels
+chapters: [general, regression, sp]
+components:
+  - name: hdcuremodels
+    repository: https://github.com/kelliejarcher/hdcuremodels
+    version: "768486269063f3bfe3672ea45a4a178c577be392"
+    licence: MIT
+    language: R
+papers: []

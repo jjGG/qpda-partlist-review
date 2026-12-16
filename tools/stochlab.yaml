@@ -1,0 +1,11 @@
+schema: 2
+tool: stochlab
+title: stochLAB
+chapters: [general, eda, sp]
+components:
+  - name: stochlab
+    repository: https://github.com/MarineScotlandScience/stochLAB
+    version: "f16dab5baa2edb6bd06b8359681bdf7e6d3d359d"
+    licence: GPL-3.0-only
+    language: R
+papers: []

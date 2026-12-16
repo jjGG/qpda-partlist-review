@@ -1,0 +1,11 @@
+schema: 2
+tool: waywiser
+title: waywiser
+chapters: [general, sp]
+components:
+  - name: waywiser
+    repository: https://github.com/ropensci/waywiser
+    version: "fb05c6eada91a3503f6393e250b79ed2df9af608"
+    licence: MIT
+    language: R
+papers: []

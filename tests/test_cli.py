@@ -497,11 +497,20 @@ def _gemini(root: Path, *options: str) -> int:
 
 @pytest.mark.parametrize(
     ("name", "summary"),
-    [("qpda", "58 reviews on 8 tools"), ("data_import", "15 reviews on 5 tools")],
+    [
+        ("qpda", "58 reviews on 8 tools"),
+        ("data_import", "15 reviews on 5 tools"),
+        ("ropensci_stats", "67 reviews on 27 tools"),
+    ],
 )
 def test_gemini_preview(name: str, summary: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(REPO_ROOT), "gemini", "--set", name, "--dry-run"]) == 0
     assert capsys.readouterr().out.strip().endswith(summary)
+
+
+@pytest.mark.parametrize("name", ["all", "unknown"])
+def test_gemini_requires_one_registered_set(name: str, repo: Path) -> None:
+    assert main(["--root", str(repo), "gemini", "--set", name, "--dry-run"]) == 2
 
 
 def test_gemini_uses_the_grid_and_resumes(

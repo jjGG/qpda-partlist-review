@@ -1,0 +1,11 @@
+schema: 2
+tool: rangr
+title: rangr
+chapters: [general, sp]
+components:
+  - name: rangr
+    repository: https://github.com/popecol/rangr
+    version: "da9dbc9cfe77d8a4620b921a24d613cf8837a4e0"
+    licence: MIT
+    language: R
+papers: []

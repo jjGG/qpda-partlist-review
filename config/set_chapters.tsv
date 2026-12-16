@@ -6,3 +6,6 @@ qpda	unsupervised
 qpda	qp
 data_import	sp
 data_import	general
+ropensci_stats	general
+ropensci_stats	eda
+ropensci_stats	regression

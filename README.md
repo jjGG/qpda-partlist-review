@@ -39,6 +39,18 @@ Open [Local releases](http://127.0.0.1:8102/) and choose a release. **All report
 
 The reviews assess documented design. Measuring performance against known results requires a separate benchmark. See [Decisions and their reasons](docs/decisions.md) and [Why not a ticked table](docs/negative_example.md).
 
+## rOpenSci statistical software
+
+The `ropensci_stats` set compares [prolfqua](https://github.com/ropensci/software-review/issues/833) on its own with the 26 packages that had both the `stats` and `6/approved` [review labels](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved) on 16 December 2026. The [roster](config/set_tools.tsv) links to each review. The [tool entries](tools/) pin the code used for this comparison, which may have changed since approval.
+
+| Chapter | Packages compared with prolfqua |
+| --- | --- |
+| General | All 26 packages |
+| Regression | dynamite, galamm, GLMMcosinor, hdcuremodels, melt |
+| Exploratory data analysis | concstats, gigs, partialling.out, predictNMB, priorsense, stochLAB |
+
+Use General to compare the whole group. Overall scores include different chapters. [Preview the review grid](docs/running.md#choose-a-comparison-set) before running it.
+
 ## Tools in scope for proteomics downstream analysis
 
 - Open source under an OSI licence, with source and tests public

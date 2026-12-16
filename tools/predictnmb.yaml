@@ -1,0 +1,11 @@
+schema: 2
+tool: predictnmb
+title: predictNMB
+chapters: [general, eda, sp]
+components:
+  - name: predictnmb
+    repository: https://github.com/ropensci/predictNMB
+    version: "8fd168237e445229f5c59033cb4de108eb3ea1d1"
+    licence: GPL-3.0-or-later
+    language: R
+papers: []
