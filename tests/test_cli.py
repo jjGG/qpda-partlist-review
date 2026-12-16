@@ -500,7 +500,7 @@ def _gemini(root: Path, *options: str) -> int:
     [
         ("qpda", "58 reviews on 8 tools"),
         ("data_import", "15 reviews on 5 tools"),
-        ("ropensci_stats", "67 reviews on 27 tools"),
+        ("ropensci_stats", "97 reviews on 27 tools"),
     ],
 )
 def test_gemini_preview(name: str, summary: str, capsys: pytest.CaptureFixture[str]) -> None:

@@ -6,7 +6,7 @@ The **grid** lists who reviews what. Each job pairs one tool, one run (a group o
 
 The default `qpda` compares proteomics downstream analysis tools. Select `data_import` for APB2, ProteoBridge and the three scientific data importers.
 
-Select `ropensci_stats` to compare the standalone prolfqua R package with [26 packages approved by rOpenSci](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved). Compare **General** across all 27 packages. For [prolfqua’s two specialist categories](https://github.com/ropensci/software-review/issues/833), compare **Regression** with five peers and **Exploratory data analysis** with six. Each model gets 67 reviews.
+Select `ropensci_stats` to compare the standalone prolfqua R package with [26 packages approved by rOpenSci](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved). All 27 packages receive **General** and **Software packaging and usability** reviews. [prolfqua](https://github.com/ropensci/software-review/issues/833) shares **Regression** with five peers and **Exploratory data analysis** with six. **Unsupervised learning** covers only canaper, dfms and QuadratiK. Each model gets 97 reviews.
 
 With independent outputs, `--set all` schedules each set separately. ProteoBridge has five runs per reviewer in `qpda` and three in `data_import`. Each set keeps its own evidence, including both General runs.
 

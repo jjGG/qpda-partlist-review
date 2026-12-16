@@ -9,3 +9,5 @@ data_import	general
 ropensci_stats	general
 ropensci_stats	eda
 ropensci_stats	regression
+ropensci_stats	unsupervised
+ropensci_stats	sp

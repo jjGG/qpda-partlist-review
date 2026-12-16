@@ -36,7 +36,7 @@ def test_registered_comparisons() -> None:
     assert len(registry.entries) == 39
     assert sum(len(g.members) for g in registry.sets) == 40
     names = (None, "data_import", "ropensci_stats", "all")
-    assert [len(registry.select(s)) for s in names] == [58, 15, 67, 138]
+    assert [len(registry.select(s)) for s in names] == [58, 15, 97, 168]
     qpda, imports, _ = registry.sets
     assert qpda.chapters == ("general", "eda", "regression", "unsupervised", "qp")
     assert all(run.id != "sp" for _, run in registry.select("qpda"))
@@ -74,6 +74,12 @@ def test_ropensci_stats_compares_standalone_prolfqua_with_approved_packages() ->
     issues = "https://github.com/ropensci/software-review/issues/"
     assert all(m.review_url and m.review_url.startswith(issues) for m in refs)
     assert all(m.runs[:2] == ("general_docs_tests", "general_code") for m in stats.members)
+    assert all("sp" in m.runs for m in stats.members)
+    assert {m.tool for m in stats.members if "unsupervised" in m.runs} == {
+        "canaper",
+        "dfms",
+        "quadratik",
+    }
     assert {m.tool for m in stats.members if "eda" in m.runs} == {
         "prolfqua_r",
         "concstats",

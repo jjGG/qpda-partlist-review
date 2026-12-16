@@ -43,13 +43,15 @@ The reviews assess documented design. Measuring performance against known result
 
 The `ropensci_stats` set compares [prolfqua](https://github.com/ropensci/software-review/issues/833) on its own with the 26 packages that had both the `stats` and `6/approved` [review labels](https://github.com/ropensci/software-review/issues?q=is%3Aissue%20label%3Astats%20label%3A6%2Fapproved) on 16 December 2026. The [roster](config/set_tools.tsv) links to each review. The [tool entries](tools/) pin the code used for this comparison, which may have changed since approval.
 
-| Chapter | Packages compared with prolfqua |
+| Chapter | Packages reviewed |
 | --- | --- |
-| General | All 26 packages |
-| Regression | dynamite, galamm, GLMMcosinor, hdcuremodels, melt |
-| Exploratory data analysis | concstats, gigs, partialling.out, predictNMB, priorsense, stochLAB |
+| General | All 27 packages |
+| Software packaging and usability | All 27 packages |
+| Regression | prolfqua, dynamite, galamm, GLMMcosinor, hdcuremodels, melt |
+| Exploratory data analysis | prolfqua, concstats, gigs, partialling.out, predictNMB, priorsense, stochLAB |
+| Unsupervised learning | canaper, dfms, QuadratiK |
 
-Use General to compare the whole group. Overall scores include different chapters. [Preview the review grid](docs/running.md#choose-a-comparison-set) before running it.
+Use General and Software packaging and usability to compare the whole group. Overall scores include different chapters. [Preview the review grid](docs/running.md#choose-a-comparison-set) before running it.
 
 ## Tools in scope for proteomics downstream analysis
 

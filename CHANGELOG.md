@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- `qpdac grid review --set ropensci_stats --dry-run` previews the standalone prolfqua comparison with 26 rOpenSci statistical packages. General covers every package. Regression and exploratory data analysis use peers in each category.
+- `qpdac grid review --set ropensci_stats --dry-run` previews 97 reviews per model. General and Software packaging and usability cover all 27 packages. Regression, exploratory data analysis and unsupervised learning cover the packages in each category.
 
 - Shared reviews can be included without private sessions. QPDAC checks the submitted files against their import checksums, the pinned prompt and the tool versions. Downloads links supplementary reports separately from the scored reviews.
 
