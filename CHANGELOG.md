@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Seed feature scans with 16 scientific data import capabilities and 27 statistical software capabilities. Both sets reuse applicable proteomics feature IDs and include capabilities documented by the other tools in the comparison.
+
 - `qpdac grid features --set ropensci_stats` scans one tool per model, even with no predefined rows. The Features tab and data releases include public interfaces, findings and proposals. Standards reviews now focus on verdicts. Previous reviews retain their feature evidence.
 
 - `qpdac grid review --set ropensci_stats --dry-run` previews 97 reviews per model. General and Software packaging and usability cover all 27 packages. Regression, exploratory data analysis and unsupervised learning cover the packages in each category.

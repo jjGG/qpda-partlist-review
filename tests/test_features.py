@@ -291,9 +291,12 @@ def test_discover_then_check_the_same_capability(
     """Replay the worked examples without installing packages or calling models."""
     for name in ("tools", "skills", "prompts"):
         (tmp_path / name).symlink_to(REPO_ROOT / name)
-    shutil.copytree(REPO_ROOT / "config", tmp_path / "config")
-    selection = tmp_path / "config/set_features.tsv"
-    selection.write_text(selection.read_text().splitlines()[0] + "\n")
+    config = tmp_path / "config"
+    shutil.copytree(REPO_ROOT / "config", config)
+    # Start from an empty catalogue even after a worked example becomes a real seed.
+    for name in ("features.tsv", "feature_terms.tsv", "set_features.tsv"):
+        table_path = config / name
+        table_path.write_text(table_path.read_text().splitlines()[0] + "\n")
     blank = scan_task(tmp_path, comparison, tool)
     assert not blank.rows
     assert feature not in blank.prompt
@@ -313,9 +316,9 @@ def test_discover_then_check_the_same_capability(
 
     submit(blank, "", f"| {capability} | output | {call} | {evidence} | none |")
     assert len(validate_scan(blank, report)["new_features"]) == 1
-    with (tmp_path / "config/features.tsv").open("a") as table:
+    with (config / "features.tsv").open("a") as table:
         table.write(f"\t{feature}\t{capability}\t\tstandard\t\t\t\n")
-    with selection.open("a") as table:
+    with (config / "set_features.tsv").open("a") as table:
         table.write(f"{comparison}\t\t{feature}\n")
     checked = scan_task(tmp_path, comparison, tool)
     assert f"- {feature}:" in checked.prompt

@@ -100,3 +100,36 @@ QP9	recorded_environment	recorded software environment (e.g. renv lockfile)	Reco
 QP10	graphical_configuration	graphical configuration	Lets users configure analysis settings through a graphical interface.	standard			Graphical configuration
 QP10	web_application	web application	Provides a browser-based interface to the analysis tool.	standard			
 QP10	interactive_results	interactive result exploration	Lets users interactively inspect analysis results.	standard			
+	reads_domain_formats	reads domain-specific file formats	Parses at least one named instrument, vendor or domain interchange format through a supported reader. Record the supported formats.	standard			
+	detects_input_format	automatically recognises input formats	Chooses a parser or rule from the input name or content when the user omits the format. Record how detection works.	standard			
+	reads_multiple_files	combines input files with source identifiers	Reads multiple files in a single call and combines their records while retaining an identifier for their source, such as a file, plate or sample.	standard			
+	reshapes_input_layout	reshapes the input layout	Converts measurements between layouts, such as a plate grid or wide table and a long table, while retaining the coordinates or identifiers needed to interpret them.	standard			
+	validates_input_structure	validates input structure	Checks the format-specific structure or required fields before accepting the data and reports malformed or incomplete input.	standard			
+	extracts_source_metadata	extracts metadata from the source format	Returns source annotations such as instrument settings, experimental parameters or node attributes alongside the imported values or through a companion accessor.	standard			
+	joins_external_annotations	joins external annotations by identifier	Attaches annotations from a separate input to records by a supported key, such as sample, well, accession or node identifier.	standard			
+	decodes_missing_value_codes	recognises source-specific missing-value codes	Interprets documented source tokens or numeric sentinels as missing during parsing.	standard			
+	converts_saved_data_format	converts stored datasets between formats	Writes a dataset to a different file format through a documented conversion or import-export workflow. Record which annotations survive the conversion.	standard			
+	writes_result_sidecar	writes a machine-readable dataset sidecar	Writes a separate machine-readable description of the dataset alongside its saved data, such as its schema, dimensions or field definitions.	standard			
+	grouped_descriptive_statistics	computes grouped descriptive statistics	Computes summary statistics separately for groups supplied by the user.	standard			
+	fits_linear_regression	fits linear regression	Estimates a linear regression model for a continuous outcome with user-supplied predictors. Record the estimation method.	standard			
+	fits_mixed_effects_models	fits mixed-effects models	Fits a model with fixed effects and random effects specified for groups, subjects or other clusters.	standard			
+	fits_bayesian_models	fits Bayesian models	Uses prior distributions and a likelihood to estimate posterior distributions for model parameters.	standard			
+	fits_flexible_nonlinear_effects	fits flexible nonlinear effects	Estimates a nonlinear predictor effect using a supported flexible basis such as splines.	standard			
+	fits_joint_outcomes	jointly models multiple outcomes	Fits a single model linking multiple outcomes or observation processes through shared parameters, correlated effects or a shared latent process.	standard			
+	estimates_latent_factors	estimates latent factors	Estimates latent factors and their loadings from observed variables using a documented modelling or dimension-reduction method.	standard			
+	predicts_new_data	predicts for new observations or times	Uses a fitted model to produce predictions for new covariates, locations or future times. Record the prediction target.	standard			
+	quantifies_prediction_uncertainty	quantifies uncertainty in predictions	Returns prediction intervals, draws from a predictive distribution or another explicit description of predictive uncertainty.	standard			
+	parameter_uncertainty_intervals	returns parameter uncertainty intervals	Computes confidence or credible intervals for fitted parameters, coefficients or contrasts. Record the interval type and calculation method.	standard			
+	moderated_f_test	moderated F-test	Uses an F-statistic with an estimated variance moderated across fitted features to test several coefficients or contrasts jointly.	standard			
+	likelihood_ratio_test	likelihood ratio test for nested models	Tests a model restriction using a likelihood ratio statistic. Record the reference distribution or calibration method.	standard			
+	robust_or_rank_regression	fits robust or rank-based regression	Fits a regression model using a robust estimator that limits the influence of outliers or an estimator based on ranks.	standard			
+	bootstrap_inference	uses the bootstrap for inference	Uses bootstrap samples or bootstrap weights to calibrate tests or estimate uncertainty for a statistic.	standard			
+	adjusts_multiple_tests	adjusts for multiple testing	Applies an explicit multiplicity adjustment to a family of tests or reports a simultaneous inference procedure. Record the error rate addressed.	standard			
+	sample_size_for_power	estimates sample size for a target power	Calculates or simulates the sample size required for a specified power under stated effects and assumptions.	standard			
+	simulates_from_statistical_model	simulates from a statistical model	Generates synthetic observations or trajectories under a specified or fitted statistical model. Record the inputs and simulated quantities.	standard			
+	computes_model_residuals	returns model residuals	Returns residuals from a fitted model for inspection. Record how the residuals are defined.	standard			
+	posterior_predictive_checks	supports posterior predictive checks	Compares observations or summaries with replications from the posterior predictive distribution.	standard			
+	prior_sensitivity_analysis	assesses sensitivity to prior choices	Provides a diagnostic or comparison that quantifies how posterior quantities change when a prior is perturbed.	standard			
+	estimates_predictor_importance	estimates predictor importance	Quantifies the contribution of a predictor to a fitted model or its predictions through a documented importance method.	standard			
+	clusters_observations	clusters observations	Assigns observations to groups using an unsupervised clustering method. Record how groups are represented.	standard			
+	assesses_spatial_dependence	assesses spatial dependence	Quantifies or tests spatial autocorrelation in observed values or model residuals using an explicit neighbourhood or distance definition.	standard			
