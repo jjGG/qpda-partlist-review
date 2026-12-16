@@ -320,11 +320,28 @@ def test_publish_writes_viewer_export_and_guides(
     assert (site / "docs" / "index.html").read_text(encoding="utf-8") == "<html>guides</html>"
     versions = json.loads((site / "rounds/versions.json").read_text())
     assert [v["generated"] for v in versions] == ["2026-12-20T11:00:00Z", "2026-12-11T11:00:00Z"]
+    assert [v["release"] for v in versions] == [2, 1]
     assert not (site / "qpdac-site.zip").exists()
     assert not (site / "rounds/notes.txt").exists()
     index = (site / "rounds" / "index.html").read_text(encoding="utf-8")
     newer = index.index('href="qpdac-reviews-2026-12-20.zip"')
     assert newer < index.index('href="qpdac-reviews-2026-12-11.zip"')
+
+
+def test_backfilling_an_older_archive_preserves_release_numbers(repo: Path) -> None:
+    _guides(repo)
+    snapshots = repo / "build/snapshots"
+    snapshots.mkdir(parents=True)
+    for day in ("20", "11"):
+        name = f"qpdac-reviews-2026-12-{day}.zip"
+        with ZipFile(snapshots / name, "w") as archive:
+            generated = f"2026-12-{day}T14:00:00Z"
+            archive.writestr("qpdac.json", json.dumps({"build": {"generated": generated}}))
+        assert main(["--root", str(repo), "publish", day]) == 0
+    first = json.loads((repo / "20/rounds/versions.json").read_text())
+    later = json.loads((repo / "11/rounds/versions.json").read_text())
+    assert later[1] == first[0]
+    assert [entry["release"] for entry in later] == [2, 1]
 
 
 def _check_version(site: Path) -> str:
@@ -334,6 +351,7 @@ def _check_version(site: Path) -> str:
     path = site / "rounds" / entry["zip"]
     assert entry["bytes"] == path.stat().st_size
     assert entry["current"] is True
+    assert entry["release"] == 1
     assert entry["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
     with ZipFile(path) as archive:
         raw = archive.read("qpdac.json")
@@ -706,11 +724,16 @@ def test_viewer_only_reuses_exports_and_imports_old_rounds(separate: Path) -> No
     site = separate / "build/site/sets/qpda"
     history = (site / "rounds/versions.json").read_bytes()
     current, previous = json.loads(history)
+    assert (current["release"], previous["release"]) == (2, 1)
     assert current["current"]
     assert not previous["current"]
     assert previous["zip"] == old.name
     assert (site / "rounds" / old.name).read_bytes() == old.read_bytes()
     assert (site / "data/qpdac.json").read_bytes() == original
+    # An older deployment had dated files but no release numbers.
+    del current["release"], previous["release"]
+    (folder / "site/rounds/versions.json").write_text(json.dumps([current, previous]))
+    (separate / "output/versions/qpda/releases.txt").unlink()
     shutil.rmtree(folder / "reviews")
     assert main(args) == 0
     assert (site / "rounds/versions.json").read_bytes() == history

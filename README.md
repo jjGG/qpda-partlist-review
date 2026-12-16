@@ -80,9 +80,9 @@ Each set keeps its own manifest, reviews, generated prompts, logs and published 
 - `qpdac snapshot --set qpda` saves a version without rebuilding the site.
 - `qpdac deploy` publishes the built site to the configured server.
 
-In **Downloads**, choose a comparison and a UTC timestamp. The ZIP contains the prompts, reports, adversary checks, run records, sessions and comparison JSON. You can also download the JSON alone.
+**Downloads** groups releases by comparison set. The selected set appears first. Each set starts at Release 1. The ZIP contains the prompts, reports, adversary checks, run records, sessions and comparison JSON. You can also download the JSON alone.
 
-`qpdac build-site` saves each changed comparison in `output/versions/<set>/`. Keep this folder when switching rounds. A content hash distinguishes versions created in the same second. Use `qpdac build-site --viewer-only` to update the viewer while preserving each export’s timestamp, files and links.
+`qpdac build-site` saves each changed comparison in `output/versions/<set>/`. Keep this folder, including `releases.txt`, when switching rounds. Each new archive gets the next release number. Adding an older archive leaves existing numbers unchanged. Use `qpdac build-site --viewer-only` to update the viewer while preserving each release’s timestamp, files and links.
 
 See [Running reviews](docs/running.md) for the workflow diagram, model pairings and what to rerun after editing Markdown.
 

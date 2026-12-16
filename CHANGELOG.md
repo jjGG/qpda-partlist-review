@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- Downloads lists dated versions of each comparison. Each version offers a ZIP of the prompts and review outputs and a separate copy of the same comparison JSON. Viewer updates preserve existing downloads.
+- Downloads groups numbered releases by comparison set on one page. ZIP and JSON filenames include the set name, release number and UTC timestamp. Viewer updates preserve existing downloads.
 
 - Gemini uses the shared runner and Snakemake workflow for primary and adversary reviews. The `qpdac gemini` shortcut runs only primary reviews. Use a fresh `--out` folder for rounds started with the old standalone command.
 

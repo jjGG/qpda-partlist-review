@@ -2,13 +2,30 @@
 // rounds/, the standards' text, and files of this repository on GitHub.
 
 import { routeHash, siteFolder } from './routes.js'
-import type { Chapter, Standard } from './types.js'
+import type { Chapter, ComparisonSet, ScopedExport, Standard } from './types.js'
 
 /** Folder of the guides and report pages, relative to the viewer. */
 export const DOCS = `${siteFolder()}docs/`
 
 /** Folder of the review rounds' zips and their index page, relative to the viewer. */
 export const ROUNDS = `${siteFolder()}rounds/`
+
+export type DownloadGroup = Pick<ComparisonSet, 'id' | 'title'> & { folder: string }
+
+/** A multi-set site has a history for each published set. Standalone sites have one. */
+export function downloadGroups (data: ScopedExport, folder = siteFolder()): DownloadGroup[] {
+  const selected = data.comparison
+  const others = folder ? data.sets.filter(set => set.id !== selected.id) : []
+  return [selected, ...others].map(({ id, title }) => ({
+    id, title, folder: folder ? `sets/${encodeURIComponent(id)}/rounds/` : 'rounds/'
+  }))
+}
+
+/** Suggest a readable filename without changing the immutable download URL. */
+export function releaseFilename (set: Pick<ComparisonSet, 'id' | 'title'>, release: number, generated: string, extension: 'zip' | 'json'): string {
+  const title = set.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+  return `${set.id}-${title}-release-${release}-${generated.replace(/[-:]/g, '')}.${extension}`
+}
 
 /** The page of a report or adversary review: `reviews/a/b/c/report.md` → `docs/reviews/a/b/c/report/`. */
 export function reportPage (path: string): string {

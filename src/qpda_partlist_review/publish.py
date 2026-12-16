@@ -9,6 +9,7 @@ locally and ``qpdac deploy`` copies it to the web host.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import shutil
@@ -23,7 +24,7 @@ from loguru import logger
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, write_export
-from qpda_partlist_review.fields import mapping, text
+from qpda_partlist_review.fields import integer, mapping, text
 from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.snapshot import SNAPSHOT_DIR, archive_export
 from qpda_partlist_review.workflow import set_workspace
@@ -114,6 +115,24 @@ def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
     }
 
 
+def _write_releases(folder: Path, history: Path, versions: list[Json]) -> None:
+    """Number each set independently and keep the number when older ZIPs arrive later."""
+    history.mkdir(parents=True, exist_ok=True)
+    with (history / "releases.txt").open("a+", encoding="utf-8") as ledger:
+        fcntl.flock(ledger, fcntl.LOCK_EX)
+        ledger.seek(0)
+        numbers = {name: index for index, name in enumerate(ledger.read().splitlines(), 1)}
+        for item in sorted(versions, key=lambda v: (str(v["generated"]), str(v["zip"]))):
+            name = text(item, "zip", "versions.json")
+            if name not in numbers:
+                numbers[name] = len(numbers) + 1
+                ledger.write(name + "\n")
+            item["release"] = numbers[name]
+        ledger.flush()
+    versions.sort(key=lambda item: integer(item, "release", "versions.json"), reverse=True)
+    (folder / "versions.json").write_text(json.dumps(versions, indent=2) + "\n", encoding="utf-8")
+
+
 def publish_versions(root: Path, site: Path, history: Path) -> None:
     """Keep review data across viewer builds and expose one version list per comparison."""
     export = site / DATA_DIR / EXPORT_FILE
@@ -130,8 +149,7 @@ def publish_versions(root: Path, site: Path, history: Path) -> None:
         copy = folder / path.name
         shutil.copy2(path, copy)
         versions.append(_version_entry(copy, current, export))
-    versions.sort(key=lambda item: str(item["generated"]), reverse=True)
-    (folder / "versions.json").write_text(json.dumps(versions, indent=2) + "\n", encoding="utf-8")
+    _write_releases(folder, history, versions)
     zips = [folder / str(item["zip"]) for item in versions]
     (folder / "index.html").write_text(_rounds_page(zips), encoding="utf-8")
 
@@ -190,14 +208,20 @@ def publish_sets(root: Path) -> Path:
             if not (source / DATA_DIR / "qpdac.json").is_file():
                 msg = f"Missing published results for {group.id}. Run qpdac build-site."
                 raise QpdaError(msg)
+            history = root / "output/versions" / group.id
             if not (source / ROUNDS_DIR / "versions.json").is_file():
                 # Index pre-versioning exports once, preserving their original UTC timestamp.
                 with set_workspace(root, group.id) as work:
-                    publish_versions(work, source, root / "output/versions" / group.id)
+                    publish_versions(work, source, history)
             ids.append(group.id)
             target = staging / "sets" / group.id
             for name in (DATA_DIR, DOCS_DIR, ROUNDS_DIR):
                 shutil.copytree(source / name, target / name)
+            # Previously published comparisons can be numbered without rebuilding any evidence.
+            manifest = target / ROUNDS_DIR / "versions.json"
+            versions: list[Json] = json.loads(manifest.read_text(encoding="utf-8"))
+            if any("release" not in item for item in versions):
+                _write_releases(manifest.parent, history, versions)
             # The documentation and archive index link back to their parent.
             (target / "index.html").write_text(
                 '<meta http-equiv="refresh" '

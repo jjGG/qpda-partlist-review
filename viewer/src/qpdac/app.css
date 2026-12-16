@@ -454,9 +454,12 @@ table.matrix.transposed.features td code { overflow-wrap: anywhere; }
 
 /* Downloads */
 .downloads { max-width: 1040px; }
-.downloads .table-scroll { margin: 18px 0; }
+.downloads section { margin: 22px 0; }
+.downloads h2 { margin-bottom: 10px; }
+.downloads h2 code { margin-left: 8px; font: 13px monospace; color: var(--muted); }
 .downloads table { width: 100%; white-space: nowrap; }
-.downloads table th, .downloads table td { padding: 12px; }
+.downloads table th, .downloads table td { padding: 10px 12px; vertical-align: middle; }
+.downloads table th[scope="row"] { min-width: 142px; }
 .downloads thead { background: var(--panel); }
 .downloads time, .downloads td { font-variant-numeric: tabular-nums; }
 .downloads .current-version {

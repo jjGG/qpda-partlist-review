@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { guideAnchor, guidePage, reportPage, repositoryUrl, runFile, standardSource } from '../../viewer/src/qpdac/links.ts'
+import { downloadGroups, guideAnchor, guidePage, releaseFilename, reportPage, repositoryUrl, runFile, standardSource } from '../../viewer/src/qpdac/links.ts'
 import { setFolder, parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { chapter: 'general', run: 'general_docs', tool: 'alpha', table: 'chapters' }
@@ -75,4 +75,24 @@ test('independent sites resolve the selected round, including deep links and def
   assert.equal(setFolder(ids, '#/comparison/general'), 'sets/qpda/')
   assert.equal(setFolder(ids, '#/overview?set=../bad'), 'sets/qpda/')
   assert.equal(setFolder([], '#/overview?set=data_import'), '')
+})
+
+test('Downloads lists every published set with the selected set first and independent archive paths', () => {
+  const proteomics = { id: 'qpda', title: 'Proteomics downstream analysis' }
+  const imports = { id: 'data_import', title: 'Scientific data import' }
+  const data = { sets: [proteomics, imports], comparison: imports }
+  assert.deepEqual(downloadGroups(data, 'sets/data_import/'), [
+    { ...imports, folder: 'sets/data_import/rounds/' },
+    { ...proteomics, folder: 'sets/qpda/rounds/' }
+  ])
+  assert.deepEqual(downloadGroups(data, ''), [{ ...imports, folder: 'rounds/' }])
+})
+
+test('both files identify the comparison and release even when two sets share a timestamp', () => {
+  const set = { id: 'qpda', title: 'Proteomics downstream analysis' }
+  const when = '2026-12-14T20:39:07Z'
+  assert.equal(releaseFilename(set, 2, when, 'zip'), 'qpda-proteomics-downstream-analysis-release-2-20261214T203907Z.zip')
+  assert.equal(releaseFilename(set, 2, when, 'json'), 'qpda-proteomics-downstream-analysis-release-2-20261214T203907Z.json')
+  assert.equal(releaseFilename({ id: 'data_import', title: 'Scientific data import' }, 1, when, 'zip'),
+    'data_import-scientific-data-import-release-1-20261214T203907Z.zip')
 })

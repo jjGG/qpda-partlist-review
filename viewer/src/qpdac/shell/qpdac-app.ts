@@ -134,7 +134,8 @@ export class QpdacApp extends LitElement {
             ${data.sets.map(group => html`<option value=${group.id} .selected=${data.comparison.id === group.id}>${group.title}</option>`)}
           </select>
         </label>` : nothing}
-        <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>
+        ${this.route.view === 'downloads' && data && !this.error ? nothing : html`
+          <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
       </header>
       <nav class="tabs" aria-label="Views">
         ${tabs?.primary.map(link)}
