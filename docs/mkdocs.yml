@@ -21,6 +21,7 @@ nav:
       - Running reviews: running.md
       - Tool entry: tool-entry.md
       - Decisions and their reasons: decisions.md
+      - Limitations and next steps: limitations.md
       - Why not a ticked table: negative_example.md
       - Term requests: term_requests.md
   - Comparison: ../
