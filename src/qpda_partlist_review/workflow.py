@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from qpda_partlist_review.assemble import has_evidence, load_comparison
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.features import scan_tasks
 from qpda_partlist_review.fields import integer, mapping, read_yaml, text
 from qpda_partlist_review.rounds import ROUND, Identity, read_round
 from qpda_partlist_review.runinfo import model_slug
@@ -221,6 +222,27 @@ def review_targets(root: Path, config: dict[str, Any], *, default_only: bool = F
         for r in models
         if not has_evidence(root / "reviews" / tool / run / r.label)
     ]
+
+
+def feature_targets(root: Path, config: dict[str, Any]) -> list[str]:
+    """Run one independent session per set member and selected primary reviewer."""
+    roster = _assignments(root, config)
+    tools = tool_ids(root, config)
+    labels = [
+        r.label
+        for r in reviewers(config)
+        if runs_here(config, r) and _matches(r, roster) and roster[r.label].primary
+    ]
+    pending: list[str] = []
+    for name in selected_sets(root, config.get("comparison_set")):
+        for task in scan_tasks(root, name, tools):
+            for label in labels:
+                folder = task.folder / label
+                if (root / folder / "run.json").is_file():
+                    task.read(root / folder, roster[label])
+                else:
+                    pending.append((folder / "run.json").as_posix())
+    return pending
 
 
 def default_review_targets(root: Path, config: dict[str, Any]) -> list[str]:

@@ -1,4 +1,4 @@
-import type { Chapter, Export, Feature, Finding, FindingStatus, Review, Section, Term, Tool, Vocabulary } from '../types.js'
+import type { Chapter, Export, Feature, Finding, FindingStatus, Review, FeatureScan, ScanProposal, Section, Term, Tool, Vocabulary } from '../types.js'
 
 // The features catalog: feature rows by section with their PSI term references, and the PSI
 // terms, both filtered by a search. Each word of the search must occur somewhere in the entry.
@@ -36,19 +36,57 @@ export interface CatalogSection { section: Section; features: CatalogFeature[] }
 
 export interface CatalogTerm { snapshot: Vocabulary; term: Term }
 
-export interface FeatureEvidence { reviewer: string; review: Review; finding: Finding }
+export interface FeatureEvidence {
+  reviewer: string
+  review: Pick<Review, 'report' | 'adversaries'>
+  finding: Finding
+  links?: string[]
+}
+
+export function proposals (data: Export, query: string) {
+  const groups = new Map<string, Array<{ scan: FeatureScan; row: ScanProposal }>>()
+  for (const scan of data.feature_scans ?? []) {
+    for (const row of scan.tables.new_features) {
+      if (!matches(queryWords(query), scan.tool, row.label, row.scope, row.call, row.difference)) continue
+      const key = searchText(row.label).replace(/[\s_-]+/g, ' ').trim()
+      const items = groups.get(key) ?? []
+      items.push({ scan, row })
+      groups.set(key, items)
+    }
+  }
+  return [...groups.values()]
+}
 export interface FeatureCell {
   status: FindingStatus | 'missing' | 'out of scope'
   contested: boolean
   evidence: FeatureEvidence[]
 }
 
-/** Only findings for this section's run count. A proposal is not a catalog finding. */
+/** A current scan supersedes older findings by the same reviewer. */
 export function featureCell (data: Export, section: Section, feature: Feature, tool: Tool): FeatureCell {
-  if (!tool.chapters.includes(section.chapter)) return { status: 'out of scope', contested: false, evidence: [] }
+  const selected = data.featureScope?.[feature.id ?? '']
+  const applies = selected ? !selected.length || selected.includes(tool.id) : tool.chapters.includes(section.chapter)
+  if (!applies) return { status: 'out of scope', contested: false, evidence: [] }
   const run = data.runs.find(r => r.sections.includes(section.id))
   const evidence: FeatureEvidence[] = []
+  const scans = data.feature_scans?.filter(scan => scan.tool === tool.id) ?? []
+  for (const scan of scans) {
+    const row = scan.tables.features.find(row => row.id === feature.id)
+    if (!row) continue
+    const absent = row.status === 'not found'
+    const links = absent ? [] : row.evidence.split(/\s+/)
+    evidence.push({
+      reviewer: data.reviewers.find(r => r.label === scan.label)?.model ?? scan.label,
+      review: { report: scan.report, adversaries: [] }, links,
+      finding: {
+        label: feature.label, status: row.status, name: null, proposed: false, false_claim: false,
+        implementation: row.call, note: absent ? row.evidence : row.note,
+        evidence: links[0] ?? '', documentation: links[1] ?? ''
+      }
+    })
+  }
   for (const review of data.reviews) {
+    if (scans.some(scan => scan.label === review.label)) continue
     if (review.tool !== tool.id || review.run !== run?.id) continue
     const finding = review.features.find(f => !f.proposed && f.label === feature.label)
     if (!finding) continue
@@ -90,7 +128,7 @@ function termIndex (data: Export): Map<string, Term> {
 export function catalogFeatures (data: Export, query: string, sectionId: string): CatalogSection[] {
   const words = queryWords(query)
   const terms = termIndex(data)
-  return data.sections
+  return (data.catalogSections ?? data.sections)
     .filter(section => !sectionId || section.id === sectionId)
     .map(section => ({
       section,
@@ -107,9 +145,10 @@ export function catalogFeatures (data: Export, query: string, sectionId: string)
 }
 
 /** The sections with feature rows, by chapter, for the section filter; chapters without any are left out. */
-export function featureSections (data: Export): Array<{ chapter: Chapter; sections: Section[] }> {
-  return data.chapters
-    .map(chapter => ({ chapter, sections: data.sections.filter(section => section.chapter === chapter.id && section.features.length > 0) }))
+export function featureSections (data: Export): Array<{ chapter: Pick<Chapter, 'title' | 'id'>; sections: Section[] }> {
+  const chapters = [...data.chapters, { title: 'Comparison set', id: '' }]
+  return chapters
+    .map(chapter => ({ chapter, sections: (data.catalogSections ?? data.sections).filter(section => section.chapter === chapter.id && section.features.length > 0) }))
     .filter(group => group.sections.length > 0)
 }
 

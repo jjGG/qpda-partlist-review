@@ -14,11 +14,13 @@ from typing import TYPE_CHECKING
 
 from qpda_partlist_review.assemble import load_comparison
 from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, SHARED_FILE
+from qpda_partlist_review.features import completed_scans
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, load_run_info
 
 if TYPE_CHECKING:
+    from qpda_partlist_review.features import ScanResult
     from qpda_partlist_review.partlist import Partlist
 
 SITE_SOURCE = Path("docs/site-src")
@@ -126,7 +128,26 @@ def stage_site(root: Path) -> Path:
             folder = staged / "adversary" / adversary.parent.name
             checks = f"Checks the [review by {model_name(run_dir)}](../../{REPORT_FILE})."
             _stage_run(adversary.parent, folder, ADVERSARY_FILE, partlist, checks)
+    for scan in completed_scans(root, comparison.sets, comparison.manifest):
+        _stage_scan(root, target, scan)
     return target
+
+
+def _stage_scan(root: Path, target: Path, scan: ScanResult) -> None:
+    report = Path(scan.report)
+    folder = (root / report).parent
+    staged = target / report.parent
+    staged.mkdir(parents=True)
+    for name in (SESSION_FILE, RUN_INFO_FILE, PROMPT_FILE):
+        shutil.copyfile(folder / name, staged / (PROMPT_TEXT if name == PROMPT_FILE else name))
+    raw = (root / report).read_text(encoding="utf-8")
+    links = f"[Prompt]({PROMPT_TEXT}) · [Session]({SESSION_FILE}) · [Run]({RUN_INFO_FILE})"
+    _write(
+        target / report,
+        f"# {scan.tool} · {scan.label}\n\n{links}\n\n"
+        + "\n".join("    " + s for s in raw.splitlines())
+        + "\n",
+    )
 
 
 def model_name(run_dir: Path) -> str:

@@ -239,6 +239,7 @@ def test_tables_hold_the_config_files_cell_by_cell(repo: Path) -> None:
         "sets",
         "set_tools",
         "set_chapters",
+        "set_features",
     ]
     standards = tables["standards"]
     assert standards["path"] == "config/standards.tsv"

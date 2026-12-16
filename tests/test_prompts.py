@@ -52,8 +52,6 @@ def test_review_prompt_holds_the_task_the_rules_and_the_run(repo: Path) -> None:
         "# Required standard IDs",
         "# Standards: QPDA standards (synthetic)",
         "## QP1 Normalisation",
-        "# Feature rows",
-        "## QP1 Normalisation",
         "# Report template",
     ]
     assert "# Rules\n\nFixture.\n\n# Required standard IDs\n\n" in prompt
@@ -67,7 +65,7 @@ def test_review_prompt_holds_the_task_the_rules_and_the_run(repo: Path) -> None:
         "  - Typical Y: The raw values next to the normalised ones.\n"
         "  - Typical N: The input matrix overwritten.\n"
     ) in prompt
-    assert "# Feature rows\n\n## QP1 Normalisation\n\n- choice among" in prompt
+    assert "# Feature rows" not in prompt
     assert "References:" not in prompt
     assert "UI" not in prompt
     assert "config/standards" not in prompt
@@ -102,7 +100,7 @@ def test_a_run_quotes_every_section_with_its_sub_items(repo: Path) -> None:
         "- **G1.3** All statistical terminology"
     ) in prompt
     assert "original" not in prompt
-    assert "# Feature rows\n\nNo feature rows.\n\n# Report template" in prompt
+    assert "# Feature rows" not in prompt
 
 
 def test_standards_keep_their_text_without_links_html_or_anchors(repo: Path) -> None:
@@ -115,7 +113,7 @@ def test_standards_keep_their_text_without_links_html_or_anchors(repo: Path) -> 
     prompt = render_prompt(repo, "review", "alpha", "general")
     assert (
         "unambiguously defined.\n\nSee the `srr`\npackage.\n\nNotes on types.\n\n"
-        "### Types\n\n```r\n## a comment, [not](a link)\n```\n\n# Feature rows\n"
+        "### Types\n\n```r\n## a comment, [not](a link)\n```\n\n# Report template\n"
     ) in prompt
 
 
@@ -198,7 +196,7 @@ def test_missing_template_is_reported(repo: Path) -> None:
     (repo / "prompts" / "review.md").unlink()
     with pytest.raises(QpdaError, match=r"review\.md: file not found"):
         render_prompt(repo, "review", "alpha", "normalisation")
-    (repo / "skills/qpda-adversary-review/references/adversary-template.md").unlink()
+    (repo / "skills/legacy/qpda-adversary-review/references/adversary-template.md").unlink()
     with pytest.raises(QpdaError, match=r"adversary-template\.md: file not found"):
         render_prompt(repo, "adversary", "alpha", "normalisation", repo / ALPHA_RUN)
 
@@ -270,3 +268,9 @@ def test_only_the_original_revisions_use_the_sets_archived_template(repo: Path) 
     assert "# Required standard IDs" not in original
     assert original.split("# Standards:")[1] == current.split("# Standards:")[1]
     assert render("0" * 40) == current
+    combined = pinned_prompt(
+        repo, "review", "alpha", run, clones, skill_commit=revision, legacy_features=True
+    )
+    assert "Original one" in combined
+    assert "# Feature rows" in combined
+    assert "# Required standard IDs" not in combined

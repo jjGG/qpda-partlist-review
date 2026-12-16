@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from qpda_partlist_review.assemble import load_comparison
-from qpda_partlist_review.prompts import render_prompt
+from qpda_partlist_review.partlist import load_partlist
+from qpda_partlist_review.prompts import pinned_prompt
 from qpda_partlist_review.rounds import load_round, prepare_round
 from qpda_partlist_review.sessions import first_user_message
 from support import (
@@ -66,12 +67,14 @@ def verified(repo: Path) -> None:
     )
     for rel in (ALPHA_RUN, BETA_RUN, CODEX_RUN, ALPHA_ADVERSARY_RUN):
         folder = repo / rel
-        prompt = render_prompt(
+        prompt = pinned_prompt(
             repo,
             "adversary" if rel == ALPHA_ADVERSARY_RUN else "review",
             rel.parts[1],
-            rel.parts[2],
+            load_partlist(repo).run(rel.parts[2]),
+            manifest.pins[f"{rel.parts[1]}/{rel.parts[2]}"],
             repo / ALPHA_RUN if rel == ALPHA_ADVERSARY_RUN else None,
+            legacy_features=True,
         )
         session = folder / "session.jsonl"
         old = first_user_message(session)

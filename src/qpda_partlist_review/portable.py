@@ -25,8 +25,8 @@ _HTML = "text/html; charset=utf-8"
 _TEXT = "text/plain; charset=utf-8"
 _ROUTES = dict[str, tuple[str, Callable[[], bytes]]]
 _EVIDENCE = re.compile(
-    r"reviews/(?:[\w.-]+/){3}(?:adversary/[\w.-]+/)?"
-    r"(?:report\.md|adversary\.md|prompt\.md|session\.jsonl|run\.json)"
+    r"reviews/[\w.-]+/(?:features/[\w-]+/[a-f0-9]{20}/[\w.-]+/|(?:[\w.-]+/){2}(?:adversary/[\w.-]+/)?)"
+    r"(?:report\.md|features\.md|adversary\.md|prompt\.md|session\.jsonl|run\.json)"
 )
 _MAX_FILE = 64 * 1024 * 1024
 
@@ -40,7 +40,11 @@ def _read(archive: ZipFile, name: str) -> bytes:
 
 
 def _reviewed(archive: ZipFile) -> set[str]:
-    return {name.split("/")[1] for name in archive.namelist() if name.endswith("/report.md")}
+    return {
+        name.split("/")[1]
+        for name in archive.namelist()
+        if name.endswith(("/report.md", "/features.md"))
+    }
 
 
 def release_tools(archive: ZipFile) -> list[str]:
@@ -79,7 +83,7 @@ def _evidence(routes: _ROUTES, base: str, archive: ZipFile) -> None:
         if not _EVIDENCE.fullmatch(name):
             continue
         path = base + "docs/" + name
-        if name.endswith(("report.md", "adversary.md")):
+        if name.endswith(("report.md", "adversary.md", "features.md")):
             url = path.removesuffix(".md") + "/"
             routes[url] = _HTML, partial(_report, archive, name)
             reports.append(f'<li><a href="{url}">{escape(name)}</a></li>')

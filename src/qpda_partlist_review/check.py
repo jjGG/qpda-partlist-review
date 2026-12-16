@@ -16,6 +16,7 @@ from qpda_partlist_review.sessions import first_user_message
 if TYPE_CHECKING:
     from pathlib import Path
 
+FEATURES_FILE = "features.md"
 SESSION_FILE = "session.jsonl"
 """File name of the session copied next to a report."""
 
@@ -71,18 +72,17 @@ class CheckResult:
 
 
 def run_report(run_dir: Path) -> Path:
-    """Return the report file of a run directory: ``report.md`` or ``adversary.md``.
+    """Return the single primary, adversary or feature report in a run directory.
 
     Raises:
-        QpdaError: If the directory has neither or both of ``report.md`` and
-            ``adversary.md``.
+        QpdaError: If the directory contains zero or multiple reports.
     """
-    review = (run_dir / REPORT_FILE).is_file()
-    adversary = (run_dir / ADVERSARY_FILE).is_file()
-    if review == adversary:
-        msg = f"{run_dir}: expected exactly one of {REPORT_FILE} and {ADVERSARY_FILE}"
+    names = (REPORT_FILE, ADVERSARY_FILE, FEATURES_FILE)
+    reports = [run_dir / name for name in names if (run_dir / name).is_file()]
+    if len(reports) != 1:
+        msg = f"{run_dir}: expected exactly one of {', '.join(names)}"
         raise QpdaError(msg)
-    return run_dir / (REPORT_FILE if review else ADVERSARY_FILE)
+    return reports[0]
 
 
 def check_prompt(run_dir: Path) -> CheckResult:

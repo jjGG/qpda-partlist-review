@@ -24,9 +24,10 @@ from pathlib import Path
 from typing import Literal
 
 from qpda_partlist_review.assemble import Evidence
-from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, check_prompt
+from qpda_partlist_review.check import FEATURES_FILE, PROMPT_FILE, SESSION_FILE, check_prompt
 from qpda_partlist_review.clones import Clone, clone_tool, copy_sources
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.features import Scan, scan_task, validate_scan
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import PromptKind, render_prompt
@@ -104,7 +105,7 @@ VERSION_PATTERN = re.compile(r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?")
 
 @dataclass(frozen=True)
 class RunRequest:
-    """One review or adversary review for :func:`run`.
+    """One review, adversary review or independent feature scan for :func:`run`.
 
     Attributes:
         tool: Tool id.
@@ -112,6 +113,7 @@ class RunRequest:
         harness: "claude-code", "pi", "codex" or "gemini".
         model: Model id; for pi ``<provider>/<model id>``.
         kind: "review" or "adversary".
+        scan_set: For a feature scan, the comparison whose catalogue and prompt to use.
         report: For adversary runs, the checked ``report.md``, with its ``prompt.md`` and
             ``session.jsonl`` next to it.
         workdir_base: Folder for the run directory; defaults to the system temporary folder.
@@ -140,6 +142,7 @@ class RunRequest:
     timeout_s: float | None = None
     effort: str | None = None
     force: bool = False
+    scan_set: str | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +156,7 @@ class _PreparedRun:
     codex_home: Path
     pi_agent_dir: Path
     started: float
+    scan: Scan | None
 
 
 @dataclass(frozen=True)
@@ -533,6 +537,30 @@ def _run_sources(root: Path, request: RunRequest, report: Path | None) -> tuple[
     )
 
 
+def _destination(
+    root: Path, request: RunRequest, label: str, scan: Scan | None
+) -> tuple[Path, Path | None]:
+    tool, run_id, report = request.tool, request.run_id, request.report
+    if scan:
+        if report or request.kind != "review":
+            msg = "A feature scan cannot check a standards report"
+            raise QpdaError(msg)
+        return root / scan.folder / label, None
+    run_dir_of_tool = root / REVIEWS_DIR / tool / run_id
+    if request.kind == "review":
+        if report is not None:
+            msg = "a review run takes no report; --report is for adversary runs"
+            raise QpdaError(msg)
+        destination = run_dir_of_tool / label
+    else:
+        if report is None:
+            msg = "an adversary run needs the checked report (--report)"
+            raise QpdaError(msg)
+        report = report.resolve()
+        destination = run_dir_of_tool / report.parent.name / "adversary" / label
+    return destination, report
+
+
 def run(
     root: Path,
     request: RunRequest,
@@ -568,7 +596,7 @@ def run(
             valid and complete report.
     """
     tool, run_id, harness, model = request.tool, request.run_id, request.harness, request.model
-    report, effort = request.report, request.effort
+    effort = request.effort
     if effort is not None and (harness != "claude-code" or effort not in EFFORTS):
         msg = (
             f"effort {effort!r} with {harness}: effort is one of {', '.join(EFFORTS)}, "
@@ -576,28 +604,24 @@ def run(
         )
         raise QpdaError(msg)
     label = run_label(harness, model)
-    run_dir_of_tool = root / REVIEWS_DIR / tool / run_id
-    if request.kind == "review":
-        if report is not None:
-            msg = "a review run takes no report; --report is for adversary runs"
-            raise QpdaError(msg)
-        destination = run_dir_of_tool / label
-    else:
-        if report is None:
-            msg = "an adversary run needs the checked report (--report)"
-            raise QpdaError(msg)
-        report = report.resolve()
-        destination = run_dir_of_tool / report.parent.name / "adversary" / label
-    if request.execute and not request.force and (destination / SESSION_FILE).is_file():
+    scan = scan_task(root, request.scan_set, tool) if request.scan_set else None
+    destination, report = _destination(root, request, label, scan)
+    marker = RUN_INFO_FILE if scan else SESSION_FILE
+    if request.execute and not request.force and (destination / marker).is_file():
         msg = (
             f"{destination} holds a session, which git does not keep; archive the round with "
             "`qpdac snapshot`, then pass --force to replace it"
         )
         raise QpdaError(msg)
-    clones = _run_sources(root, request, report)
-    prompt = render_prompt(
-        root, request.kind, tool, run_id, None if report is None else report.parent
-    )
+    if scan:
+        commits = {(c.repository, c.version): c.commit for c in scan.pins}
+        clones = clone_tool(root, tool, scan.entry.components, commits=commits)
+        prompt = scan.prompt
+    else:
+        clones = _run_sources(root, request, report)
+        prompt = render_prompt(
+            root, request.kind, tool, run_id, None if report is None else report.parent
+        )
     checked = _checked_review(root, report) if report else None
     base = Path(tempfile.gettempdir()) if request.workdir_base is None else request.workdir_base
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
@@ -608,7 +632,8 @@ def run(
     command = _command(harness, model, prompt, run_dir, agent_dir, effort)
     if not request.execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
-    record_pins(root, {f"{tool}/{run_id}": clones})
+    if not scan:
+        record_pins(root, {f"{tool}/{run_id}": clones})
     environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
     version = harness_version(command[0])
     skill_commit, skill_dirty = repository_state(root)
@@ -620,7 +645,7 @@ def run(
     _collect(
         root,
         request,
-        _PreparedRun(clones, checked, run_dir, destination, home, agent_dir, started),
+        _PreparedRun(clones, checked, run_dir, destination, home, agent_dir, started, scan),
     )
     (destination / PROMPT_FILE).write_text(prompt, encoding="utf-8")
     info = RunInfo(
@@ -635,7 +660,11 @@ def run(
         skill_commit=skill_commit,
         skill_dirty=skill_dirty,
         effort=effort,
+        standards_only=not scan and not (checked and checked[0].feature_labels_to_check()),
     )
+    if scan and info.prompt_check != "passed":
+        msg = "Feature scan session does not match the rendered prompt"
+        raise QpdaError(msg)
     write_run_info(destination / RUN_INFO_FILE, info)
     return RunResult(run_dir=run_dir, command=tuple(command), destination=destination)
 
@@ -705,19 +734,21 @@ def _check_reported_run(
 def _collect(root: Path, request: RunRequest, prepared: _PreparedRun) -> None:
     tool, run_id, harness = request.tool, request.run_id, request.harness
     checked, run_dir, destination = prepared.checked, prepared.run_dir, prepared.destination
-    name = REPORT_FILE if checked is None else ADVERSARY_FILE
+    name = FEATURES_FILE if prepared.scan else REPORT_FILE if checked is None else ADVERSARY_FILE
     produced = run_dir / name
     if produced.is_symlink() or not produced.is_file():
         msg = f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}"
         raise QpdaError(msg)
     partlist = load_partlist(root)
-    if checked is None:
+    if prepared.scan:
+        validate_scan(prepared.scan, produced, run_dir / "src")
+    elif checked is None:
         review = load_review(produced, partlist)
         _check_reported_run(produced, (review.tool, review.run), (tool, run_id))
         pins = tuple(
             ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in prepared.clones
         )
-        check_complete(review, partlist.run(run_id), pins, str(produced))
+        check_complete(review, partlist.run(run_id), pins, str(produced), legacy_features=False)
     else:
         adversary = load_adversary(produced, partlist)
         _check_reported_run(produced, (adversary.tool, adversary.run), (tool, run_id))

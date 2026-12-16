@@ -13,6 +13,7 @@ interface Release {
   bytes: number
   sha256: string
   reviews: number
+  scans?: number
   checks: number
   tools: string[]
   supplementary?: Array<{ tool: string; title: string; model: string; report: string }>
@@ -43,6 +44,7 @@ function releaseRow (item: Release, set: DownloadGroup): TemplateResult {
         </details>` : nothing}
       </td>
       <td>${item.checks}</td>
+      <td>${item.scans ?? 0}</td>
       <td>
         <a class="evidence-download" href=${set.folder + encodeURIComponent(item.zip)}
           aria-label="ZIP for ${name}"
@@ -64,7 +66,7 @@ async function releaseTable (set: DownloadGroup): Promise<TemplateResult> {
   return html`
     <div class="table-scroll">
       <table class="plain" aria-labelledby="releases-${set.id}">
-        <thead><tr><th>Release</th><th>Exported (UTC)</th><th>Tools</th><th>Reviews</th><th>Adversary checks</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
+        <thead><tr><th>Release</th><th>Exported (UTC)</th><th>Tools</th><th>Reviews</th><th>Adversary checks</th><th>Feature scans</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
         <tbody>${entries.map(entry => releaseRow(entry, set))}</tbody>
       </table>
     </div>

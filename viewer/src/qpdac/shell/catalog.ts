@@ -4,6 +4,7 @@ import { repositoryFile } from '../links.js'
 import { catalogFeatures, catalogTerms, featureSections } from '../projections/catalog.js'
 import type { CatalogFeature } from '../projections/catalog.js'
 import { featureClassMark, featureHint, referenceLinks } from '../render/feature-class.js'
+import { scanDetails } from './scan-details.js'
 import { featureMatrix } from './feature-matrix.js'
 import { routeHash } from '../routes.js'
 import type { Export, Route } from '../types.js'
@@ -64,6 +65,7 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
         ${data.vocabularies.map(snapshot => html`<a href=${repositoryFile(data.repository, data.build.commit, snapshot.path)} target="_blank"
           title=${snapshot.title}>PSI snapshot (TSV)</a>`)}
       </div>
+      ${route.mode !== 'terms' ? scanDetails(data, query) : nothing}
       ${route.mode === 'matrix' && sections.length > 0 ? featureMatrix(data, sections) : nothing}
       ${route.mode === 'features'
         ? sections.map(section => html`
@@ -95,7 +97,7 @@ export function catalogView (data: Export, route: CatalogRoute, state: CatalogSt
             </dl>
           </details>`)}
       ${count === 0 ? html`<p>${route.mode !== 'terms' && !featureSections(data).length
-        ? 'No features are defined for this comparison set.' : 'No matches.'}</p>` : nothing}
+        ? 'No feature IDs have been approved for this comparison set.' : 'No matches.'}</p>` : nothing}
     </section>
   `
 }

@@ -438,14 +438,19 @@ def _new_feature(data: dict[str, object], where: str) -> NewFeature:
 
 
 def check_complete(
-    review: Review, run: Run, pins: tuple[ReviewedComponent, ...], where: str
+    review: Review,
+    run: Run,
+    pins: tuple[ReviewedComponent, ...],
+    where: str,
+    *,
+    legacy_features: bool = True,
 ) -> None:
     """Check a fresh review against the current run and the resolved component pins."""
     missing = [code for code in run.standard_codes() if review.verdict(code) is None]
     if missing:
         msg = f"{where}: no verdict for {', '.join(missing)}"
         raise QpdaError(msg)
-    labels = run.feature_labels()
+    labels = run.feature_labels() if legacy_features else ()
     known_proposals = set(labels).intersection(feature.label for feature in review.new_features)
     if known_proposals:
         msg = (

@@ -24,6 +24,7 @@ from qpda_partlist_review.assemble import (
     short_name,
 )
 from qpda_partlist_review.check import PROMPT_FILE
+from qpda_partlist_review.features import completed_scans, feature_scope
 from qpda_partlist_review.prompts import split_prompt
 from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
@@ -32,7 +33,7 @@ from qpda_partlist_review.tools import ToolEntry, tool_path
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from qpda_partlist_review.partlist import Chapter, Partlist, Run, Section, Standard
+    from qpda_partlist_review.partlist import Chapter, Feature, Partlist, Run, Section, Standard
     from qpda_partlist_review.profile import ComponentProfile, ToolProfile
     from qpda_partlist_review.sets import ComparisonSet
 
@@ -107,6 +108,9 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             }
             for run in comparison.supplementary
         ],
+        "feature_scans": [
+            asdict(scan) for scan in completed_scans(root, comparison.sets, comparison.manifest)
+        ],
         "sets": [_comparison_set(comparison, group) for group in comparison.sets],
         "tools": [
             _tool(root, entry, comparison.profiles[entry.tool]) for entry in comparison.entries
@@ -170,21 +174,22 @@ def _section(section: Section) -> Json:
         "title": section.title,
         "location": section.location,
         "standards": [standard.code for standard in section.standards],
-        "features": [
-            {
-                "id": feature.id,
-                "label": feature.label,
-                "description": feature.description,
-                "prepaired_row": feature.prepaired_row,
-                "class": feature.feature_class,
-                "caution": feature.caution,
-                "references": list(feature.references),
-                "terms": [
-                    {"snapshot": ref.snapshot, "id": ref.term.id, "relation": ref.relation}
-                    for ref in feature.psi_terms
-                ],
-            }
-            for feature in section.features
+        "features": [_feature(f) for f in section.features],
+    }
+
+
+def _feature(feature: Feature) -> Json:
+    return {
+        "id": feature.id,
+        "label": feature.label,
+        "description": feature.description,
+        "prepaired_row": feature.prepaired_row,
+        "class": feature.feature_class,
+        "caution": feature.caution,
+        "references": list(feature.references),
+        "terms": [
+            {"snapshot": ref.snapshot, "id": ref.term.id, "relation": ref.relation}
+            for ref in feature.psi_terms
         ],
     }
 
@@ -369,8 +374,16 @@ def _review(run: ReviewRun, task: str, prompt: str) -> Json:
 
 def _comparison_set(comparison: Comparison, group: ComparisonSet) -> Json:
     """Export the ordered scopes as JSON arrays, including for in-process callers."""
+    scope = feature_scope(comparison.partlist, group.id)
+    grouped = {f.id for section in comparison.partlist.sections() for f in section.features}
     return {
         "id": group.id,
+        "feature_scope": scope,
+        "unsectioned": [
+            _feature(f)
+            for f in comparison.partlist.catalogue
+            if f.id in scope and f.id not in grouped
+        ],
         "title": group.title,
         "question": group.question,
         "is_default": group.is_default,

@@ -174,6 +174,7 @@ class Partlist:
     tables: tuple[Table, ...]
     """Every table as its file holds it, in the order of ``SCHEMA_FILE``."""
     vocabularies: tuple[Vocabulary, ...] = ()
+    catalogue: tuple[Feature, ...] = ()
 
     def sections(self) -> tuple[Section, ...]:
         """Return every section in chapter order."""
@@ -294,6 +295,7 @@ def load_partlist(root: Path) -> Partlist:
         runs=_runs(rows, chapters),
         tables=tables,
         vocabularies=tuple(vocabularies.values()),
+        catalogue=tuple(f for group in features.values() for f in group),
     )
 
 

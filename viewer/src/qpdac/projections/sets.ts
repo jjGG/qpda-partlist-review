@@ -7,6 +7,15 @@ export function scopeExport (source: Export, id: string | null): ScopedExport {
   const chapters = comparison.chapters.flatMap(id => source.chapters.filter(c => c.id === id))
   const sections = chapters.flatMap(chapter => source.sections.filter(s => s.chapter === chapter.id))
   const sectionIds = new Set(sections.map(s => s.id))
+  const scope = comparison.feature_scope
+  const catalogSections = scope ? sections.map(section => ({
+    ...section, features: section.features.filter(f => f.id && Object.hasOwn(scope, f.id))
+  })) : sections
+  if (scope) {
+    const outside = source.sections.filter(section => !sectionIds.has(section.id)).flatMap(s => s.features)
+    const features = [...outside, ...comparison.unsectioned ?? []].filter(f => f.id && Object.hasOwn(scope, f.id))
+    if (features.length) catalogSections.push({ id: 'Set', title: comparison.title, chapter: '', location: '', standards: [], features })
+  }
   const members = new Map(comparison.members.map(m => [m.tool, m]))
   const selected = (r: { tool: string; run: string }) => members.get(r.tool)?.runs.includes(r.run)
   const reviews = source.reviews.filter(selected)
@@ -16,7 +25,8 @@ export function scopeExport (source: Export, id: string | null): ScopedExport {
     return member ? [{ ...tool, chapters: member.chapters, excluded_sections: tool.excluded_sections.filter(s => sectionIds.has(s)) }] : []
   })
   return {
-    ...source, comparison, tools, chapters, sections, reviews,
+    ...source, comparison, tools, chapters, sections, reviews, catalogSections, featureScope: scope,
+    feature_scans: source.feature_scans?.filter(scan => scan.set_id === comparison.id && members.has(scan.tool)),
     runs: source.runs.filter(r => comparison.members.some(m => m.runs.includes(r.id))),
     standards: sections.flatMap(section => source.standards.filter(s => s.section === section.id)),
     issues: source.issues.filter(selected),

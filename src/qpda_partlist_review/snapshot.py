@@ -78,6 +78,8 @@ def _evidence_paths(root: Path, data: Json) -> set[Path]:
         Path(text(row, "report", where))
         for row, where in mappings(data, "supplementary", EXPORT_FILE, optional=True)
     ]
+    for scan, where in mappings(data, "feature_scans", EXPORT_FILE, optional=True):
+        reports.append(Path(text(scan, "report", where)))
     for row, where in mappings(data, "reviews", EXPORT_FILE):
         reports.append(Path(text(row, "report", where)))
         for check, location in mappings(row, "adversaries", where):
@@ -145,7 +147,7 @@ def archive_export(root: Path, folder: Path, data: Json) -> Path:
     if existing:
         return existing
     generated = text(mapping(data["build"], "build"), "generated", "build")
-    reports = [p for p in selected if p.name in (REPORT_FILE, ADVERSARY_FILE)]
+    reports = [p for p in selected if p.name in (REPORT_FILE, ADVERSARY_FILE, "features.md")]
     tools = sorted({path.relative_to(root).parts[1] for path in reports})
     stamp = generated.replace("-", "").replace(":", "")
     folder.mkdir(parents=True, exist_ok=True)
@@ -189,13 +191,14 @@ This archive contains the comparison and the evidence behind it. Each review ass
 - Round: {date}
 - Repository: {data.get("repository")}, commit {commit}{dirty}
 - Tools: {", ".join(tools)}
-- Runs: {runs}, reviews and adversary reviews
+- Runs: {runs}, including standards reviews, adversary reviews and feature scans
 
 ## Layout
 
 - `{EXPORT_FILE}` contains eligible reports, set-specific scores and coverage. Its `issues` list explains any omissions.
 - `config/sets.tsv`, `config/set_tools.tsv` and `config/set_chapters.tsv` define the comparison sets.
 - `reviews/round.json` records the intended reviewers, adversary assignments and resolved commits for rounds with a manifest.
+- `reviews/<tool>/features/<set>/<revision>/<reviewer>/`: an independent scan with `features.md`, its complete prompt, run record and session
 - `reviews/<tool>/<run>/<harness>-<model>/`: one review
     - `report.md`: the review
     - `prompt.md`: the full prompt the run started from, for runs since commit fe2bbe7; earlier reports quote their prompt in their Prompt section

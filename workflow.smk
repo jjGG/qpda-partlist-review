@@ -12,6 +12,7 @@ from qpda_partlist_review.workflow import (
     codex_slots,
     default_review_targets,
     endpoint_slots,
+    feature_targets,
     local_label_pattern,
     review_targets,
     run_args,
@@ -49,8 +50,8 @@ rule primary_reviews:
         default_review_targets(ROOT, config),
 
 
-REVIEWS = review_targets(ROOT, config)
-CHECKS = adversary_targets(ROOT, config)
+REVIEWS = lambda wc: review_targets(ROOT, config)
+CHECKS = lambda wc: adversary_targets(ROOT, config)
 PROFILES = expand("tools/{tool}.profile.json", tool=tool_ids(ROOT, config))
 
 
@@ -60,6 +61,32 @@ rule selected_review:
 
 rule selected_adversary:
     input: REVIEWS, CHECKS
+
+
+rule selected_features:
+    input: lambda wc: feature_targets(ROOT, config)
+
+
+rule feature_scan:
+    wildcard_constraints:
+        label=LOCAL_LABELS,
+        set_id="[a-z0-9_]+",
+        revision="[a-f0-9]{20}",
+    output:
+        record="reviews/{tool}/features/{set_id}/{revision}/{label}/run.json",
+        report="reviews/{tool}/features/{set_id}/{revision}/{label}/features.md",
+        session="reviews/{tool}/features/{set_id}/{revision}/{label}/session.jsonl",
+        prompt="reviews/{tool}/features/{set_id}/{revision}/{label}/prompt.md",
+    params:
+        args=lambda wc: run_args(config, wc.label),
+    resources:
+        qwen=lambda wc: endpoint_slots(config, wc.label, "qwen"),
+        deepseek=lambda wc: endpoint_slots(config, wc.label, "deepseek"),
+        codex=lambda wc: codex_slots(config, wc.label),
+    log: "logs/features/{set_id}/{tool}/{revision}/{label}.log"
+    shell:
+        "{QPDAC} run {wildcards.tool:q} features --set {wildcards.set_id:q}"
+        " {params.args} > {log:q} 2>&1"
 
 
 rule selected_profile:

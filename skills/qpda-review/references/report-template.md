@@ -24,18 +24,6 @@ qpda:
     - standard: <code of a standard of the run's sections, e.g. G2.13 or QP5.1>
       verdict: "Y" | "N" | "NA"
       reason: "<one line>. See <N>."
-  features:
-    - label: <feature row label of the run, copied exactly from the Feature rows part>
-      status: "found" | "not found" | "unclear"
-      implementation: "<function, option or GUI action that offers it; leave out when not found>"
-      evidence: "<pinned URL of the implementing code with #L anchors. Omit if unavailable for unclear or not found.>"
-      documentation: "<pinned URL of the tool's documentation with #L anchors. Omit if unavailable for unclear or not found.>"
-      note: "<only for unclear: why you could not decide>"
-  new_features:
-    - label: "<proposed neutral label for a feature no row covers>"
-      implementation: "<function, option or GUI action>"
-      evidence: "<pinned URL of the implementing code, with #L anchors>"
-      documentation: "<pinned URL of the tool's documentation of it, with #L anchors>"
   defects:
     - summary: "<one line: what contradicts the documented design, or what breaks a standard outside the documented entry points it concerns>"
       evidence: "<pinned URL with #L anchors>"
@@ -45,7 +33,7 @@ qpda:
 ---
 ```
 
-`features` has one entry per feature row of the run, in the order of the Feature rows part, and is an empty list (`features: []`) when the run's sections have no feature rows. `new_features` is an empty list (`new_features: []`) when every feature found has a row. `defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict or a score; they are reported to the tool's authors, under the standard they name.
+`defects` is an empty list (`defects: []`) when none were noticed. Defects never change a verdict or a score; they are reported to the tool's authors, under the standard they name.
 
 `verdicts` has one entry per standard of the run's sections, sub-items included, in chapter order, as rOpenSci's compliance assessment judges every standard individually. Verdict values, exactly one of:
 
@@ -82,20 +70,6 @@ qpda-review: the Rules part of the prompt.
 | Standard | Verdict | Reason |
 | --- | --- | --- |
 | <code> | Y | <one line>. See 1. |
-
-# Features
-
-| Feature | Status | Implementation |
-| --- | --- | --- |
-| <row label> | found | [<function or option>](<pinned code URL>), [documentation](<pinned URL>) |
-| <row label> | not found | |
-| <row label> | unclear | <what exists, and why undecided> |
-
-New features (no row yet):
-
-| Proposed label | Implementation |
-| --- | --- |
-| <label> | [<function or option>](<pinned URL>) |
 
 # Details
 

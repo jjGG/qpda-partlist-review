@@ -46,6 +46,7 @@ class RunInfo:
             None if unknown.
         skill_dirty: Whether the repository had uncommitted changes then; None if unknown.
         effort: Effort level the harness was given; None for its default.
+        standards_only: Use the separate standards template when replaying a review.
     """
 
     harness: str
@@ -59,6 +60,7 @@ class RunInfo:
     skill_commit: str | None = None
     skill_dirty: bool | None = None
     effort: str | None = None
+    standards_only: bool = False
 
     def model_label(self) -> str:
         """Return the model with its effort level, e.g. ``claude-opus-5-5, effort medium``."""
@@ -113,6 +115,7 @@ def load_run_info(run_dir: Path) -> RunInfo | None:
         skill_commit=optional_text(data, "skill_commit", where),
         skill_dirty=None if data.get("skill_dirty") is None else flag(data, "skill_dirty", where),
         effort=optional_text(data, "effort", where),
+        standards_only="standards_only" in data and flag(data, "standards_only", where),
     )
 
 

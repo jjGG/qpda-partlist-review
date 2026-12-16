@@ -221,7 +221,23 @@ export interface Member {
   runs: string[]
 }
 
+export interface ScanProposal { label: string; scope: string; call: string; evidence: string; difference: string }
+
+export interface FeatureScan {
+  set_id: string
+  tool: string
+  label: string
+  report: string
+  tables: {
+    public_api: Array<{ component: string; language: string; interface: string; clarity: string; call: string; evidence: string }>
+    features: Array<{ id: string; status: FindingStatus; call: string; note: string; evidence: string }>
+    new_features: ScanProposal[]
+  }
+}
+
 export interface ComparisonSet {
+  feature_scope?: Record<string, string[]>
+  unsectioned?: Feature[]
   id: string
   title: string
   question: string
@@ -234,6 +250,9 @@ export interface ComparisonSet {
 export interface ScopedExport extends Export { comparison: ComparisonSet }
 
 export interface Export {
+  feature_scans?: FeatureScan[]
+  featureScope?: Record<string, string[]>
+  catalogSections?: Section[]
   sets: ComparisonSet[]
   reviewers: Array<{ label: string; harness: string; model: string; effort: string | null; adversary: string | null; primary: boolean }>
   issues: Array<{ tool: string; run: string; path: string; reason: string }>

@@ -8,7 +8,7 @@ import type { Export, Feature, Section, Tool } from '../types.js'
 
 const marks = { found: '✓', 'not found': '·', unclear: '?', missing: '—', 'out of scope': 'N/A' }
 
-function reviewEvidence ({ reviewer, review, finding }: FeatureEvidence): TemplateResult {
+function reviewEvidence ({ reviewer, review, finding, links }: FeatureEvidence): TemplateResult {
   return html`<li>
     <strong>${reviewer}</strong> · ${finding.status}
     ${finding.false_claim ? html`<strong class="challenge">Challenged by a cross-check</strong>` : nothing}
@@ -16,7 +16,8 @@ function reviewEvidence ({ reviewer, review, finding }: FeatureEvidence): Templa
     ${finding.note ? html`<p>${finding.note}</p>` : nothing}
     <div class="finding-links">
       <a href=${reportPage(review.report)} target="_blank">Report</a>
-      ${/^https?:\/\/\S+$/.test(finding.evidence) ? html`<a href=${finding.evidence} target="_blank">Source</a>` : nothing}
+      ${(links ?? [finding.evidence, finding.documentation]).map((url, i) => /^https?:\/\/\S+$/.test(url)
+        ? html`<a href=${url} target="_blank">${['Source', 'Documentation'][i] ?? 'Test'}</a>` : nothing)}
       ${review.adversaries.map(check => html`<a href=${reportPage(check.report)} target="_blank">Cross-check</a>`)}
     </div>
   </li>`
@@ -61,7 +62,8 @@ export function featureMatrix (data: Export, groups: CatalogSection[]): Template
       <span><b>✓</b> Found by at least one reviewer</span>
       <span><b>·</b> Not found</span>
       <span><b>?</b> Unclear</span>
-      <span><b>—</b> No review</span>
+      <span><b>—</b> Unchecked</span>
+      <span><b>N/A</b> Out of scope</span>
       <span class="disputed">Disputed method</span>
       <span class="unsafe">Unsafe method</span>
       <span><b class="challenge">!</b> Conflicting findings or challenged evidence</span>

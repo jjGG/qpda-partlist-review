@@ -23,10 +23,6 @@ qpda:
     - standard: <standard code from the report>
       outcome: "confirmed" | "disputed"
       reason: "<one line>. See <N>."
-  feature_checks:
-    - label: <label of a found feature or a new feature in the report>
-      outcome: "confirmed" | "false claim" | "duplicate" | "not checked"
-      reason: "<one line>. See <N>."
   not_run:
     - "<what could not be checked, and why>"
 ---
@@ -35,7 +31,6 @@ qpda:
 Outcome values:
 
 - verdict checks: `"confirmed"` when the evidence at the pinned commit supports the report's verdict; `"disputed"` when it does not, or when the session digest shows the reviewer never looked at the cited evidence
-- feature checks: `"confirmed"` when the method exists at the pinned commit and does what the label says; `"false claim"` when it does not; `"duplicate"` when a proposed new feature is covered by an existing row; `"not checked"` only with a reason in Not run
 
 ## Body sections
 
@@ -52,21 +47,16 @@ Outcome values:
 
 # Headline
 
-<two or three sentences: how many verdicts confirmed and disputed, how many false feature claims>
+<two or three sentences: how many verdicts confirmed and disputed>
 
 # Verdict checks
 
 | Standard | Report verdict | Outcome | Reason |
 | --- | --- | --- | --- |
 
-# Feature checks
-
-| Feature | Outcome | Reason |
-| --- | --- | --- |
-
 # Details
 
-## 1. <standard code or feature label>: <short heading>
+## 1. <standard code>: <short heading>
 
 <what you checked, what you found, why it confirms or disputes>
 

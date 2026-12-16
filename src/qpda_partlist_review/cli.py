@@ -43,6 +43,7 @@ from qpda_partlist_review.api import (
     redact_file,
     render_prompt,
     run,
+    scan_task,
     selected_sets,
     serve,
     serve_archives,
@@ -101,7 +102,7 @@ def _render_prompt(
 
     Args:
         tool: Tool id.
-        run_id: Run id from config/runs.tsv.
+        run_id: Run id from config/runs.tsv or features for an independent scan.
         kind: Prompt to render.
         report: The checked report.md for an adversary prompt.
         set_id: Comparison id.
@@ -109,7 +110,10 @@ def _render_prompt(
     """
     reviewed = None if report is None else report.resolve().parent
     with _workspace(root, set_id) as work:
-        sys.stdout.write(render_prompt(work, kind, tool, run_id, reviewed))
+        if run_id == "features":
+            sys.stdout.write(scan_task(work, selected_sets(work, set_id)[0], tool).prompt)
+        else:
+            sys.stdout.write(render_prompt(work, kind, tool, run_id, reviewed))
     return 0
 
 
@@ -246,7 +250,7 @@ def _gemini(
 
 @app.command(name="grid")
 def _grid(
-    stage: Literal["review", "adversary", "profile", "all"],
+    stage: Literal["review", "adversary", "features", "profile", "all"],
     /,
     *,
     set_id: SetOption = None,
@@ -274,6 +278,8 @@ def _run_grid(
     """Run the requested stage of the shared Snakemake workflow."""
     target = "all" if stage == "all" else f"selected_{stage}"
     command = [sys.executable, "-m", "snakemake", "-s", "workflow.smk", target, "--keep-going"]
+    if stage == "features":
+        command.append("--rerun-incomplete")
     command.extend(["-j", "1" if dry_run or stage == "profile" else str(jobs)])
     if dry_run:
         command.append("--dry-run")
@@ -312,7 +318,7 @@ def _run(  # noqa: PLR0913 (one parameter per `qpdac run` option)
 
     Args:
         tool: Tool id.
-        run_id: Run id from config/runs.tsv.
+        run_id: Run id from config/runs.tsv or features for an independent scan.
         harness: Review harness.
         model: Model id. For pi, use <provider>/<model id>.
         kind: Review to run.
@@ -341,6 +347,7 @@ def _run(  # noqa: PLR0913 (one parameter per `qpdac run` option)
         timeout_s=None if timeout_min is None else timeout_min * 60,
         effort=effort,
         force=force,
+        scan_set=selected_sets(root, set_id)[0] if run_id == "features" else None,
     )
     with _workspace(root, set_id) as work:
         result = run(work, request)

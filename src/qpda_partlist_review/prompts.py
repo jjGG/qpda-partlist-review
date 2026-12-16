@@ -2,7 +2,7 @@
 
 The prompt holds everything the agent reads besides the code, each part under a ``#`` heading:
 the task from ``prompts/``, the rules from the skill's ``SKILL.md``, the required standard IDs,
-the chapter intro and full text of the run's sections, the feature rows and the report template.
+the chapter intro, the run's sections and the report template. Older prompts include features.
 An adversary prompt adds the reviewed report, its prompt check, the scope to check and a digest
 of the reviewed session.
 """
@@ -117,7 +117,7 @@ def render_prompt(
             ``prompt.md`` and ``session.jsonl``; None for a review.
 
     Returns:
-        The task, rules, required standard IDs, standards, feature rows and report template.
+        The task, rules, required standard IDs, standards and report template.
         An adversary review also includes the reviewed report, prompt check, scope and session
         digest.
 
@@ -127,7 +127,10 @@ def render_prompt(
     """
     spec = load_partlist(root).run(run)
     clones = load_clones(root, tool, load_tool(root, tool).components_for(spec))
-    return pinned_prompt(root, kind, tool, spec, clones, reviewed)
+    legacy = reviewed is not None and bool(
+        load_review(reviewed / REPORT_FILE, load_partlist(root)).feature_labels_to_check()
+    )
+    return pinned_prompt(root, kind, tool, spec, clones, reviewed, legacy_features=legacy)
 
 
 # These revisions predate the required-ID checklist. Only a set that ships the
@@ -141,7 +144,7 @@ PRE_CHECKLIST = frozenset(
 )
 
 
-def pinned_prompt(
+def pinned_prompt(  # noqa: PLR0913 (replay needs both the revision and report format)
     root: Path,
     kind: PromptKind,
     tool: str,
@@ -150,6 +153,7 @@ def pinned_prompt(
     reviewed: Path | None = None,
     *,
     skill_commit: str | None = None,
+    legacy_features: bool = False,
 ) -> str:
     """Render from resolved component identities, including on hosts without checkouts."""
     run = run_spec.id
@@ -158,6 +162,11 @@ def pinned_prompt(
         raise QpdaError(msg)
     templates = root / PROMPTS_DIR
     historical = skill_commit in PRE_CHECKLIST and (templates / "pre-checklist").is_dir()
+    skill = root / SKILLS_DIR / SKILL_NAMES[kind]
+    if legacy_features:
+        skill = root / SKILLS_DIR / "legacy" / SKILL_NAMES[kind]
+        if not historical:
+            templates = skill
     if historical:
         templates /= "pre-checklist"
     template_path = templates / PROMPT_FILES[kind]
@@ -170,13 +179,12 @@ def pinned_prompt(
         .replace("{run}", run)
         .replace("{components}", components_block(clones))
     )
-    skill = root / SKILLS_DIR / SKILL_NAMES[kind]
     parts = [
         _part("# Task", task),
         _part(RULES, _without_front_matter(_read(skill / "SKILL.md"))),
         *([] if historical else [_required_standard_ids(run_spec)]),
         _standards(root, run_spec),
-        _part("# Feature rows", feature_rows(run_spec, "##")),
+        *([_part("# Feature rows", feature_rows(run_spec, "##"))] if legacy_features else []),
         _part("# Report template", _read(skill / TEMPLATE_FILES[kind])),
     ]
     if reviewed is not None:

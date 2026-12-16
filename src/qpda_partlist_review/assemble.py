@@ -186,9 +186,16 @@ class Evidence:
             run,
             tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in pins),
             str(path),
+            legacy_features=not info.standards_only,
         )
         expected = pinned_prompt(
-            self.root, "review", entry.tool, run, pins, skill_commit=info.skill_commit
+            self.root,
+            "review",
+            entry.tool,
+            run,
+            pins,
+            skill_commit=info.skill_commit,
+            legacy_features=not info.standards_only,
         )
         supplementary = False
         if (folder / SHARED_FILE).is_file() and not (folder / SESSION_FILE).exists():
@@ -214,6 +221,7 @@ class Evidence:
                         pins,
                         folder,
                         skill_commit=checker.skill_commit,
+                        legacy_features=not checker.standards_only,
                     ),
                 )
             except QpdaError as error:

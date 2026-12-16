@@ -140,6 +140,7 @@ def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
         "sha256": checksum,
         "reviews": sum(name.endswith("/report.md") for name in names) - len(extra),
         "supplementary": extra,
+        "scans": sum(name.endswith("/features.md") for name in names),
         "checks": sum(name.endswith("/adversary.md") for name in names),
         "tools": tools,
     }
@@ -171,7 +172,11 @@ def publish_versions(root: Path, site: Path, history: Path) -> None:
     for old in (root / SNAPSHOT_DIR).glob(ROUND_ZIPS):
         if not (history / old.name).exists():
             shutil.copy2(old, history / old.name)
-    current = archive_export(root, history, data) if data["reviews"] else None
+    current = (
+        archive_export(root, history, data)
+        if data["reviews"] or data.get("feature_scans")
+        else None
+    )
     folder = site / ROUNDS_DIR
     folder.mkdir(exist_ok=True)
     versions: list[Json] = []

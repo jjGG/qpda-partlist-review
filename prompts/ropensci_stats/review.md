@@ -1,4 +1,4 @@
-Review one run of one tool. Use the rules, required standard IDs, standards, feature rows and report template below. Before finishing, check that every listed ID has exactly one verdict.
+Review one run of one tool. Use the rules, required standard IDs, standards and report template below. Before finishing, check that every listed ID has exactly one verdict.
 
 Tool: {tool}
 Run: {run}

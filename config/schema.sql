@@ -51,7 +51,7 @@ CREATE TABLE run_sections (
 
 -- What a tool offers, per section; found or not found by the review, never scored.
 CREATE TABLE features (
-  section TEXT NOT NULL REFERENCES sections (id),
+  section TEXT REFERENCES sections (id),
   id TEXT PRIMARY KEY,                 -- e.g. maxlfq
   label TEXT NOT NULL,                 -- exact label reports use
   description TEXT,                    -- what to look for
@@ -94,3 +94,12 @@ CREATE TABLE set_chapters (
   chapter TEXT NOT NULL REFERENCES chapters (id),
   PRIMARY KEY (set_id, chapter)
 );
+
+-- A blank tool applies to every member. Shared IDs can be used in several sets.
+CREATE TABLE set_features (
+  set_id TEXT NOT NULL REFERENCES sets (id),
+  tool TEXT,
+  feature TEXT NOT NULL REFERENCES features (id),
+  FOREIGN KEY (set_id, tool) REFERENCES set_tools (set_id, tool)
+);
+CREATE UNIQUE INDEX feature_scope ON set_features (set_id, feature, COALESCE(tool, ''));

@@ -1,4 +1,4 @@
-Check one review report. The rules, required standard IDs, standards, feature rows and report template follow. The reviewed report, prompt check, scope and session digest come last.
+Check one review report. The rules, required standard IDs, standards and report template follow. The reviewed report, prompt check, scope and session digest come last.
 
 Tool: {tool}
 Run: {run}

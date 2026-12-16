@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { DATA } from './fixture.mjs'
 import { EXPORT_FORMAT, loadExport } from '../../viewer/src/qpdac/data.ts'
 import { improvements, scopeExport, scopedRoute } from '../../viewer/src/qpdac/projections/sets.ts'
+import { catalogFeatures, featureCell, proposals } from '../../viewer/src/qpdac/projections/catalog.ts'
 import { heatmap } from '../../viewer/src/qpdac/projections/overview.ts'
 import { parseRoute, routeHash, setFromHash } from '../../viewer/src/qpdac/routes.ts'
 
@@ -112,4 +113,36 @@ test('flags require one model and unanimous Y from every reference, with eligibl
   assert.deepEqual(flags(), [])
   data.reviews.push({ ...alpha, tool: 'gamma' })
   assert.equal(flags()[0].evidence.length, 3)
+})
+
+test('independent scans follow the set and stable ID and preserve evidence from older releases', () => {
+  const data = fixture()
+  data.sets[1].feature_scope = { median: ['alpha'], predict: [] }
+  const median = data.sections.find(s => s.id === 'QP1').features[0]
+  data.sets[1].unsectioned = [{ ...median, id: 'predict', label: 'Prediction' }]
+  const scan = (set_id, label, status, name) => ({
+    set_id, label, report: 'features.md', tool: 'alpha', tables: {
+      features: [{ id: 'median', status, call: 'normalise', evidence: 'https://example.org/src https://example.org/doc', note: '' }],
+      new_features: [{ label: name, scope: 'Rows', difference: 'none', call: 'transform' }], public_api: []
+    }
+  })
+  data.feature_scans = [
+    scan('main', 'codex-gpt', 'found', 'Outside'),
+    scan('small', 'codex-gpt', 'not found', 'Scale rows'),
+    scan('small', 'other', 'found', 'Scale-rows')
+  ]
+  const scoped = scopeExport(data, 'small')
+  const [section, extra] = catalogFeatures(scoped, '', '')
+  assert.equal(extra.features[0].feature.id, 'predict')
+  const alpha = scoped.tools.find(tool => tool.id === 'alpha')
+  const beta = scoped.tools.find(tool => tool.id === 'beta')
+  assert.equal(featureCell(scoped, extra.section, extra.features[0].feature, alpha).status, 'missing')
+  assert.equal(featureCell(scoped, section.section, median, beta).status, 'out of scope')
+  const cell = featureCell(scoped, section.section, median, alpha)
+  assert.equal(cell.contested, true)
+  assert.equal(cell.evidence.find(e => e.review.report === 'features.md').finding.status, 'not found')
+  assert.equal(cell.evidence.filter(e => e.review.report === 'features.md').length, 2)
+  assert.equal(proposals(scoped, 'scale')[0].length, 2)
+  assert.deepEqual(proposals(scoped, 'Outside'), [])
+  assert.equal(proposals(scopeExport(data, 'main'), '')[0][0].row.label, 'Outside')
 })

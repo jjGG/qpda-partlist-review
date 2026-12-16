@@ -33,7 +33,7 @@ Open [Local releases](http://127.0.0.1:8102/) and choose a release. **All report
 ## How a review works
 
 1. A [tool entry](docs/tool-entry.md) selects the repositories, versions and chapters. Each [run](config/runs.tsv) covers a group of sections from one chapter.
-2. Each model gets the same prompt and reads the same code without executing it. It records [features](config/features.tsv) and judges each standard Y, N or NA.
+2. Each model gets the same prompt and reads the same code without executing it. It judges each standard Y, N or NA. The separate [feature scan](docs/running.md#scan-features) inventories capabilities and proposes new rows.
 3. A different model can check each report as soon as its session is available. The report links to that check when available.
 4. QPDAC calculates **Y / (Y + N + NA)** from the original verdicts. Excluded sections, features, Git statistics and OpenAlex citations do not affect the score.
 
@@ -82,7 +82,7 @@ Each active tool needs at least one membership. Archive its entry when the last 
 | [config/chapters.tsv](config/chapters.tsv), [config/sections.tsv](config/sections.tsv) | The chapters and their numbered sections, with the line of each heading |
 | [config/standards.tsv](config/standards.tsv) | Every standard: its section, label and the line of its entry |
 | [config/runs.tsv](config/runs.tsv), [config/run_sections.tsv](config/run_sections.tsv) | The runs: which sections of a chapter one review covers |
-| [config/features.tsv](config/features.tsv) | Feature rows per section; [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
+| [config/features.tsv](config/features.tsv) | Shared feature IDs. [config/set_features.tsv](config/set_features.tsv) selects rows per set and tool. [config/feature_terms.tsv](config/feature_terms.tsv) links them to PSI terms |
 | [config/sources.yaml](config/sources.yaml) | Pinned rOpenSci standards source, vendored verbatim in [standards/](standards/), and the PSI vocabulary |
 | [prompts/qpda/](prompts/qpda/), [prompts/data_import/](prompts/data_import/) | Task templates of the two prompts |
 | [skills/qpda-review/](skills/qpda-review/SKILL.md), [skills/qpda-adversary-review/](skills/qpda-adversary-review/SKILL.md) | Instructions inlined into every prompt |
@@ -143,7 +143,7 @@ Run `source ./setup.sh` without a name to reuse the selected round. The only hos
 
 1. Add or update `tools/<tool>.yaml` ([tool entry](docs/tool-entry.md))
 2. Run every run of its chapters with `qpdac run` ([docs/running.md](docs/running.md))
-3. Add the proposed feature rows to [config/features.tsv](config/features.tsv) and open a pull request; the [template](.github/pull_request_template.md) has the checklist
+3. Run `qpdac grid features` separately. Add approved proposals to [config/features.tsv](config/features.tsv) and [config/set_features.tsv](config/set_features.tsv) before opening a pull request.
 4. Before merging, two people from outside the tool's team each add an adversary review
 
 ## Licences

@@ -41,6 +41,7 @@ def test_load_partlist_reads_chapters_runs_and_features(repo: Path) -> None:
         "sets",
         "set_tools",
         "set_chapters",
+        "set_features",
     ]
 
 

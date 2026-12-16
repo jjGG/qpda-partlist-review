@@ -70,6 +70,25 @@ flowchart TD
 
 **For reviews and checks, run `qpdac grid adversary` once.** Skip `qpdac grid review` unless you want to stop after primary reviews.
 
+## Scan features
+
+**`qpdac grid features`** asks each selected primary model what users can do with each tool. It runs separately from `qpdac grid all`. Each scan covers all components of one tool in one comparison set. It never schedules a standards review or adversary check.
+
+```sh
+qpdac render-prompt prolfqua_r features --set ropensci_stats
+qpdac grid features --set ropensci_stats --dry-run
+qpdac grid features --set ropensci_stats
+qpdac build-site --set ropensci_stats
+```
+
+Use `--set all` for all three sets. The grid uses the same round roster and host filters as reviews. For example, `HARNESSES='[claude-code]'` selects Claude where it is a primary reviewer. In Docker, `qpdacdock grid features --set ropensci_stats` selects the local models.
+
+Open **Features** to see the public interfaces, evidence and proposals. The scanner discovers capabilities even with an empty list. For each approved ID it reports **found**, **not found** or **unclear**. A dash means **unchecked**. The findings never change scores.
+
+To accept a proposal, add its stable ID and definition to `config/features.tsv` and select it in `config/set_features.tsv`. Leave the tool blank for a set-wide row or name individual members on separate lines. A feature can belong to several sets and its standards section can be blank. Repeating the grid scans only tools whose inputs changed or whose scan never finished.
+
+Each model saves `features.md`, `prompt.md`, `session.jsonl` and `run.json` under `output/<set>/reviews/<tool>/features/<set>/<revision>/<reviewer>/`. The prompt preserves the source commits, selected feature definitions and skill instructions. Each revision keeps its own folder. Rebuilding the site includes current scans in the data release.
+
 ## Run a comparison with Gemini
 
 Use [Google Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) on macOS or Linux. Run `agy` once to sign in, check `/usage`, then exit. Install QPDAC from the repository root.
@@ -129,8 +148,8 @@ For a split round, use `HARNESSES='[codex, claude-code]' qpdac grid adversary` o
 
 Does DAPAR + ProStaR keep the original intensities after normalisation? Standard **QP3.0** asks this in the **data preparation** run (sections QP1–QP4).
 
-1. **Prepare the prompt.** `qpdac run` checks out both repositories from the [tool entry](tool-entry.md) in `clones/dapar/DAPAR/` and `clones/dapar/Prostar/`. It combines the instructions, standards, feature questions and report template. The optional preview writes `build/prompts/dapar/data_preparation.md`.
-2. **Review the code.** Each model answers Y, N or NA for QP3.0. QPDAC verifies the prompt and checks the report for missing answers and invalid feature links.
+1. **Prepare the prompt.** `qpdac run` checks out both repositories from the [tool entry](tool-entry.md) in `clones/dapar/DAPAR/` and `clones/dapar/Prostar/`. It combines the instructions, required IDs, standards and report template. The optional preview writes `build/prompts/dapar/data_preparation.md`.
+2. **Review the code.** Each model answers Y, N or NA for QP3.0. QPDAC verifies the prompt and checks the report for missing answers and mismatched source commits.
 3. **Check the evidence.** As soon as Qwen’s report and session are ready, DeepSeek can verify Qwen’s answer against the code. This *adversary review* can start while other models are still writing.
 4. **Score the chapter.** `qpdac build-site` calculates **Y / (Y + N + NA)** from the original verdicts in included sections. The site shows disputes separately. Features are unscored. `qpdac export` writes the comparison to `build/data/qpdac.json`.
 

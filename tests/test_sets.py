@@ -212,7 +212,7 @@ def test_synced_evidence_is_reused_then_rejected_in_both_sets(repo: Path, change
     if change == "pin":
         replace_in(repo / "tools/alpha.yaml", "v1.2.0", "v1.2.1")
     elif change == "template":
-        replace_in(repo / "prompts/review.md", "Review one run", "Assess one run")
+        replace_in(repo / "skills/legacy/qpda-review/review.md", "Review one run", "Assess one run")
     elif change == "identity":
         replace_in(folder / "run.json", "gpt-6.2-sol", "other")
     elif change == "session":

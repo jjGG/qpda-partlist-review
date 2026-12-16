@@ -8,6 +8,26 @@
   "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "prompts", "reviews", "scores", "sets", "reviewers", "issues"],
   "properties": {
     "format": { "const": 10 },
+    "feature_scans": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["set_id", "tool", "label", "report", "tables"],
+        "properties": {
+          "set_id": {"type": "string"}, "tool": {"type": "string"},
+          "label": {"type": "string"}, "report": {"type": "string"},
+          "tables": {
+            "type": "object", "required": ["public_api", "features", "new_features"],
+            "additionalProperties": false,
+            "properties": {
+              "public_api": {"type": "array", "items": {"$ref": "#/$defs/interface"}},
+              "features": {"type": "array", "items": {"$ref": "#/$defs/scanFinding"}},
+              "new_features": {"type": "array", "items": {"$ref": "#/$defs/proposal"}}
+            }
+          }
+        }
+      }
+    },
     "supplementary": {
       "description": "Additional reports in this release, excluded from scores and coverage.",
       "type": "array",
@@ -121,6 +141,98 @@
         "section": { "type": "string" },
         "label": { "type": "string" },
         "location": { "type": "string", "description": "Its line in our version of its chapter, e.g. config/standards/general.md#L60." }
+      }
+    },
+    "interface": {
+      "type": "object",
+      "required": [
+        "component",
+        "language",
+        "interface",
+        "clarity",
+        "call",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "interface": {
+          "type": "string"
+        },
+        "clarity": {
+          "type": "string"
+        },
+        "call": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "scanFinding": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "call",
+        "note",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "found",
+            "not found",
+            "unclear"
+          ]
+        },
+        "call": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "required": [
+        "label",
+        "scope",
+        "call",
+        "evidence",
+        "difference"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "call": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "difference": {
+          "type": "string"
+        }
       }
     },
     "feature": {
@@ -418,6 +530,8 @@
         "is_default": {"type": "boolean"},
         "chapters": {"type": "array", "items": {"type": "string"}},
         "members": {"type": "array", "items": {"$ref": "#/$defs/member"}},
+        "feature_scope": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "unsectioned": {"type": "array", "items": {"$ref": "#/$defs/feature"}},
         "coverage": {"type": "array", "items": {"$ref": "#/$defs/coverage"}}
       }
     },
