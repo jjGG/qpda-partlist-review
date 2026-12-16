@@ -98,6 +98,15 @@ def export_data(root: Path, now: datetime | None = None) -> Json:
             if r.primary
         ],
         "issues": [asdict(issue) for issue in comparison.issues],
+        "supplementary": [
+            {
+                "tool": run.review.tool,
+                "title": partlist.run(run.review.run).title,
+                "model": run.short_model(),
+                "report": run.path.as_posix(),
+            }
+            for run in comparison.supplementary
+        ],
         "sets": [_comparison_set(comparison, group) for group in comparison.sets],
         "tools": [
             _tool(root, entry, comparison.profiles[entry.tool]) for entry in comparison.entries

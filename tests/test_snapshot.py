@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -11,8 +12,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from qpda_partlist_review.assemble import load_comparison
+from qpda_partlist_review.check import verify_shared
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data
+from qpda_partlist_review.publish import publish_site
+from qpda_partlist_review.site import stage_site
 from qpda_partlist_review.snapshot import archive_export, write_snapshot
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN
 
@@ -79,6 +84,60 @@ def test_a_run_without_its_session_stops_the_snapshot(repo: Path, tmp_path: Path
     with pytest.raises(QpdaError, match=f"runs without session.jsonl: {BETA_RUN.as_posix()}"):
         write_snapshot(repo, tmp_path / "out", now=NOW)
     assert not (tmp_path / "out").exists()
+
+
+def _share(folder: Path, *, supplementary: bool = False) -> None:
+    (folder / "session.jsonl").unlink()
+    hashes = {
+        name: hashlib.sha256((folder / name).read_bytes()).hexdigest()
+        for name in ("report.md", "prompt.md", "run.json")
+    }
+    record = {"files": hashes, "supplementary": supplementary}
+    (folder / "shared.json").write_text(json.dumps(record))
+
+
+def test_shared_reports_keep_original_files_and_supplements_out_of_scores(
+    repo: Path, tmp_path: Path
+) -> None:
+    _share(repo / CODEX_RUN)
+    _share(repo / BETA_RUN, supplementary=True)
+    comparison = load_comparison(repo)
+    assert [run.path.parent for run in comparison.runs] == [ALPHA_RUN, CODEX_RUN]
+    assert [run.path.parent for run in comparison.supplementary] == [BETA_RUN]
+    assert not comparison.issues
+    staged = stage_site(repo)
+    assert "without a session" in (staged / CODEX_RUN / "report.md").read_text()
+    assert "excluded from scores" in (staged / BETA_RUN / "report.md").read_text()
+    (repo / "docs/site").mkdir()
+    (repo / "docs/site/index.html").write_text("Guides")
+    site = publish_site(repo, tmp_path / "published")
+    (entry,) = json.loads((site / "rounds/versions.json").read_text())
+    assert entry["reviews"] == 2
+    assert entry["supplementary"][0]["report"] == f"{BETA_RUN}/report.md"
+    with zipfile.ZipFile(write_snapshot(repo, tmp_path / "archive", NOW)) as archive:
+        data = json.loads(archive.read("qpdac.json"))
+        assert {score["tool"] for score in data["scores"]} == {"alpha"}
+        for folder in (BETA_RUN, CODEX_RUN):
+            assert f"{folder}/session.jsonl" not in archive.namelist()
+            for name in ("report.md", "prompt.md", "run.json", "shared.json"):
+                assert archive.read(f"{folder}/{name}") == (repo / folder / name).read_bytes()
+
+
+def test_shared_reviews_still_require_the_recorded_check_pinned_prompt_and_files(
+    repo: Path,
+) -> None:
+    folder = repo / CODEX_RUN
+    _share(folder)
+    prompt = (folder / "prompt.md").read_text()
+    for expected, status in ((prompt, "failed"), ("another prompt", "passed")):
+        with pytest.raises(QpdaError, match="pinned prompt"):
+            verify_shared(folder, expected, status)
+    (folder / "prompt.md").write_text("changed")
+    (issue,) = load_comparison(repo).issues
+    assert "changed shared file" in issue.reason
+    (folder / "prompt.md").unlink()
+    with pytest.raises(QpdaError, match="Missing or changed"):
+        verify_shared(folder, prompt, "passed")
 
 
 @pytest.mark.parametrize("host", ["fgcz-c-999.example.org", "gpu-host.example.org"])

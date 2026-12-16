@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from qpda_partlist_review.assemble import Evidence
-from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE
+from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, SHARED_FILE
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, export_data
 from qpda_partlist_review.fields import as_mapping, mapping, mappings, text
@@ -61,25 +61,36 @@ def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Pat
         for path in (root / REVIEWS_DIR / tool).rglob("*.md")
         if path.name in (REPORT_FILE, ADVERSARY_FILE)
     )
-    missing = [str(run.relative_to(root)) for run in runs if not (run / SESSION_FILE).is_file()]
+    missing = [
+        str(run.relative_to(root))
+        for run in runs
+        if not (run / SESSION_FILE).is_file() and not (run / SHARED_FILE).is_file()
+    ]
     if missing:
         msg = f"runs without {SESSION_FILE}: {_shown(missing)}"
         raise QpdaError(msg)
     return archive_export(root, folder, export_data(root, now))
 
 
-def _evidence_paths(data: Json) -> set[Path]:
+def _evidence_paths(root: Path, data: Json) -> set[Path]:
     """Select only the public primary and adversary reports and their accompanying files."""
-    reports: list[Path] = []
+    reports = [
+        Path(text(row, "report", where))
+        for row, where in mappings(data, "supplementary", EXPORT_FILE, optional=True)
+    ]
     for row, where in mappings(data, "reviews", EXPORT_FILE):
         reports.append(Path(text(row, "report", where)))
         for check, location in mappings(row, "adversaries", where):
             reports.append(Path(text(check, "report", location)))
-    return {
-        path.parent / name
-        for path in reports
-        for name in (path.name, PROMPT_FILE, RUN_INFO_FILE, SESSION_FILE)
-    }
+    paths: set[Path] = set()
+    for path in reports:
+        folder = root / path.parent
+        shared = (folder / SHARED_FILE).is_file() and not (folder / SESSION_FILE).exists()
+        evidence = SHARED_FILE if shared else SESSION_FILE
+        paths.update(
+            path.parent / name for name in (path.name, PROMPT_FILE, RUN_INFO_FILE, evidence)
+        )
+    return paths
 
 
 def _version(root: Path, files: list[Path], data: Json) -> str:
@@ -95,7 +106,7 @@ def _version(root: Path, files: list[Path], data: Json) -> str:
 
 def _checked_files(root: Path, data: Json) -> list[Path]:
     """Reject missing evidence and local host names before archiving public files."""
-    allowed = _evidence_paths(data)
+    allowed = _evidence_paths(root, data)
     files = [
         path
         for tool in tool_ids(root)
@@ -188,7 +199,7 @@ This archive contains the comparison and the evidence behind it. Each review ass
 - `reviews/<tool>/<run>/<harness>-<model>/`: one review
     - `report.md`: the review
     - `prompt.md`: the full prompt the run started from, for runs since commit fe2bbe7; earlier reports quote their prompt in their Prompt section
-    - `session.jsonl`: the agent session, with local paths and hosts redacted
+    - `session.jsonl` contains the redacted session when shared. For contributed reviews without a session, `shared.json` records file checksums and whether the report is supplementary. Supplementary reports are excluded from scores.
     - `run.json`: model, harness version, duration, tokens, prompt check and the repository commit
     - `adversary/<harness>-<model>/`: the second review of this run, with `adversary.md` and the same files
 

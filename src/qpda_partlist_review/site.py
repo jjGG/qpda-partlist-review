@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from qpda_partlist_review.assemble import load_comparison
-from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE
+from qpda_partlist_review.check import PROMPT_FILE, SESSION_FILE, SHARED_FILE
 from qpda_partlist_review.fields import as_mapping
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE, front_matter
 from qpda_partlist_review.runinfo import RUN_INFO_FILE, load_run_info
@@ -60,6 +60,9 @@ TAG_START = re.compile(r"<(?=[A-Za-z/!?])(?!https?://)(?!!--)")
 BARE_BRACKETS = re.compile(r"(?<![\\!\]])\[([^\]\[]*)\](?![(\[:])")
 """Square brackets that are no link, as in "document[s]"; the site would read a reference."""
 
+R_INDEX = re.compile(r"\[\[([^\[\]]+)\]\](?!\()")
+"""An R double-bracket index, also found inside the text of Markdown links."""
+
 RESULTS_FIRST = (
     "Headline",
     "Verdicts",
@@ -105,7 +108,7 @@ def stage_site(root: Path) -> Path:
             shutil.copyfile(page, target / page.name)
     if (root / "docs" / ASSETS_DIR).is_dir():
         shutil.copytree(root / "docs" / ASSETS_DIR, target / ASSETS_DIR)
-    for run in comparison.runs:
+    for run in (*comparison.runs, *comparison.supplementary):
         run_dir = (root / run.path).parent
         staged = target / run.path.parent
         adversaries = [root / check.path for check in run.adversaries]
@@ -114,6 +117,10 @@ def stage_site(root: Path) -> Path:
             for path in adversaries
         ]
         checked = f"Checked by: {', '.join(links)}." if links else "No adversary review yet."
+        if run in comparison.supplementary:
+            checked = "Supplementary report, excluded from scores. " + checked
+        if not (run_dir / SESSION_FILE).is_file():
+            checked += " The reviewer shared the prompt and run record without a session."
         _stage_run(run_dir, staged, REPORT_FILE, partlist, checked)
         for adversary in adversaries:
             folder = staged / "adversary" / adversary.parent.name
@@ -143,7 +150,9 @@ def escape_tags(text: str) -> str:
         elif not fenced:
             pieces = line.split("`")
             pieces[::2] = [
-                BARE_BRACKETS.sub(r"\\[\1\\]", TAG_START.sub("&lt;", piece))
+                BARE_BRACKETS.sub(
+                    r"\\[\1\\]", R_INDEX.sub(r"\\[\\[\1\\]\\]", TAG_START.sub("&lt;", piece))
+                )
                 for piece in pieces[::2]
             ]
             lines.append("`".join(pieces))
@@ -241,9 +250,10 @@ def report_page(path: Path, partlist: Partlist, note: str) -> str:
 
 def _stage_run(run_dir: Path, staged: Path, name: str, partlist: Partlist, note: str) -> None:
     staged.mkdir(parents=True)
+    evidence = SESSION_FILE if (run_dir / SESSION_FILE).is_file() else SHARED_FILE
     for file, copy in (
         (PROMPT_FILE, PROMPT_TEXT),
-        (SESSION_FILE, SESSION_FILE),
+        (evidence, evidence),
         (RUN_INFO_FILE, RUN_INFO_FILE),
     ):
         shutil.copyfile(run_dir / file, staged / copy)

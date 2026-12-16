@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from qpda_partlist_review.check import check_prompt
+from qpda_partlist_review.check import SESSION_FILE, SHARED_FILE, check_prompt, verify_shared
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.profile import ToolProfile, load_profile
 from qpda_partlist_review.prompts import pinned_prompt
@@ -71,6 +71,7 @@ class ReviewRun:
     review: Review
     adversaries: tuple[AdversaryRun, ...]
     info: RunInfo | None = None
+    supplementary: bool = False
 
     def harness(self) -> str:
         """Return the harness with its version: from ``run.json``, else from the report."""
@@ -119,6 +120,7 @@ class Comparison:
     sets: tuple[ComparisonSet, ...]
     manifest: Round
     issues: tuple[Issue, ...]
+    supplementary: tuple[ReviewRun, ...]
 
 
 @dataclass
@@ -185,12 +187,14 @@ class Evidence:
             tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in pins),
             str(path),
         )
-        _verify_message(
-            folder,
-            pinned_prompt(
-                self.root, "review", entry.tool, run, pins, skill_commit=info.skill_commit
-            ),
+        expected = pinned_prompt(
+            self.root, "review", entry.tool, run, pins, skill_commit=info.skill_commit
         )
+        supplementary = False
+        if (folder / SHARED_FILE).is_file() and not (folder / SESSION_FILE).exists():
+            supplementary = verify_shared(folder, expected, info.prompt_check)
+        else:
+            _verify_message(folder, expected)
         checks: list[AdversaryRun] = []
         for sub in sorted(folder.glob("adversary/*")):
             if not has_evidence(sub):
@@ -218,7 +222,9 @@ class Evidence:
                 checks.append(
                     AdversaryRun(sub.name, (sub / ADVERSARY_FILE).relative_to(self.root), checked)
                 )
-        return ReviewRun(folder.name, path.relative_to(self.root), report, tuple(checks), info)
+        return ReviewRun(
+            folder.name, path.relative_to(self.root), report, tuple(checks), info, supplementary
+        )
 
 
 def _verify_message(folder: Path, expected: str) -> None:
@@ -245,15 +251,21 @@ def load_comparison(root: Path) -> Comparison:
     profiles = {e.tool: load_profile(root, e.tool) for e in registry.entries}
     evidence = Evidence(root, registry.partlist, load_round(root), [])
     runs: list[ReviewRun] = []
-    pairs = registry.select("all")
-    for entry, run in sorted(pairs, key=lambda pair: registry.partlist.run_ids().index(pair[1].id)):
-        for folder in sorted((root / "reviews" / entry.tool / run.id).glob("*")):
-            if not has_evidence(folder):
-                continue
-            try:
-                runs.append(evidence.primary(folder, entry, run))
-            except QpdaError as error:
-                evidence.reject(folder, error)
+    extra: list[ReviewRun] = []
+    pairs = {pair for group in registry.sets for pair in group.pairs()}
+    for run in registry.partlist.runs:
+        for entry in registry.entries:
+            parent = root / "reviews" / entry.tool / run.id
+            selected = (entry.tool, run.id) in pairs
+            for folder in sorted(parent.glob("*")):
+                if not has_evidence(folder) or not (selected or (folder / SHARED_FILE).is_file()):
+                    continue
+                try:
+                    result = evidence.primary(folder, entry, run)
+                except QpdaError as error:
+                    evidence.reject(folder, error)
+                else:
+                    (extra if result.supplementary or not selected else runs).append(result)
     return Comparison(
         registry.partlist,
         registry.entries,
@@ -262,6 +274,7 @@ def load_comparison(root: Path) -> Comparison:
         registry.sets,
         evidence.manifest,
         tuple(evidence.issues),
+        tuple(extra),
     )
 
 

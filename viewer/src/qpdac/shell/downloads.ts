@@ -15,10 +15,12 @@ interface Release {
   reviews: number
   checks: number
   tools: string[]
+  supplementary?: Array<{ tool: string; title: string; model: string; report: string }>
 }
 
 function releaseRow (item: Release, set: DownloadGroup): TemplateResult {
   const name = `${set.title}, release ${item.release}`
+  const extra = item.supplementary ?? []
   return html`
     <tr>
       <th scope="row">
@@ -29,7 +31,17 @@ function releaseRow (item: Release, set: DownloadGroup): TemplateResult {
       <td><details class="release-tools"><summary>${item.tools.length} tools</summary>
         <ul>${item.tools.map(tool => html`<li>${tool}</li>`)}</ul>
       </details></td>
-      <td>${item.reviews}</td>
+      <td>${item.reviews}
+        ${extra.length ? html`<details class="release-tools">
+          <summary>${extra.length} supplementary</summary>
+          <p>These reports are in the ZIP and excluded from scores.</p>
+          ${item.current ? html`<ul>${extra.map(row => html`<li>
+            <a href=${set.folder + '../docs/' + row.report.replace(/\.md$/, '/')}>
+              ${row.tool} · ${row.title} · ${row.model}
+            </a>
+          </li>`)}</ul>` : nothing}
+        </details>` : nothing}
+      </td>
       <td>${item.checks}</td>
       <td>
         <a class="evidence-download" href=${set.folder + encodeURIComponent(item.zip)}
@@ -103,7 +115,7 @@ export function downloadsView (data: ScopedExport): TemplateResult {
   return html`
     <div class="downloads">
       ${downloadGroups(data).map(comparisonDownloads)}
-      <p><strong>ZIP</strong> includes the comparison, prompts, reports, checks, run records and sessions.
+      <p><strong>ZIP</strong> includes the comparison, prompts, reports, checks, run records and any shared sessions.
         <strong>JSON</strong> is the comparison data alone.</p>
       ${installViewer()}
     </div>

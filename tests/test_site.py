@@ -153,6 +153,7 @@ def test_escape_tags_leaves_code_comments_and_autolinks() -> None:
 
 
 def test_bare_brackets_are_escaped_and_links_kept() -> None:
+    assert escape_tags("[x[[col]]](url) and `x[[v]]`") == r"[x\[\[col\]\]](url) and `x[[v]]`"
     text = "it document[s] this [link](a.md) ![img](b.png) [ref][r] `x[1]` - [ ] todo\n[r]: c.md"
     assert escape_tags(text) == (
         "it document\\[s\\] this [link](a.md) ![img](b.png) [ref][r] `x[1]` - \\[ \\] todo"

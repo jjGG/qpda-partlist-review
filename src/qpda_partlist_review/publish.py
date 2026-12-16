@@ -24,7 +24,7 @@ from loguru import logger
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, write_export
-from qpda_partlist_review.fields import integer, mapping, text
+from qpda_partlist_review.fields import integer, mapping, mappings, text
 from qpda_partlist_review.portable import release_tools
 from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.snapshot import SNAPSHOT_DIR, archive_export
@@ -130,6 +130,7 @@ def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
         export.write_bytes(raw)
     with path.open("rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    extra = [row for row, _ in mappings(data, "supplementary", EXPORT_FILE, optional=True)]
     return {
         "generated": generated,
         "current": active,
@@ -137,7 +138,8 @@ def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
         "json": document.name,
         "bytes": path.stat().st_size,
         "sha256": checksum,
-        "reviews": sum(name.endswith("/report.md") for name in names),
+        "reviews": sum(name.endswith("/report.md") for name in names) - len(extra),
+        "supplementary": extra,
         "checks": sum(name.endswith("/adversary.md") for name in names),
         "tools": tools,
     }

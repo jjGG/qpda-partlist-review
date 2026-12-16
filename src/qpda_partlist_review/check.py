@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import difflib
+import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.fields import flag, mapping, read_yaml, text
 from qpda_partlist_review.reports import ADVERSARY_FILE, REPORT_FILE
+from qpda_partlist_review.runinfo import RUN_INFO_FILE
 from qpda_partlist_review.sessions import first_user_message
 
 if TYPE_CHECKING:
@@ -18,6 +21,28 @@ SESSION_FILE = "session.jsonl"
 
 PROMPT_FILE = "prompt.md"
 """File name of the prompt a run started from, saved next to its report."""
+
+SHARED_FILE = "shared.json"
+"""Import record for a collaborator's verified primary report without a private session."""
+
+
+def verify_shared(folder: Path, expected: str, prompt_check: str) -> bool:
+    """Check the imported files and pinned prompt. Return whether the report is supplementary."""
+    path = folder / SHARED_FILE
+    record = mapping(read_yaml(path), str(path))
+    hashes = mapping(record.get("files"), str(path))
+    for name in (REPORT_FILE, PROMPT_FILE, RUN_INFO_FILE):
+        file = folder / name
+        if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != text(
+            hashes, name, str(path)
+        ):
+            msg = f"Missing or changed shared file: {file}"
+            raise QpdaError(msg)
+    prompt = (folder / PROMPT_FILE).read_text(encoding="utf-8")
+    if prompt_check != "passed" or prompt.strip() != expected.strip():
+        msg = "Shared review failed the original prompt check or differs from the pinned prompt"
+        raise QpdaError(msg)
+    return flag(record, "supplementary", str(path))
 
 
 @dataclass(frozen=True)

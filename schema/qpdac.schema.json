@@ -8,6 +8,21 @@
   "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "prompts", "reviews", "scores", "sets", "reviewers", "issues"],
   "properties": {
     "format": { "const": 10 },
+    "supplementary": {
+      "description": "Additional reports in this release, excluded from scores and coverage.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tool", "title", "model", "report"],
+        "properties": {
+          "tool": { "type": "string" },
+          "title": { "type": "string" },
+          "model": { "type": "string" },
+          "report": { "type": "string" }
+        }
+      }
+    },
     "title": { "type": "string" },
     "repository": { "type": "string", "format": "uri" },
     "build": {

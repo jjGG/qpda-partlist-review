@@ -288,7 +288,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
         or a standard code to read its wording.</p>
       <div class="table-host" data-host="disagreements"></div>
     </section>
-  `}function up(e,t){let n=`${t.title}, release ${e.release}`;return V`
+  `}function up(e,t){let n=`${t.title}, release ${e.release}`,r=e.supplementary??[];return V`
     <tr>
       <th scope="row">
         Release ${e.release}
@@ -298,7 +298,17 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
       <td><details class="release-tools"><summary>${e.tools.length} tools</summary>
         <ul>${e.tools.map(e=>V`<li>${e}</li>`)}</ul>
       </details></td>
-      <td>${e.reviews}</td>
+      <td>${e.reviews}
+        ${r.length?V`<details class="release-tools">
+          <summary>${r.length} supplementary</summary>
+          <p>These reports are in the ZIP and excluded from scores.</p>
+          ${e.current?V`<ul>${r.map(e=>V`<li>
+            <a href=${t.folder+`../docs/`+e.report.replace(/\.md$/,`/`)}>
+              ${e.tool} · ${e.title} · ${e.model}
+            </a>
+          </li>`)}</ul>`:U}
+        </details>`:U}
+      </td>
       <td>${e.checks}</td>
       <td>
         <a class="evidence-download" href=${t.folder+encodeURIComponent(e.zip)}
@@ -349,7 +359,7 @@ uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
   `}function mp(e){return V`
     <div class="downloads">
       ${p(e).map(pp)}
-      <p><strong>ZIP</strong> includes the comparison, prompts, reports, checks, run records and sessions.
+      <p><strong>ZIP</strong> includes the comparison, prompts, reports, checks, run records and any shared sessions.
         <strong>JSON</strong> is the comparison data alone.</p>
       ${fp()}
     </div>
