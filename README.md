@@ -6,6 +6,30 @@ Use **Comparison set** to switch between proteomics downstream analysis (`qpda`,
 
 **Overview** orders tools by their **Overall** score. It pools the included verdicts across each tool’s chapters. Four Y, one N and one NA give 4/6, displayed as **67%**. Tools can cover different chapters, so check the scope before comparing scores.
 
+## Open downloaded releases
+
+On [Downloads](https://apps-dev.bfabric.org/qpdac/#/downloads), expand **Tools** to see what each release covers. Save one or more data ZIPs in an empty folder. Leave them compressed and keep the filenames. Open a terminal in that folder and choose one method.
+
+### From the viewer ZIP
+
+Save [qpdac-viewer.zip](https://apps-dev.bfabric.org/qpdac/qpdac-viewer.zip) in the same folder. Python 3.9 or later runs the ZIP directly.
+
+```bash
+python3 qpdac-viewer.zip *-release-*.zip
+```
+
+### From GitHub
+
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). The repository includes the built viewer. The first run installs QPDAC.
+
+```bash
+git clone https://github.com/wolski/qpda-partlist-review.git
+cd qpda-partlist-review
+uv run --frozen --no-dev qpdac view ../*-release-*.zip
+```
+
+Open [Local releases](http://127.0.0.1:8102/) and choose a release. **All reports** also lists reports outside the original scores. The viewer reads the ZIPs locally and selects the matching viewer for each export. Press **Ctrl+C** to stop. To open one ZIP, replace the wildcard with its path.
+
 ## How a review works
 
 1. A [tool entry](docs/tool-entry.md) selects the repositories, versions and chapters. Each [run](config/runs.tsv) covers a group of sections from one chapter.

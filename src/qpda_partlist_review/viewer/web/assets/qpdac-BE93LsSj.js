@@ -295,6 +295,9 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
         ${e.current?V`<span class="current-version">Current</span>`:U}
       </th>
       <td><time datetime=${e.generated}>${e.generated.slice(0,19).replace(`T`,` `)}</time></td>
+      <td><details class="release-tools"><summary>${e.tools.length} tools</summary>
+        <ul>${e.tools.map(e=>V`<li>${e}</li>`)}</ul>
+      </details></td>
       <td>${e.reviews}</td>
       <td>${e.checks}</td>
       <td>
@@ -310,23 +313,47 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
   `}async function dp(e){let t=await fetch(`${e.folder}versions.json`,{cache:`no-cache`});if(!t.ok)throw Error(`Cannot load releases`);let n=await t.json();return n.length?V`
     <div class="table-scroll">
       <table class="plain" aria-labelledby="releases-${e.id}">
-        <thead><tr><th>Release</th><th>Exported (UTC)</th><th>Reviews</th><th>Adversary checks</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
+        <thead><tr><th>Release</th><th>Exported (UTC)</th><th>Tools</th><th>Reviews</th><th>Adversary checks</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
         <tbody>${n.map(t=>up(t,e))}</tbody>
       </table>
     </div>
-  `:V`<p>No releases yet.</p>`}function fp(e){let t=dp(e).catch(()=>V`<p>Could not load releases. <a href=${e.folder}>Browse the ${e.title} archives</a>.</p>`);return V`
+  `:V`<p>No releases yet.</p>`}function fp(){return V`
+    <section class="viewer-install">
+      <h2>Run the viewer locally</h2>
+      <p>Save one or more data ZIPs from the tables above in an empty folder. Keep the filenames unchanged.
+        Open a terminal in that folder and choose one method.</p>
+      <div class="install-methods">
+        <div>
+          <h3>From the viewer ZIP</h3>
+          <p><a href="qpdac-viewer.zip" download="qpdac-viewer.zip">Download the viewer ZIP</a>
+            into the same folder. Python 3.9 or later runs it directly. Leave all ZIPs compressed.</p>
+          <pre><code>python3 qpdac-viewer.zip *-release-*.zip</code></pre>
+        </div>
+        <div>
+          <h3>From GitHub</h3>
+          <p>Install Git and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.
+            The repository includes the built viewer. The first run installs QPDAC.</p>
+          <pre><code>git clone https://github.com/wolski/qpda-partlist-review.git
+cd qpda-partlist-review
+uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
+        </div>
+      </div>
+      <p>Open <a href="http://127.0.0.1:8102/">http://127.0.0.1:8102/</a> and choose a release.
+        Press <kbd>Ctrl+C</kbd> in the terminal to stop. The viewer reads the archives locally.</p>
+    </section>
+  `}function pp(e){let t=dp(e).catch(()=>V`<p>Could not load releases. <a href=${e.folder}>Browse the ${e.title} archives</a>.</p>`);return V`
     <section>
       <h2 id="releases-${e.id}">${e.title} <code>${e.id}</code></h2>
       ${tc(t,`Loading releases…`)}
     </section>
-  `}function pp(e){return V`
+  `}function mp(e){return V`
     <div class="downloads">
-      ${p(e).map(fp)}
-      <p><strong>ZIP</strong> includes the comparison data, prompts, reports, adversary checks, run records and sessions.
-        Older reports may include the prompt in the report itself.</p>
-      <p><strong>JSON</strong> contains the same comparison data as the JSON file in the ZIP.</p>
+      ${p(e).map(pp)}
+      <p><strong>ZIP</strong> includes the comparison, prompts, reports, checks, run records and sessions.
+        <strong>JSON</strong> is the comparison data alone.</p>
+      ${fp()}
     </div>
-  `}function mp(e,t,n,r=!1){let i=n?V`<small class="coverage" title="${n.checks} adversary checks">${n.completed}/${n.expected} reviews</small>`:U;switch(e.kind){case`score`:return V`<td class="score-cell">${Zf(e,t,r)}${i}</td>`;case`out`:return V`<td class="out-of-scope" title="The tool entry does not review this chapter">Out of scope</td>`;case`missing`:return V`<td class="missing" title="No eligible score yet">—${i}</td>`}}function hp(e,t,n){let r=e.comparison.members.filter(e=>e.role===`reference`),i=e.comparison.members.filter(e=>e.role===`member`),o=i.find(e=>e.tool===n)?.tool??i[0]?.tool;if(!r.length||!o)return U;let s=t=>e.tools.find(e=>e.id===t)?.title??t,c=t?Eo(e,o,t):[];return V`<section class="benchmark">
+  `}function hp(e,t,n,r=!1){let i=n?V`<small class="coverage" title="${n.checks} adversary checks">${n.completed}/${n.expected} reviews</small>`:U;switch(e.kind){case`score`:return V`<td class="score-cell">${Zf(e,t,r)}${i}</td>`;case`out`:return V`<td class="out-of-scope" title="The tool entry does not review this chapter">Out of scope</td>`;case`missing`:return V`<td class="missing" title="No eligible score yet">—${i}</td>`}}function gp(e,t,n){let r=e.comparison.members.filter(e=>e.role===`reference`),i=e.comparison.members.filter(e=>e.role===`member`),o=i.find(e=>e.tool===n)?.tool??i[0]?.tool;if(!r.length||!o)return U;let s=t=>e.tools.find(e=>e.id===t)?.title??t,c=t?Eo(e,o,t):[];return V`<section class="benchmark">
     <h3>Potential improvements</h3>
     <nav class="segments" aria-label="Member to compare">
       ${i.map(e=>V`<a aria-current=${String(e.tool===o)}
@@ -341,7 +368,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
             ${n.disputed?t.adversaries.map(e=>V`<a href=${h(e.report)}>Disputed by ${e.model}</a>`):U}
           </p>`)}
         </details>`):V`No standards meet this rule with the available reviews.`:V`Choose one reviewer above to compare verdicts.`}
-  </section>`}function gp(e,t,n){let r=e.comparison.coverage.filter(e=>e.model===t),i=r.filter(e=>e.chapter===null),o=(e,t)=>r.find(n=>n.tool===e&&n.chapter===t),s=fe(e,t),c=Array.from({length:5},(e,t)=>V`<span class="score" data-level=${t}>${ue(t)}</span>`);return V`
+  </section>`}function _p(e,t,n){let r=e.comparison.coverage.filter(e=>e.model===t),i=r.filter(e=>e.chapter===null),o=(e,t)=>r.find(n=>n.tool===e&&n.chapter===t),s=fe(e,t),c=Array.from({length:5},(e,t)=>V`<span class="score" data-level=${t}>${ue(t)}</span>`);return V`
     <section class="overview">
       <p class="tagline">${e.comparison.question}</p>
       <p>Each score shows the share of standards met, Y / (Y + N + NA), with the Y · N · NA counts underneath.
@@ -374,14 +401,14 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
                   <a href=${a({view:`tools`,tool:e.tool.id})}>${e.tool.title}</a>
                   ${t===null&&e.models>0?V`<span class="models">${e.models} ${e.models===1?`model`:`models`}</span>`:U}
                 </th>
-                ${mp(e.overall,a({view:`tools`,tool:e.tool.id}),o(e.tool.id,null),!0)}
-                ${e.chapters.map((t,n)=>mp(t,a({view:`comparison`,chapter:s.columns[n]?.chapter??``,section:null,tool:e.tool.id}),o(e.tool.id,s.columns[n]?.chapter??null)))}
+                ${hp(e.overall,a({view:`tools`,tool:e.tool.id}),o(e.tool.id,null),!0)}
+                ${e.chapters.map((t,n)=>hp(t,a({view:`comparison`,chapter:s.columns[n]?.chapter??``,section:null,tool:e.tool.id}),o(e.tool.id,s.columns[n]?.chapter??null)))}
                 ${t===null?V`<td class="citations">${e.citations.length===0?`—`:e.citations.map((e,t)=>V`${t>0?` + `:``}<a href="https://doi.org/${e.doi}" title=${e.doi}>${e.count.toLocaleString(`en`)}</a>`)}</td>`:U}
               </tr>`)}
           </tbody>
         </table>
       </div>
-      ${hp(e,t,n)}
+      ${gp(e,t,n)}
       ${e.issues.length?V`<details class="note"><summary>${e.issues.length} excluded review records</summary>
         <ul>${e.issues.map(e=>V`<li><code>${e.path}</code> — ${e.reason}</li>`)}</ul>
       </details>`:U}
@@ -400,7 +427,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
           OpenAlex.</p>
       </details>
     </section>
-  `}function _p(e,t,n,r){let i=e.runs.find(e=>e.id===t);if(!i)throw Error(`No run ${t}`);let a=e.reviews.filter(e=>e.run===i.id),o=e.prompts.filter(e=>e.run===i.id),s=e=>{let t=o.findIndex(t=>t.id===e.prompt),n=o[t];if(!n)throw Error(`No prompt ${e.prompt}`);return{review:e,prompt:n,version:t+1}},c=e.models.filter(e=>a.some(t=>t.label===e.label)),l=be(e).filter(e=>a.some(t=>t.tool===e.id)).map(e=>({tool:e,cells:c.map(t=>{let n=a.find(n=>n.tool===e.id&&n.label===t.label);return n?s(n):null})})),u=l.flatMap(e=>c.flatMap((t,n)=>{let r=e.cells[n];return r?[{tool:e.tool,model:t,cell:r}]:[]})),d=u.find(e=>e.tool.id===n&&e.model.label===r)??u[0];return{run:i,versions:o,models:c,rows:l,chosen:d?{review:d.cell.review,tool:d.tool,model:d.model,version:d.cell.version,text:`${d.cell.review.task}\n\n${d.cell.prompt.text}`}:null}}function vp(e,t,n,r){let i=_p(e,t,n,r),{run:o,chosen:s}=i;return V`
+  `}function vp(e,t,n,r){let i=e.runs.find(e=>e.id===t);if(!i)throw Error(`No run ${t}`);let a=e.reviews.filter(e=>e.run===i.id),o=e.prompts.filter(e=>e.run===i.id),s=e=>{let t=o.findIndex(t=>t.id===e.prompt),n=o[t];if(!n)throw Error(`No prompt ${e.prompt}`);return{review:e,prompt:n,version:t+1}},c=e.models.filter(e=>a.some(t=>t.label===e.label)),l=be(e).filter(e=>a.some(t=>t.tool===e.id)).map(e=>({tool:e,cells:c.map(t=>{let n=a.find(n=>n.tool===e.id&&n.label===t.label);return n?s(n):null})})),u=l.flatMap(e=>c.flatMap((t,n)=>{let r=e.cells[n];return r?[{tool:e.tool,model:t,cell:r}]:[]})),d=u.find(e=>e.tool.id===n&&e.model.label===r)??u[0];return{run:i,versions:o,models:c,rows:l,chosen:d?{review:d.cell.review,tool:d.tool,model:d.model,version:d.cell.version,text:`${d.cell.review.task}\n\n${d.cell.prompt.text}`}:null}}function yp(e,t,n,r){let i=vp(e,t,n,r),{run:o,chosen:s}=i;return V`
     <nav class="tabs subtabs" role="tablist" aria-label="Runs">
       ${e.runs.map(e=>V`<a role="tab" href=${a({view:`prompts`,run:e.id,tool:n,model:r})}
         aria-selected=${String(e.id===o.id)} title=${e.sections.join(`, `)}>${e.title}</a>`)}
@@ -427,7 +454,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
             <a href=${h(s.review.report)} target="_blank">report</a></p>
           <pre class="prompt-text">${s.text}</pre>`}
     </section>
-  `}function yp(e){return e.href?V`<a href=${e.href} target="_blank">${e.text}</a>`:V`${e.text}`}function bp(e,t){let n=URL.createObjectURL(new Blob([t],{type:`text/yaml`})),r=document.createElement(`a`);r.href=n,r.download=e,r.click(),URL.revokeObjectURL(n)}function xp(e,t){let n=ve(e,t),{tool:r}=n,i=n.yamlFile.split(`/`).at(-1)??n.yamlFile;return V`
+  `}function bp(e){return e.href?V`<a href=${e.href} target="_blank">${e.text}</a>`:V`${e.text}`}function xp(e,t){let n=URL.createObjectURL(new Blob([t],{type:`text/yaml`})),r=document.createElement(`a`);r.href=n,r.download=e,r.click(),URL.revokeObjectURL(n)}function Sp(e,t){let n=ve(e,t),{tool:r}=n,i=n.yamlFile.split(`/`).at(-1)??n.yamlFile;return V`
     <div class="split">
       <nav class="item-list" aria-label="Tools">
         ${be(e).map(e=>V`<a href=${a({view:`tools`,tool:e.id})} aria-current=${String(e.id===r.id)}>${e.title}</a>`)}
@@ -457,20 +484,20 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
               <th scope="col">Contributors</th><th scope="col">Tags</th><th scope="col">First AI attribution</th><th scope="col">Source LOC</th>
               <th scope="col">CI configs</th><th scope="col">Test coverage</th></tr></thead>
             <tbody>${n.stats.map(e=>V`<tr>
-              <td><a href=${e.repository} target="_blank">${e.name}</a></td><td>${yp(e.first)}</td><td>${yp(e.last)}</td>
+              <td><a href=${e.repository} target="_blank">${e.name}</a></td><td>${bp(e.first)}</td><td>${bp(e.last)}</td>
               <td class="number">${e.commits}</td><td class="number">${e.contributors}</td><td class="number">${e.tags}</td>
-              <td>${yp(e.ai)}</td><td class="number">${e.lines}</td><td class="number">${e.ci}</td><td>${yp(e.coverage)}</td></tr>`)}</tbody>
+              <td>${bp(e.ai)}</td><td class="number">${e.lines}</td><td class="number">${e.ci}</td><td>${bp(e.coverage)}</td></tr>`)}</tbody>
           </table>
         </div>
 
         <h3>Tool entry</h3>
         <p class="file-actions"><code>${n.yamlFile}</code>
-          <button type="button" @click=${()=>{bp(i,r.yaml)}}>Download</button>
+          <button type="button" @click=${()=>{xp(i,r.yaml)}}>Download</button>
           <a href=${n.yamlUrl} target="_blank">On GitHub</a></p>
         <yaml-block .source=${r.yaml}></yaml-block>
       </section>
     </div>
-  `}function Sp(e){return e.length===0?V`—`:V`${e.map((e,t)=>V`${t>0?` + `:``}<a href="https://doi.org/${e.doi}" target="_blank" title=${e.doi}>${e.count.toLocaleString(`en`)}</a>`)}`}function Cp(e){return V`
+  `}function Cp(e){return e.length===0?V`—`:V`${e.map((e,t)=>V`${t>0?` + `:``}<a href="https://doi.org/${e.doi}" target="_blank" title=${e.doi}>${e.count.toLocaleString(`en`)}</a>`)}`}function wp(e){return V`
     <section class="repositories">
       <p>One row per repository, measured at the pinned revision; AI attribution counts explicit commit trailers.
         Citations count each of the tool's papers. <a href=${_(`tool-entry`,`repository-statistics`)}>How the statistics are measured</a>.</p>
@@ -482,14 +509,14 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
           ${ye(e).map(e=>V`<tbody>${e.stats.map((t,n)=>V`<tr>
             ${n===0?V`<th scope="rowgroup" rowspan=${e.stats.length}><a href=${a({view:`tools`,tool:e.tool.id})}>${e.tool.title}</a>
                   ${e.profiledOn?V`<small>profiled ${e.profiledOn}</small>`:``}</th>
-                <td class="number" rowspan=${e.stats.length}>${Sp(e.citations)}</td>`:``}
-            <td><a href=${t.repository} target="_blank">${t.name}</a></td><td>${yp(t.first)}</td><td>${yp(t.last)}</td>
+                <td class="number" rowspan=${e.stats.length}>${Cp(e.citations)}</td>`:``}
+            <td><a href=${t.repository} target="_blank">${t.name}</a></td><td>${bp(t.first)}</td><td>${bp(t.last)}</td>
             <td class="number">${t.commits}</td><td class="number">${t.contributors}</td><td class="number">${t.tags}</td>
-            <td>${yp(t.ai)}</td><td class="number">${t.lines}</td><td class="number">${t.ci}</td><td>${yp(t.coverage)}</td></tr>`)}</tbody>`)}
+            <td>${bp(t.ai)}</td><td class="number">${t.lines}</td><td class="number">${t.ci}</td><td>${bp(t.coverage)}</td></tr>`)}</tbody>`)}
         </table>
       </div>
     </section>
-  `}function wp(e){let t=w(e);return V`
+  `}function Tp(e){let t=w(e);return V`
     <section class="reviews">
       <p>Every review the comparison shows, with the adversary reviews that checked it. Filter by tool, run or model in
         the column headings. <a href=${_(`running`)}>How the reviews are run</a>.</p>
@@ -503,7 +530,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
           <ul class="defects">${e.items.map(e=>V`<li>${e.run}, <a href=${h(e.report)} target="_blank">${e.model}</a>:
             ${e.standard?`${e.standard} `:``}${e.summary} ${/^https?:\/\/\S+$/.test(e.evidence)?V`(<a href=${e.evidence} target="_blank">evidence</a>)`:V`(evidence: ${e.evidence})`}</li>`)}</ul>`)}
     </section>
-  `}function Tp(e,t){let n=re(e,t);return V`
+  `}function Ep(e,t){let n=re(e,t);return V`
     <nav class="tabs subtabs" role="tablist" aria-label="Tables">
       ${e.tables.map(e=>V`<a role="tab" href=${a({view:`tables`,table:e.id})}
         aria-selected=${String(e.id===t)}>${ae(e)}</a>`)}
@@ -514,7 +541,7 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
             the only source of this data. Type in a column heading to filter.</p>
           <div class="table-host" data-host=${`table-${n.id}`}></div>`:V`<p>The export has no table ${t}.</p>`}
     </section>
-  `}var Ep=class extends Ps{constructor(...e){super(...e),this.data=null,this.route={view:`overview`,model:null},this.error=``,this.open=new Set,this.catalogQuery=``,this.catalogSection=``}static{this.properties={data:{attribute:!1},route:{attribute:!1},error:{type:String},open:{state:!0},catalogQuery:{state:!0},catalogSection:{state:!0}}}createRenderRoot(){return this}hostFor(e){let t=this.querySelector(`[data-host="${e}"]`);if(!t)throw Error(`Host "${e}" has not rendered`);return t}willUpdate(e){e.has(`data`)&&(this.open=new Set,this.catalogQuery=``,this.catalogSection=``);let t=e.get(`route`);t&&this.route.view===`comparison`&&this.route.standard&&this.route.tool&&(this.open=new Set([$f(this.route.tool,this.route.standard)]));let n=t?.view===`catalog`&&this.route.view===`catalog`&&t.mode===`terms`!=(this.route.mode===`terms`);t&&(t.view!==this.route.view||n)&&(this.catalogQuery=``)}updated(e){if(!e.has(`route`))return;let t=this.route;if(t.view===`comparison`&&t.tool&&t.standard){let e=$f(t.tool,t.standard);this.querySelector(`[data-reasons="${CSS.escape(e)}"]`)?.scrollIntoView({block:`nearest`})}if(t.view===`catalog`&&t.term&&document.getElementById(Ec(t.term.snapshot,t.term.id))?.scrollIntoView({block:`nearest`}),t.view===`chapters`){for(let e of this.querySelectorAll(`.chapter-text .located`))e.classList.remove(`located`);let e=t.line===null?null:this.querySelector(`.chapter-text [id="L${t.line}"]`);e?.classList.add(`located`),e?.scrollIntoView({block:`start`})}}#e(e,t){let n=$f(e,t),r=new Set(this.open);r.has(n)?r.delete(n):r.add(n),this.open=r}#t(e){let t=e.build.commit?` · commit ${e.build.commit.slice(0,7)}${e.build.dirty?` with local changes`:``}`:``;return`Exported ${e.build.generated.slice(0,10)}${t} · ${e.reviews.length.toLocaleString(`en`)} reviews`}#n(e){let t=this.route;switch(t.view){case`overview`:return gp(e,t.model,t.member);case`repositories`:return Cp(e);case`comparison`:return cp(e,t.chapter,t.section,t.tool,this.open,(e,t)=>{this.#e(e,t)});case`chapters`:return Hf(e,t.chapter);case`prompts`:return vp(e,t.run,t.tool,t.model);case`reviews`:return wp(e);case`downloads`:return pp(e);case`disagreements`:return lp();case`tools`:return xp(e,t.tool);case`tables`:return Tp(e,t.table);case`catalog`:return Oc(e,t,{query:this.catalogQuery,section:this.catalogSection,setQuery:e=>{this.catalogQuery=e},setSection:e=>{this.catalogSection=e}})}}render(){let e=this.data,t=e?nc(e,this.route):null,n=e=>V`
+  `}var Dp=class extends Ps{constructor(...e){super(...e),this.data=null,this.route={view:`overview`,model:null},this.error=``,this.open=new Set,this.catalogQuery=``,this.catalogSection=``}static{this.properties={data:{attribute:!1},route:{attribute:!1},error:{type:String},open:{state:!0},catalogQuery:{state:!0},catalogSection:{state:!0}}}createRenderRoot(){return this}hostFor(e){let t=this.querySelector(`[data-host="${e}"]`);if(!t)throw Error(`Host "${e}" has not rendered`);return t}willUpdate(e){e.has(`data`)&&(this.open=new Set,this.catalogQuery=``,this.catalogSection=``);let t=e.get(`route`);t&&this.route.view===`comparison`&&this.route.standard&&this.route.tool&&(this.open=new Set([$f(this.route.tool,this.route.standard)]));let n=t?.view===`catalog`&&this.route.view===`catalog`&&t.mode===`terms`!=(this.route.mode===`terms`);t&&(t.view!==this.route.view||n)&&(this.catalogQuery=``)}updated(e){if(!e.has(`route`))return;let t=this.route;if(t.view===`comparison`&&t.tool&&t.standard){let e=$f(t.tool,t.standard);this.querySelector(`[data-reasons="${CSS.escape(e)}"]`)?.scrollIntoView({block:`nearest`})}if(t.view===`catalog`&&t.term&&document.getElementById(Ec(t.term.snapshot,t.term.id))?.scrollIntoView({block:`nearest`}),t.view===`chapters`){for(let e of this.querySelectorAll(`.chapter-text .located`))e.classList.remove(`located`);let e=t.line===null?null:this.querySelector(`.chapter-text [id="L${t.line}"]`);e?.classList.add(`located`),e?.scrollIntoView({block:`start`})}}#e(e,t){let n=$f(e,t),r=new Set(this.open);r.has(n)?r.delete(n):r.add(n),this.open=r}#t(e){let t=e.build.commit?` · commit ${e.build.commit.slice(0,7)}${e.build.dirty?` with local changes`:``}`:``;return`Exported ${e.build.generated.slice(0,10)}${t} · ${e.reviews.length.toLocaleString(`en`)} reviews`}#n(e){let t=this.route;switch(t.view){case`overview`:return _p(e,t.model,t.member);case`repositories`:return wp(e);case`comparison`:return cp(e,t.chapter,t.section,t.tool,this.open,(e,t)=>{this.#e(e,t)});case`chapters`:return Hf(e,t.chapter);case`prompts`:return yp(e,t.run,t.tool,t.model);case`reviews`:return Tp(e);case`downloads`:return this.hasAttribute(`data-local`)?V`<p><a href="/">Choose a local release</a></p>`:mp(e);case`disagreements`:return lp();case`tools`:return Sp(e,t.tool);case`tables`:return Ep(e,t.table);case`catalog`:return Oc(e,t,{query:this.catalogQuery,section:this.catalogSection,setQuery:e=>{this.catalogQuery=e},setSection:e=>{this.catalogSection=e}})}}render(){let e=this.data,t=e?nc(e,this.route):null,n=e=>V`
       <a href=${a(e.route)} aria-current=${String(e.route.view===this.route.view)}>${e.label}</a>`;return V`
       <header class="masthead">
         <h1><abbr title="Quantitative Proteomics Downstream Analysis Comparison">QPDAC</abbr>
@@ -531,13 +558,13 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
         ${t?.primary.map(n)}
         <span class="external">
           <a href=${d}>Documentation</a>
-          <a href=${f}>Review rounds</a>
+          ${this.hasAttribute(`data-local`)?U:V`<a href=${f}>Review rounds</a>`}
           ${e?V`<a href=${e.repository} target="_blank">GitHub</a>`:U}
         </span>
       </nav>
       ${t?.configuration.length?V`<nav class="segments" aria-label="Configuration">${t.configuration.map(n)}</nav>`:U}
       <main>${e?this.#n(e):U}</main>
-    `}};customElements.define(`qpdac-app`,Ep);var Dp=new URL(`eth-zurich-Bffx5XhS.svg`,import.meta.url).href,Op=new URL(`fgcz-CLtXORVV.png`,import.meta.url).href,kp=new URL(`sib-C9fh9mgb.png`,import.meta.url).href,Ap=new URL(`university-of-zurich-GDDd4sIr.svg`,import.meta.url).href,jp=class extends Ps{static{this.styles=No`
+    `}};customElements.define(`qpdac-app`,Dp);var Op=new URL(`eth-zurich-Bffx5XhS.svg`,import.meta.url).href,kp=new URL(`fgcz-CLtXORVV.png`,import.meta.url).href,Ap=new URL(`sib-C9fh9mgb.png`,import.meta.url).href,jp=new URL(`university-of-zurich-GDDd4sIr.svg`,import.meta.url).href,Mp=class extends Ps{static{this.styles=No`
     :host {
       display: block;
       margin-top: 2rem;
@@ -581,13 +608,13 @@ Data:     `,e)}_wipeElements(){this.dispatch(`rows-wipe`),this.destroy(),this.ad
   `}render(){return V`
       <footer aria-label="Institutional attribution">
         <a class="brand" href="https://fgcz.ch/service_and_support/bioinformatics_services.html">
-          <img src=${Op} alt="Functional Genomics Center Zurich">
+          <img src=${kp} alt="Functional Genomics Center Zurich">
           <span>Bioinformatics Services</span>
         </a>
         <div class="logos">
-          <a href="https://ethz.ch/en.html"><img src=${Dp} alt="ETH Zurich"></a>
-          <a href="https://www.uzh.ch/en.html"><img src=${Ap} alt="University of Zurich"></a>
-          <a href="https://www.sib.swiss/"><img src=${kp} alt="SIB Swiss Institute of Bioinformatics"></a>
+          <a href="https://ethz.ch/en.html"><img src=${Op} alt="ETH Zurich"></a>
+          <a href="https://www.uzh.ch/en.html"><img src=${jp} alt="University of Zurich"></a>
+          <a href="https://www.sib.swiss/"><img src=${Ap} alt="SIB Swiss Institute of Bioinformatics"></a>
         </div>
       </footer>
-    `}};customElements.define(`site-attribution`,jp);async function Mp(){let e=document.querySelector(`qpdac-app`);if(!e)throw Error(`QPDAC viewer shell is missing`);try{let t=l(),r=await u(t),o=e.dataset.sets?.split(` `);o&&!new URLSearchParams(location.search).has(`data`)&&(r.sets=r.sets.filter(e=>o.includes(e.id)).map(e=>({...e,is_default:e.id===o[0]})));let s=r.sets.find(e=>e.is_default)?.id??null,c=wo(r,i(window.location.hash)),d=null,f=e=>{if(e.view===`reviews`)return{key:`reviews`,build:async e=>await Wr(e,ne(c))};if(e.view===`disagreements`)return{key:`disagreements`,build:async e=>await Gr(e,C(c))};if(e.view!==`tables`)return null;let t=re(r,e.table);return t?{key:`table-${t.id}`,build:async e=>await Kr(e,t,r.chapters)}:null},p=async()=>{await e.updateComplete;let t=f(e.route);if(!t){d?.table.destroy(),d=null;return}let n=e.hostFor(t.key);(d?.key!==t.key||d.host!==n)&&(d?.table.destroy(),d={key:t.key,host:n,table:await t.build(n)})},m=t=>{e.error=String(t)},h=async()=>{if(l()!==t){window.location.reload();return}let o=e.route.view,u=i(window.location.hash);(u??s)!==c.comparison.id&&(d?.table.destroy(),d=null,c=wo(r,u)),e.data=c;let f={chapter:c.chapters[0]?.id??``,run:c.runs[0]?.id??``,tool:be(c)[0]?.id??``,table:c.tables[0]?.id??``},m=n(window.location.hash,f);e.route=To(c,m),u&&(c.comparison.id!==u||a(m)!==a(e.route))&&history.replaceState(null,``,a(e.route,c.comparison.id)),e.route.view!==o&&window.scrollTo(0,0),await p()};window.addEventListener(`hashchange`,()=>{h().catch(m)}),await h()}catch(t){throw e.error=String(t),t}}Mp();
+    `}};customElements.define(`site-attribution`,Mp);async function Np(){let e=document.querySelector(`qpdac-app`);if(!e)throw Error(`QPDAC viewer shell is missing`);try{let t=l(),r=await u(t),o=e.dataset.sets?.split(` `);o&&!new URLSearchParams(location.search).has(`data`)&&(r.sets=r.sets.filter(e=>o.includes(e.id)).map(e=>({...e,is_default:e.id===o[0]})));let s=r.sets.find(e=>e.is_default)?.id??null,c=wo(r,i(window.location.hash)),d=null,f=e=>{if(e.view===`reviews`)return{key:`reviews`,build:async e=>await Wr(e,ne(c))};if(e.view===`disagreements`)return{key:`disagreements`,build:async e=>await Gr(e,C(c))};if(e.view!==`tables`)return null;let t=re(r,e.table);return t?{key:`table-${t.id}`,build:async e=>await Kr(e,t,r.chapters)}:null},p=async()=>{await e.updateComplete;let t=f(e.route);if(!t){d?.table.destroy(),d=null;return}let n=e.hostFor(t.key);(d?.key!==t.key||d.host!==n)&&(d?.table.destroy(),d={key:t.key,host:n,table:await t.build(n)})},m=t=>{e.error=String(t)},h=async()=>{if(l()!==t){window.location.reload();return}let o=e.route.view,u=i(window.location.hash);(u??s)!==c.comparison.id&&(d?.table.destroy(),d=null,c=wo(r,u)),e.data=c;let f={chapter:c.chapters[0]?.id??``,run:c.runs[0]?.id??``,tool:be(c)[0]?.id??``,table:c.tables[0]?.id??``},m=n(window.location.hash,f);e.route=To(c,m),u&&(c.comparison.id!==u||a(m)!==a(e.route))&&history.replaceState(null,``,a(e.route,c.comparison.id)),e.route.view!==o&&window.scrollTo(0,0),await p()};window.addEventListener(`hashchange`,()=>{h().catch(m)}),await h()}catch(t){throw e.error=String(t),t}}Np();

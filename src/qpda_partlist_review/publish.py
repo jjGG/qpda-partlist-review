@@ -18,13 +18,14 @@ from html import escape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from loguru import logger
 
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, write_export
 from qpda_partlist_review.fields import integer, mapping, text
+from qpda_partlist_review.portable import release_tools
 from qpda_partlist_review.sets import load_registry
 from qpda_partlist_review.snapshot import SNAPSHOT_DIR, archive_export
 from qpda_partlist_review.workflow import set_workspace
@@ -52,6 +53,30 @@ ROUND_ZIPS = "qpdac-reviews-*.zip"
 
 VIEW_PORT = 8102
 """Port of ``qpdac view``."""
+
+_LAUNCHER = """\
+import sys
+from pathlib import Path
+from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.portable import serve_archives
+
+try:
+    serve_archives(tuple(Path(name) for name in sys.argv[1:]))
+except (OSError, QpdaError) as error:
+    sys.exit(str(error))
+"""
+
+
+def _viewer_zip(site: Path) -> None:
+    """Build a reproducible Python ZIP application without bundling comparison data."""
+    package = WEB_ROOT.parent.parent
+    sources = [package / name for name in ("__init__.py", "errors.py", "portable.py")]
+    sources.extend(path for path in sorted(WEB_ROOT.parent.rglob("*")) if path.is_file())
+    with ZipFile(site / "qpdac-viewer.zip", "w") as archive:
+        archive.writestr(ZipInfo("__main__.py"), _LAUNCHER, compress_type=ZIP_DEFLATED)
+        for path in sources:
+            entry = ZipInfo(path.relative_to(package.parent).as_posix())
+            archive.writestr(entry, path.read_bytes(), compress_type=ZIP_DEFLATED)
 
 
 def publish_site(root: Path, site: Path, *, history: Path | None = None) -> Path:
@@ -83,6 +108,7 @@ def publish_site(root: Path, site: Path, *, history: Path | None = None) -> Path
         msg = f"no guides in {guides}: run qpdac site, then the Zensical build"
         raise QpdaError(msg)
     shutil.copytree(WEB_ROOT, site, dirs_exist_ok=True)
+    _viewer_zip(site)
     write_export(root, site / DATA_DIR)
     shutil.copytree(guides, site / DOCS_DIR)
     publish_versions(root, site, history or root / SNAPSHOT_DIR)
@@ -94,6 +120,7 @@ def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
     with ZipFile(path) as archive:
         raw = archive.read(EXPORT_FILE)
         names = archive.namelist()
+        tools = release_tools(archive)
     data = mapping(json.loads(raw), EXPORT_FILE)
     generated = text(mapping(data["build"], "build"), "generated", "build")
     document = path.with_suffix(".json")
@@ -112,6 +139,7 @@ def _version_entry(path: Path, current: Path | None, export: Path) -> Json:
         "sha256": checksum,
         "reviews": sum(name.endswith("/report.md") for name in names),
         "checks": sum(name.endswith("/adversary.md") for name in names),
+        "tools": tools,
     }
 
 
@@ -200,6 +228,7 @@ def publish_sets(root: Path) -> Path:
     with TemporaryDirectory(dir=site.parent) as tmp:
         staging = Path(tmp) / "site"
         shutil.copytree(WEB_ROOT, staging)
+        _viewer_zip(staging)
         ids: list[str] = []
         for group in groups:
             source = root / "output" / group.id / "site"
@@ -220,7 +249,10 @@ def publish_sets(root: Path) -> Path:
             # Previously published comparisons can be numbered without rebuilding any evidence.
             manifest = target / ROUNDS_DIR / "versions.json"
             versions: list[Json] = json.loads(manifest.read_text(encoding="utf-8"))
-            if any("release" not in item for item in versions):
+            if any("release" not in item or "tools" not in item for item in versions):
+                for item in versions:
+                    with ZipFile(manifest.parent / str(item["zip"])) as archive:
+                        item["tools"] = release_tools(archive)
                 _write_releases(manifest.parent, history, versions)
             # The documentation and archive index link back to their parent.
             (target / "index.html").write_text(

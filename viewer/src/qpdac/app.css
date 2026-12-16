@@ -453,7 +453,7 @@ table.matrix.transposed.features thead th, table.matrix.transposed.features td {
 table.matrix.transposed.features td code { overflow-wrap: anywhere; }
 
 /* Downloads */
-.downloads { max-width: 1040px; }
+.downloads { max-width: 1160px; }
 .downloads section { margin: 22px 0; }
 .downloads h2 { margin-bottom: 10px; }
 .downloads h2 code { margin-left: 8px; font: 13px monospace; color: var(--muted); }
@@ -483,5 +483,15 @@ table.matrix.transposed.features td code { overflow-wrap: anywhere; }
 }
 .downloads .evidence-download:hover { text-decoration: underline; }
 .downloads summary { cursor: pointer; }
+.downloads .release-tools summary { color: var(--accent); }
+.downloads .release-tools ul { padding: 0; margin: 8px 0; list-style: none; line-height: 1.6; }
 .downloads .checksum { display: block; width: 18ch; white-space: normal; overflow-wrap: anywhere; }
 .downloads p { margin: 6px 0; max-width: 96ch; }
+.viewer-install { border-top: 1px solid var(--line); padding-top: 6px; }
+.viewer-install .install-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 0 24px;
+}
+.viewer-install h3 { margin: 12px 0 6px; }
+.viewer-install pre { background: var(--panel); padding: 12px; overflow-x: auto; line-height: 1.6; }

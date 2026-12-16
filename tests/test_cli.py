@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
@@ -16,9 +16,6 @@ import pytest
 from qpda_partlist_review import cli
 from qpda_partlist_review.cli import main
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, REPO_ROOT, replace_in
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
@@ -452,6 +449,19 @@ def test_view_serves_the_site_folder_on_the_port(
     assert main(["--root", str(repo), "view"]) == 0
     assert main(["--root", str(repo), "view", "--site", "elsewhere", "--port", "9000"]) == 0
     assert served == [(repo / "build" / "site", 8102), (repo / "elsewhere", 9000)]
+
+
+def test_view_routes_multiple_zips_to_the_portable_viewer(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[tuple[Path, ...], int]] = []
+
+    def capture(archives: tuple[Path, ...], *, port: int) -> None:
+        calls.append((archives, port))
+
+    monkeypatch.setattr(cli, "serve_archives", capture)
+    assert main(["--root", str(repo), "view", "one.zip", "two.zip", "--port", "8123"]) == 0
+    assert calls == [((Path("one.zip"), Path("two.zip")), 8123)]
 
 
 def test_deploy_prints_the_commands(

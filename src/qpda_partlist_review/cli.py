@@ -45,6 +45,7 @@ from qpda_partlist_review.api import (
     run,
     selected_sets,
     serve,
+    serve_archives,
     set_workspace,
     stage_site,
     sync,
@@ -489,15 +490,21 @@ def _publish(site: Path = PUBLISHED_SITE, /, *, root: RepositoryRoot) -> int:
 
 
 @app.command(name="view")
-def _view(*, site: Path = PUBLISHED_SITE, port: int = VIEW_PORT, root: RepositoryRoot) -> int:
-    """Serve the published site until interrupted.
+def _view(
+    *archives: Path, site: Path = PUBLISHED_SITE, port: int = VIEW_PORT, root: RepositoryRoot
+) -> int:
+    """Open one or more release ZIPs, or serve the built site if none are given.
 
     Args:
+        archives: Data ZIPs from Downloads, relative to the current directory.
         site: Folder of the built site.
         port: Local HTTP port.
         root: Repository root: ``--root`` or the nearest checkout.
     """
-    serve(root / site, port=port)
+    if archives:
+        serve_archives(archives, port=port)
+    else:
+        serve(root / site, port=port)
     return 0
 
 

@@ -104,7 +104,9 @@ export class QpdacApp extends LitElement {
       case 'chapters': return chaptersView(data, route.chapter)
       case 'prompts': return promptsView(data, route.run, route.tool, route.model)
       case 'reviews': return reviewsView(data)
-      case 'downloads': return downloadsView(data)
+      case 'downloads': return this.hasAttribute('data-local')
+        ? html`<p><a href="/">Choose a local release</a></p>`
+        : downloadsView(data)
       case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)
       case 'tables': return tablesView(data, route.table)
@@ -141,7 +143,7 @@ export class QpdacApp extends LitElement {
         ${tabs?.primary.map(link)}
         <span class="external">
           <a href=${DOCS}>Documentation</a>
-          <a href=${ROUNDS}>Review rounds</a>
+          ${this.hasAttribute('data-local') ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
           ${data ? html`<a href=${data.repository} target="_blank">GitHub</a>` : nothing}
         </span>
       </nav>

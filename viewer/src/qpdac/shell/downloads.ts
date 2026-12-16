@@ -14,6 +14,7 @@ interface Release {
   sha256: string
   reviews: number
   checks: number
+  tools: string[]
 }
 
 function releaseRow (item: Release, set: DownloadGroup): TemplateResult {
@@ -25,6 +26,9 @@ function releaseRow (item: Release, set: DownloadGroup): TemplateResult {
         ${item.current ? html`<span class="current-version">Current</span>` : nothing}
       </th>
       <td><time datetime=${item.generated}>${item.generated.slice(0, 19).replace('T', ' ')}</time></td>
+      <td><details class="release-tools"><summary>${item.tools.length} tools</summary>
+        <ul>${item.tools.map(tool => html`<li>${tool}</li>`)}</ul>
+      </details></td>
       <td>${item.reviews}</td>
       <td>${item.checks}</td>
       <td>
@@ -48,10 +52,38 @@ async function releaseTable (set: DownloadGroup): Promise<TemplateResult> {
   return html`
     <div class="table-scroll">
       <table class="plain" aria-labelledby="releases-${set.id}">
-        <thead><tr><th>Release</th><th>Exported (UTC)</th><th>Reviews</th><th>Adversary checks</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
+        <thead><tr><th>Release</th><th>Exported (UTC)</th><th>Tools</th><th>Reviews</th><th>Adversary checks</th><th>Downloads</th><th>ZIP SHA-256</th></tr></thead>
         <tbody>${entries.map(entry => releaseRow(entry, set))}</tbody>
       </table>
     </div>
+  `
+}
+
+function installViewer (): TemplateResult {
+  return html`
+    <section class="viewer-install">
+      <h2>Run the viewer locally</h2>
+      <p>Save one or more data ZIPs from the tables above in an empty folder. Keep the filenames unchanged.
+        Open a terminal in that folder and choose one method.</p>
+      <div class="install-methods">
+        <div>
+          <h3>From the viewer ZIP</h3>
+          <p><a href="qpdac-viewer.zip" download="qpdac-viewer.zip">Download the viewer ZIP</a>
+            into the same folder. Python 3.9 or later runs it directly. Leave all ZIPs compressed.</p>
+          <pre><code>python3 qpdac-viewer.zip *-release-*.zip</code></pre>
+        </div>
+        <div>
+          <h3>From GitHub</h3>
+          <p>Install Git and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.
+            The repository includes the built viewer. The first run installs QPDAC.</p>
+          <pre><code>git clone https://github.com/wolski/qpda-partlist-review.git
+cd qpda-partlist-review
+uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
+        </div>
+      </div>
+      <p>Open <a href="http://127.0.0.1:8102/">http://127.0.0.1:8102/</a> and choose a release.
+        Press <kbd>Ctrl+C</kbd> in the terminal to stop. The viewer reads the archives locally.</p>
+    </section>
   `
 }
 
@@ -71,9 +103,9 @@ export function downloadsView (data: ScopedExport): TemplateResult {
   return html`
     <div class="downloads">
       ${downloadGroups(data).map(comparisonDownloads)}
-      <p><strong>ZIP</strong> includes the comparison data, prompts, reports, adversary checks, run records and sessions.
-        Older reports may include the prompt in the report itself.</p>
-      <p><strong>JSON</strong> contains the same comparison data as the JSON file in the ZIP.</p>
+      <p><strong>ZIP</strong> includes the comparison, prompts, reports, checks, run records and sessions.
+        <strong>JSON</strong> is the comparison data alone.</p>
+      ${installViewer()}
     </div>
   `
 }

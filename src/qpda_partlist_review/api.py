@@ -17,6 +17,7 @@ from qpda_partlist_review.partlist import (
     find_root,
     load_partlist,
 )
+from qpda_partlist_review.portable import serve_archives
 from qpda_partlist_review.profile import GitHistory, fetch_json, git_history, profile_tool
 from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt, write_prompts
 from qpda_partlist_review.publish import (
@@ -113,6 +114,7 @@ __all__ = [
     "run",
     "selected_sets",
     "serve",
+    "serve_archives",
     "session_format",
     "set_workspace",
     "stage_site",

@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Download the standalone viewer or run `qpdac view` with one or more data ZIPs. Both open the original format 1 comparison and the current format 10 releases. Downloads lists the tools with reports in each archive.
+
 - Downloads groups numbered releases by comparison set on one page. ZIP and JSON filenames include the set name, release number and UTC timestamp. Viewer updates preserve existing downloads.
 
 - Gemini uses the shared runner and Snakemake workflow for primary and adversary reviews. The `qpdac gemini` shortcut runs only primary reviews. Use a fresh `--out` folder for rounds started with the old standalone command.
