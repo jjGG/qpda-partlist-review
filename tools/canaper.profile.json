@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "canaper",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "canaper",
+      "repository": "https://github.com/ropensci/canaper",
+      "version": "ea3c4cb9f39c037a66359efb046a712a64da0d80",
+      "first_commit": "2021-04-19",
+      "last_commit": "2023-05-07",
+      "commits": 297,
+      "contributors": 7,
+      "tags": 5,
+      "stats": {
+        "revision": "ea3c4cb9f39c037a66359efb046a712a64da0d80",
+        "first_revision": "2164422567d82e6785de83c7d7d290051ed1b9c4",
+        "last_revision": "ea3c4cb9f39c037a66359efb046a712a64da0d80",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 869,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/canaper; git log ea3c4cb9f39c037a66359efb046a712a64da0d80; git tag --merged ea3c4cb9f39c037a66359efb046a712a64da0d80; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

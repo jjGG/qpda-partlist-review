@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "tool": "tsbox",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "tsbox",
+      "repository": "https://github.com/ropensci/tsbox",
+      "version": "cc5215efe5d77c2da27e49484b560bff03a51fa5",
+      "first_commit": "2017-03-07",
+      "last_commit": "2026-12-11",
+      "commits": 864,
+      "contributors": 9,
+      "tags": 6,
+      "stats": {
+        "revision": "cc5215efe5d77c2da27e49484b560bff03a51fa5",
+        "first_revision": "f667b7eb19a221dd0a4ea62df4dfa07e143aac77",
+        "last_revision": "cc5215efe5d77c2da27e49484b560bff03a51fa5",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2767,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 91.66,
+        "coverage_source": "https://github.com/ropensci/tsbox/actions/runs/48746780377/job/149852302712"
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/tsbox; git log cc5215efe5d77c2da27e49484b560bff03a51fa5; git tag --merged cc5215efe5d77c2da27e49484b560bff03a51fa5; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

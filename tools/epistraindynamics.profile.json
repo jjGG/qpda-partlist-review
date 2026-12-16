@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "epistraindynamics",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "epistraindynamics",
+      "repository": "https://github.com/ropensci/EpiStrainDynamics",
+      "version": "f4477f7abde425cf47180626c6de4ffc34903c00",
+      "first_commit": "2024-06-17",
+      "last_commit": "2026-11-03",
+      "commits": 469,
+      "contributors": 4,
+      "tags": 5,
+      "stats": {
+        "revision": "f4477f7abde425cf47180626c6de4ffc34903c00",
+        "first_revision": "9bc7a04b9a626c1e9252fb42cf9184684157ae04",
+        "last_revision": "f4477f7abde425cf47180626c6de4ffc34903c00",
+        "first_ai_date": "2026-08-03",
+        "first_ai_revision": "14bda22246dff00935b2d95553e2ddc353617467",
+        "ai_commits": 5,
+        "source_lines": 9854,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/codecov.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/EpiStrainDynamics; git log f4477f7abde425cf47180626c6de4ffc34903c00; git tag --merged f4477f7abde425cf47180626c6de4ffc34903c00; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

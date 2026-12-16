@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "reviser",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "reviser",
+      "repository": "https://github.com/ropensci/reviser",
+      "version": "2a96be4be728c7b8c4210456379e1e3779818db1",
+      "first_commit": "2024-09-03",
+      "last_commit": "2026-09-14",
+      "commits": 280,
+      "contributors": 3,
+      "tags": 5,
+      "stats": {
+        "revision": "2a96be4be728c7b8c4210456379e1e3779818db1",
+        "first_revision": "15e0d46efe3f04f2ddd05eedc75e60973c078fdc",
+        "last_revision": "2a96be4be728c7b8c4210456379e1e3779818db1",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 6044,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/lint.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/reviser; git log 2a96be4be728c7b8c4210456379e1e3779818db1; git tag --merged 2a96be4be728c7b8c4210456379e1e3779818db1; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

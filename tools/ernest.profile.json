@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "ernest",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "ernest",
+      "repository": "https://github.com/ropensci/ernest",
+      "version": "dbf02c7e6cdc66ef0321e04d3b1d856ad39004b5",
+      "first_commit": "2025-01-13",
+      "last_commit": "2026-07-07",
+      "commits": 366,
+      "contributors": 1,
+      "tags": 2,
+      "stats": {
+        "revision": "dbf02c7e6cdc66ef0321e04d3b1d856ad39004b5",
+        "first_revision": "1a7f692a283e4027b54b1e8dc44ef32bb06d32da",
+        "last_revision": "dbf02c7e6cdc66ef0321e04d3b1d856ad39004b5",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3800,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/ernest; git log dbf02c7e6cdc66ef0321e04d3b1d856ad39004b5; git tag --merged dbf02c7e6cdc66ef0321e04d3b1d856ad39004b5; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

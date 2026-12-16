@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "aorsf",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "aorsf",
+      "repository": "https://github.com/ropensci/aorsf",
+      "version": "085db7062d995eeafa4e210481d66af2eb02b8dc",
+      "first_commit": "2021-08-09",
+      "last_commit": "2026-02-05",
+      "commits": 806,
+      "contributors": 10,
+      "tags": 5,
+      "stats": {
+        "revision": "085db7062d995eeafa4e210481d66af2eb02b8dc",
+        "first_revision": "4e8b1d454c5a1439431448ffa99a8141a4eed529",
+        "last_revision": "085db7062d995eeafa4e210481d66af2eb02b8dc",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 10577,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/pr-commands.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/aorsf; git log 085db7062d995eeafa4e210481d66af2eb02b8dc; git tag --merged 085db7062d995eeafa4e210481d66af2eb02b8dc; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

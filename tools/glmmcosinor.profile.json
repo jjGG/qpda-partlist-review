@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "glmmcosinor",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "glmmcosinor",
+      "repository": "https://github.com/ropensci/GLMMcosinor",
+      "version": "279b83dde82606f9a1f180534c3c5568cd2a757c",
+      "first_commit": "2022-11-02",
+      "last_commit": "2026-09-15",
+      "commits": 479,
+      "contributors": 4,
+      "tags": 3,
+      "stats": {
+        "revision": "279b83dde82606f9a1f180534c3c5568cd2a757c",
+        "first_revision": "8e663df7070efd06e26b7da15307a08b888c6744",
+        "last_revision": "279b83dde82606f9a1f180534c3c5568cd2a757c",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2595,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/GLMMcosinor; git log 279b83dde82606f9a1f180534c3c5568cd2a757c; git tag --merged 279b83dde82606f9a1f180534c3c5568cd2a757c; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

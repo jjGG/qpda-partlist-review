@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "ednajoint",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "ednajoint",
+      "repository": "https://github.com/ropensci/eDNAjoint",
+      "version": "e86c3017c65eb281c7372868da18e0eebd45b3d3",
+      "first_commit": "2023-09-01",
+      "last_commit": "2025-06-20",
+      "commits": 211,
+      "contributors": 4,
+      "tags": 0,
+      "stats": {
+        "revision": "e86c3017c65eb281c7372868da18e0eebd45b3d3",
+        "first_revision": "5dd67f7a46963d3e4fc022dbcb5f8797a93eb2e5",
+        "last_revision": "e86c3017c65eb281c7372868da18e0eebd45b3d3",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 9821,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/eDNAjoint; git log e86c3017c65eb281c7372868da18e0eebd45b3d3; git tag --merged e86c3017c65eb281c7372868da18e0eebd45b3d3; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

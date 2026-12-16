@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "coevolve",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "coevolve",
+      "repository": "https://github.com/ropensci/coevolve",
+      "version": "0bdc1ca4dbafdb70c4c88ec92e82d612fe36266f",
+      "first_commit": "2023-10-18",
+      "last_commit": "2026-11-30",
+      "commits": 652,
+      "contributors": 6,
+      "tags": 6,
+      "stats": {
+        "revision": "0bdc1ca4dbafdb70c4c88ec92e82d612fe36266f",
+        "first_revision": "d93b7878afcb543acf3a9ef801a79e0695ea1b2e",
+        "last_revision": "0bdc1ca4dbafdb70c4c88ec92e82d612fe36266f",
+        "first_ai_date": "2026-03-20",
+        "first_ai_revision": "2d54e2dbde7d4848d530e35f21d22deb9014dac0",
+        "ai_commits": 44,
+        "source_lines": 6289,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/extended-tests.yaml",
+          ".github/workflows/lint.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 96.88,
+        "coverage_source": "https://github.com/ropensci/coevolve/actions/runs/46454478058/job/141973569074"
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/coevolve; git log 0bdc1ca4dbafdb70c4c88ec92e82d612fe36266f; git tag --merged 0bdc1ca4dbafdb70c4c88ec92e82d612fe36266f; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

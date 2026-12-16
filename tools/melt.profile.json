@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "melt",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "melt",
+      "repository": "https://github.com/ropensci/melt",
+      "version": "bb6c98da232fceee123c3d81450ea711bf442f6c",
+      "first_commit": "2020-11-27",
+      "last_commit": "2026-12-06",
+      "commits": 624,
+      "contributors": 5,
+      "tags": 22,
+      "stats": {
+        "revision": "bb6c98da232fceee123c3d81450ea711bf442f6c",
+        "first_revision": "2c8e529a08d8d6d9bacfbb2d2d287762a0cf2240",
+        "last_revision": "bb6c98da232fceee123c3d81450ea711bf442f6c",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 4821,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 98.29,
+        "coverage_source": "https://github.com/ropensci/melt/actions/runs/47655094998/job/146099599471"
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/melt; git log bb6c98da232fceee123c3d81450ea711bf442f6c; git tag --merged bb6c98da232fceee123c3d81450ea711bf442f6c; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

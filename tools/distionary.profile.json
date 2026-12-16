@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "distionary",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "distionary",
+      "repository": "https://github.com/probaverse/distionary",
+      "version": "3c301c661786b92526c462dc334511fa267e8e84",
+      "first_commit": "2021-10-23",
+      "last_commit": "2026-09-15",
+      "commits": 399,
+      "contributors": 5,
+      "tags": 3,
+      "stats": {
+        "revision": "3c301c661786b92526c462dc334511fa267e8e84",
+        "first_revision": "b2fc8112a74235350eefd19d364cd969fdb0a75a",
+        "last_revision": "3c301c661786b92526c462dc334511fa267e8e84",
+        "first_ai_date": "2026-06-04",
+        "first_ai_revision": "6cffd491ea367eb65d10748b31c1c7d34eb74415",
+        "ai_commits": 62,
+        "source_lines": 2902,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/pr-commands.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/probaverse/distionary; git log 3c301c661786b92526c462dc334511fa267e8e84; git tag --merged 3c301c661786b92526c462dc334511fa267e8e84; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "tool": "rcrisp",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "rcrisp",
+      "repository": "https://github.com/CityRiverSpaces/rcrisp",
+      "version": "2a9da1aa46bc3ee67882917757ef3337b93dc703",
+      "first_commit": "2024-04-22",
+      "last_commit": "2026-11-20",
+      "commits": 1668,
+      "contributors": 9,
+      "tags": 6,
+      "stats": {
+        "revision": "2a9da1aa46bc3ee67882917757ef3337b93dc703",
+        "first_revision": "0bce9087e6522a2c911b484edb775ccbcc37c59e",
+        "last_revision": "2a9da1aa46bc3ee67882917757ef3337b93dc703",
+        "first_ai_date": "2025-07-18",
+        "first_ai_revision": "bfaed3a2e8abea8cdab97f690d2726410aab34e4",
+        "ai_commits": 17,
+        "source_lines": 1958,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/draft-pdf.yml",
+          ".github/workflows/lint.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/pr-commands.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/CityRiverSpaces/rcrisp; git log 2a9da1aa46bc3ee67882917757ef3337b93dc703; git tag --merged 2a9da1aa46bc3ee67882917757ef3337b93dc703; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

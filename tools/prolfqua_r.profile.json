@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "tool": "prolfqua_r",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "prolfqua",
+      "repository": "https://github.com/fgcz/prolfqua",
+      "version": "2e5aca0ad442a849670ff4ea53c08882c1c2f038",
+      "first_commit": "2018-09-15",
+      "last_commit": "2026-12-08",
+      "commits": 2663,
+      "contributors": 9,
+      "tags": 48,
+      "stats": {
+        "revision": "2e5aca0ad442a849670ff4ea53c08882c1c2f038",
+        "first_revision": "3e1850f864bdb4d47609fe55a9ac7555e15e7cee",
+        "last_revision": "2e5aca0ad442a849670ff4ea53c08882c1c2f038",
+        "first_ai_date": "2026-06-22",
+        "first_ai_revision": "c085acf9f6b490513c9f90a68d7cd4ea5938ebb5",
+        "ai_commits": 167,
+        "source_lines": 11009,
+        "ci_paths": [
+          ".github/workflows/lint.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/r-universe.yml",
+          ".github/workflows/r.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/fgcz/prolfqua; git log 2e5aca0ad442a849670ff4ea53c08882c1c2f038; git tag --merged 2e5aca0ad442a849670ff4ea53c08882c1c2f038; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.1021/acs.jproteome.2c00441",
+      "cited_by_count": 101,
+      "source": "https://api.openalex.org/works/doi:10.1021/acs.jproteome.2c00441"
+    },
+    {
+      "doi": "10.1021/acs.jproteome.4c00911",
+      "cited_by_count": 13,
+      "source": "https://api.openalex.org/works/doi:10.1021/acs.jproteome.4c00911"
+    }
+  ]
+}

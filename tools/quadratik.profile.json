@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "quadratik",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "quadratik",
+      "repository": "https://github.com/ropensci/QuadratiK",
+      "version": "1c2d53ab18a3f2dad7f56f3e53abc632ef61bbb4",
+      "first_commit": "2024-01-28",
+      "last_commit": "2026-05-03",
+      "commits": 311,
+      "contributors": 6,
+      "tags": 1,
+      "stats": {
+        "revision": "1c2d53ab18a3f2dad7f56f3e53abc632ef61bbb4",
+        "first_revision": "74ca40cb2b23ce32efb79dd585a9cb725663a9b1",
+        "last_revision": "1c2d53ab18a3f2dad7f56f3e53abc632ef61bbb4",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 1638,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pr-commands.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/QuadratiK; git log 1c2d53ab18a3f2dad7f56f3e53abc632ef61bbb4; git tag --merged 1c2d53ab18a3f2dad7f56f3e53abc632ef61bbb4; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

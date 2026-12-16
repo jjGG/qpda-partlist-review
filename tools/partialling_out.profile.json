@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "partialling_out",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "partialling_out",
+      "repository": "https://github.com/ropensci/partialling.out",
+      "version": "6c1939e6dacc14c8efa9f81153031857b27334de",
+      "first_commit": "2025-03-20",
+      "last_commit": "2025-10-20",
+      "commits": 74,
+      "contributors": 4,
+      "tags": 1,
+      "stats": {
+        "revision": "6c1939e6dacc14c8efa9f81153031857b27334de",
+        "first_revision": "802b667c352cfffef767f18882d28278bda205ff",
+        "last_revision": "6c1939e6dacc14c8efa9f81153031857b27334de",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 623,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/lint.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/partialling.out; git log 6c1939e6dacc14c8efa9f81153031857b27334de; git tag --merged 6c1939e6dacc14c8efa9f81153031857b27334de; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

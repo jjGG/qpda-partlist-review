@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "concstats",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "concstats",
+      "repository": "https://github.com/ropensci/concstats",
+      "version": "765a4af4714d28823c97232a63d73da6996ae86f",
+      "first_commit": "2021-01-27",
+      "last_commit": "2026-10-12",
+      "commits": 258,
+      "contributors": 3,
+      "tags": 5,
+      "stats": {
+        "revision": "765a4af4714d28823c97232a63d73da6996ae86f",
+        "first_revision": "b99ce771c0f4fb1b64de69abebf0fccf1e3d7928",
+        "last_revision": "765a4af4714d28823c97232a63d73da6996ae86f",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 878,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 88.43,
+        "coverage_source": "https://github.com/ropensci/concstats/actions/runs/38246975486/job/114803184309"
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/concstats; git log 765a4af4714d28823c97232a63d73da6996ae86f; git tag --merged 765a4af4714d28823c97232a63d73da6996ae86f; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

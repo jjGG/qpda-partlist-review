@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "rangr",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "rangr",
+      "repository": "https://github.com/popecol/rangr",
+      "version": "da9dbc9cfe77d8a4620b921a24d613cf8837a4e0",
+      "first_commit": "2023-05-26",
+      "last_commit": "2026-08-19",
+      "commits": 178,
+      "contributors": 3,
+      "tags": 0,
+      "stats": {
+        "revision": "da9dbc9cfe77d8a4620b921a24d613cf8837a4e0",
+        "first_revision": "5549efbfa5ce7c20b7f996a70fb4ca5e8dbfcd90",
+        "last_revision": "da9dbc9cfe77d8a4620b921a24d613cf8837a4e0",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 1153,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/popecol/rangr; git log da9dbc9cfe77d8a4620b921a24d613cf8837a4e0; git tag --merged da9dbc9cfe77d8a4620b921a24d613cf8837a4e0; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

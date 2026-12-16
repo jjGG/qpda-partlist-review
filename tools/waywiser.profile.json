@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "waywiser",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "waywiser",
+      "repository": "https://github.com/ropensci/waywiser",
+      "version": "fb05c6eada91a3503f6393e250b79ed2df9af608",
+      "first_commit": "2022-06-26",
+      "last_commit": "2025-04-15",
+      "commits": 151,
+      "contributors": 2,
+      "tags": 12,
+      "stats": {
+        "revision": "fb05c6eada91a3503f6393e250b79ed2df9af608",
+        "first_revision": "77da85aa5917d721e541e569c4308377bd50be7c",
+        "last_revision": "fb05c6eada91a3503f6393e250b79ed2df9af608",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2654,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check-hard.yaml",
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/lock.yaml",
+          ".github/workflows/pr-commands.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/waywiser; git log fb05c6eada91a3503f6393e250b79ed2df9af608; git tag --merged fb05c6eada91a3503f6393e250b79ed2df9af608; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

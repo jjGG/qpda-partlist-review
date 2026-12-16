@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "galamm",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "galamm",
+      "repository": "https://github.com/ropensci/galamm",
+      "version": "76263555c20961eccd201ff07688c0866d7c2cad",
+      "first_commit": "2021-04-11",
+      "last_commit": "2026-10-30",
+      "commits": 1042,
+      "contributors": 7,
+      "tags": 10,
+      "stats": {
+        "revision": "76263555c20961eccd201ff07688c0866d7c2cad",
+        "first_revision": "fde1766fdb5fb4256db229a55dd6d0324a8b66b1",
+        "last_revision": "76263555c20961eccd201ff07688c0866d7c2cad",
+        "first_ai_date": "2025-07-03",
+        "first_ai_revision": "c92c42d23dedfd0794f5d535508e20e34ffaf84a",
+        "ai_commits": 4,
+        "source_lines": 7066,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/lint.yaml",
+          ".github/workflows/rhub.yaml",
+          ".github/workflows/test-coverage.yaml",
+          ".github/workflows/test-docs.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": 97.33,
+        "coverage_source": "https://github.com/ropensci/galamm/actions/runs/41103037073/job/124224617449"
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/galamm; git log 76263555c20961eccd201ff07688c0866d7c2cad; git tag --merged 76263555c20961eccd201ff07688c0866d7c2cad; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "tool": "predictnmb",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "predictnmb",
+      "repository": "https://github.com/ropensci/predictNMB",
+      "version": "8fd168237e445229f5c59033cb4de108eb3ea1d1",
+      "first_commit": "2022-07-21",
+      "last_commit": "2024-07-22",
+      "commits": 313,
+      "contributors": 6,
+      "tags": 3,
+      "stats": {
+        "revision": "8fd168237e445229f5c59033cb4de108eb3ea1d1",
+        "first_revision": "178368cf05ac19d2bba3edc03f2bed910b41ee81",
+        "last_revision": "8fd168237e445229f5c59033cb4de108eb3ea1d1",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 1535,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/predictNMB; git log 8fd168237e445229f5c59033cb4de108eb3ea1d1; git tag --merged 8fd168237e445229f5c59033cb4de108eb3ea1d1; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

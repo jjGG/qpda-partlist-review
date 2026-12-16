@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "priorsense",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "priorsense",
+      "repository": "https://github.com/stan-dev/priorsense",
+      "version": "53274d80fb122dd83c98495dc6ad700c4e952ee8",
+      "first_commit": "2021-07-07",
+      "last_commit": "2026-09-29",
+      "commits": 797,
+      "contributors": 11,
+      "tags": 2,
+      "stats": {
+        "revision": "53274d80fb122dd83c98495dc6ad700c4e952ee8",
+        "first_revision": "f7bd278096f0a6368f3840c8317cbfed6449737e",
+        "last_revision": "53274d80fb122dd83c98495dc6ad700c4e952ee8",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3829,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/draft-pdf.yml",
+          ".github/workflows/pkgdown.yaml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/stan-dev/priorsense; git log 53274d80fb122dd83c98495dc6ad700c4e952ee8; git tag --merged 53274d80fb122dd83c98495dc6ad700c4e952ee8; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

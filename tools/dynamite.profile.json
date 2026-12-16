@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "tool": "dynamite",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "dynamite",
+      "repository": "https://github.com/ropensci/dynamite",
+      "version": "9383edfb1708e4a44bdd06325ed2789f2566cf60",
+      "first_commit": "2021-03-09",
+      "last_commit": "2026-10-16",
+      "commits": 1404,
+      "contributors": 9,
+      "tags": 4,
+      "stats": {
+        "revision": "9383edfb1708e4a44bdd06325ed2789f2566cf60",
+        "first_revision": "7ba486918a166989eea9bcf88b595bcd11a7ce36",
+        "last_revision": "9383edfb1708e4a44bdd06325ed2789f2566cf60",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 12787,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/R-CMD-check_cranrel.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/dynamite; git log 9383edfb1708e4a44bdd06325ed2789f2566cf60; git tag --merged 9383edfb1708e4a44bdd06325ed2789f2566cf60; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

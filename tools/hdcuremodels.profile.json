@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "tool": "hdcuremodels",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "hdcuremodels",
+      "repository": "https://github.com/kelliejarcher/hdcuremodels",
+      "version": "768486269063f3bfe3672ea45a4a178c577be392",
+      "first_commit": "2024-06-10",
+      "last_commit": "2026-08-24",
+      "commits": 54,
+      "contributors": 6,
+      "tags": 0,
+      "stats": {
+        "revision": "768486269063f3bfe3672ea45a4a178c577be392",
+        "first_revision": "6e85c98ab6a6120254bcc5d851299f02805e2f0f",
+        "last_revision": "768486269063f3bfe3672ea45a4a178c577be392",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3828,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml"
+        ],
+        "coverage_configured": false,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/kelliejarcher/hdcuremodels; git log 768486269063f3bfe3672ea45a4a178c577be392; git tag --merged 768486269063f3bfe3672ea45a4a178c577be392; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

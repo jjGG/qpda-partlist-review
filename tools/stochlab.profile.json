@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "stochlab",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "stochlab",
+      "repository": "https://github.com/MarineScotlandScience/stochLAB",
+      "version": "f16dab5baa2edb6bd06b8359681bdf7e6d3d359d",
+      "first_commit": "2021-07-15",
+      "last_commit": "2025-11-28",
+      "commits": 193,
+      "contributors": 4,
+      "tags": 11,
+      "stats": {
+        "revision": "f16dab5baa2edb6bd06b8359681bdf7e6d3d359d",
+        "first_revision": "2d191324878718cf8dd43f3203dd03811cac8b5a",
+        "last_revision": "f16dab5baa2edb6bd06b8359681bdf7e6d3d359d",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2369,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/MarineScotlandScience/stochLAB; git log f16dab5baa2edb6bd06b8359681bdf7e6d3d359d; git tag --merged f16dab5baa2edb6bd06b8359681bdf7e6d3d359d; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

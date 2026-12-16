@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tool": "gigs",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "gigs",
+      "repository": "https://github.com/ropensci/gigs",
+      "version": "c3d891fe6fdc64844cb3a36931d68def0e71ceb2",
+      "first_commit": "2023-04-13",
+      "last_commit": "2026-12-07",
+      "commits": 485,
+      "contributors": 9,
+      "tags": 9,
+      "stats": {
+        "revision": "c3d891fe6fdc64844cb3a36931d68def0e71ceb2",
+        "first_revision": "ccf2671e062c7047a40b6d680fe97935ed066f2f",
+        "last_revision": "c3d891fe6fdc64844cb3a36931d68def0e71ceb2",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 3449,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/draft-joss-paper.yml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/test-coverage.yaml",
+          ".github/workflows/update-citation-cff.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/gigs; git log c3d891fe6fdc64844cb3a36931d68def0e71ceb2; git tag --merged c3d891fe6fdc64844cb3a36931d68def0e71ceb2; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "pvebayes",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "pvebayes",
+      "repository": "https://github.com/ropensci/pvEBayes",
+      "version": "c8b5cd89255132ab198158616dedfc382be9b68b",
+      "first_commit": "2025-01-29",
+      "last_commit": "2026-06-18",
+      "commits": 73,
+      "contributors": 2,
+      "tags": 0,
+      "stats": {
+        "revision": "c8b5cd89255132ab198158616dedfc382be9b68b",
+        "first_revision": "a50b1b70d7709887997bd65cd40b2286191c6c97",
+        "last_revision": "c8b5cd89255132ab198158616dedfc382be9b68b",
+        "first_ai_date": null,
+        "first_ai_revision": null,
+        "ai_commits": 0,
+        "source_lines": 2212,
+        "ci_paths": [
+          ".github/workflows/R-CMD-check.yaml",
+          ".github/workflows/pkgcheck.yaml",
+          ".github/workflows/pkgdown.yaml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/pvEBayes; git log c8b5cd89255132ab198158616dedfc382be9b68b; git tag --merged c8b5cd89255132ab198158616dedfc382be9b68b; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}

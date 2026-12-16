@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "tool": "dfms",
+  "measured_on": "2026-12-16",
+  "components": [
+    {
+      "name": "dfms",
+      "repository": "https://github.com/ropensci/dfms",
+      "version": "137a9a8d5a608a3e95f4015956be8742e2a789b1",
+      "first_commit": "2021-08-25",
+      "last_commit": "2026-06-18",
+      "commits": 589,
+      "contributors": 2,
+      "tags": 11,
+      "stats": {
+        "revision": "137a9a8d5a608a3e95f4015956be8742e2a789b1",
+        "first_revision": "e099430c04e0507b426b950890094d6e7afd1e2a",
+        "last_revision": "137a9a8d5a608a3e95f4015956be8742e2a789b1",
+        "first_ai_date": "2026-04-24",
+        "first_ai_revision": "30efe2ee9c1e6b6b24940a0a1587e4927fce5391",
+        "ai_commits": 2,
+        "source_lines": 3143,
+        "ci_paths": [
+          ".github/workflows/check-standard.yaml",
+          ".github/workflows/claude-code-review.yml",
+          ".github/workflows/claude.yml",
+          ".github/workflows/test-coverage.yaml"
+        ],
+        "coverage_configured": true,
+        "coverage_percent": null,
+        "coverage_source": null
+      },
+      "source": "git clone --filter=blob:none https://github.com/ropensci/dfms; git log 137a9a8d5a608a3e95f4015956be8742e2a789b1; git tag --merged 137a9a8d5a608a3e95f4015956be8742e2a789b1; inspect the tracked files at the pinned revision"
+    }
+  ],
+  "papers": []
+}
