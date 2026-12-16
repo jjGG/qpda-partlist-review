@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DATA } from './fixture.mjs'
+import { EXPORT_FORMAT, loadExport } from '../../viewer/src/qpdac/data.ts'
 import { improvements, scopeExport, scopedRoute } from '../../viewer/src/qpdac/projections/sets.ts'
 import { heatmap } from '../../viewer/src/qpdac/projections/overview.ts'
 import { parseRoute, routeHash, setFromHash } from '../../viewer/src/qpdac/routes.ts'
+
+test('reopening a set revalidates its export at the same URL', async t => {
+  const url = 'https://example.org/sets/qpda/data/qpdac.json'
+  let count = 174
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    assert.equal(path, url)
+    assert.equal(options.cache, 'no-cache')
+    return Response.json({ format: EXPORT_FORMAT, reviews: Array(count).fill({}) })
+  })
+  assert.equal((await loadExport(url)).reviews.length, 174)
+  count = 232
+  assert.equal((await loadExport(url)).reviews.length, 232)
+})
 
 function fixture () {
   const members = DATA.tools.map(tool => ({

@@ -14,7 +14,8 @@ export function exportUrl (): string {
 
 /** Load the export at `url` and check its structure version. */
 export async function loadExport (url: string): Promise<Export> {
-  const response = await fetch(url)
+  // A comparison keeps its URL when a release gains reviews. Revalidate the cached export.
+  const response = await fetch(url, { cache: 'no-cache' })
   if (!response.ok) throw new Error(`Cannot read ${url}: ${response.status} ${response.statusText}`)
   const data = await response.json() as Export
   if (data.format !== EXPORT_FORMAT) {
