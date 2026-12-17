@@ -232,6 +232,34 @@ def test_prompt_kind() -> None:
         prompt_kind("audit")
 
 
+@pytest.mark.parametrize("adversary", [False, True])
+def test_draft_check_is_only_in_new_chapter_prompts(repo: Path, adversary: bool) -> None:
+    run = load_partlist(repo).run("normalisation")
+    clones = load_clones(repo, "alpha", load_tool(repo, "alpha").components_for(run))
+    folder = "qpda-adversary-review" if adversary else "qpda-review"
+    skill = f"skills/{folder}/SKILL.md"
+    shutil.copy(REPO_ROOT / skill, repo / skill)
+
+    def render(commit: str | None) -> str:
+        return pinned_prompt(
+            repo,
+            "adversary" if adversary else "review",
+            "alpha",
+            run,
+            clones,
+            repo / ALPHA_RUN if adversary else None,
+            skill_commit=commit,
+        )
+
+    previous = render("dc38e08e4b36852ebc0ea80ca28eabf5129d0148")
+    current = render(None)
+    assert "qpdac check-draft" in current
+    assert "qpdac check-draft" not in previous
+    assert (
+        current.split("# Required standard IDs")[1] == previous.split("# Required standard IDs")[1]
+    )
+
+
 def test_a_prompt_splits_into_its_task_and_the_rest_from_the_rules_on(repo: Path) -> None:
     prompt = render_prompt(repo, "review", "alpha", "normalisation")
     task, rest = split_prompt(prompt)

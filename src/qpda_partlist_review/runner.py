@@ -15,20 +15,22 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
 from qpda_partlist_review.assemble import Evidence
 from qpda_partlist_review.check import FEATURES_FILE, PROMPT_FILE, SESSION_FILE, check_prompt
+from qpda_partlist_review.citations import check_report_citations
 from qpda_partlist_review.clones import Clone, clone_tool, copy_sources
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.features import Scan, scan_task, validate_scan
-from qpda_partlist_review.fields import as_mapping
+from qpda_partlist_review.fields import as_mapping, mapping, mappings, optional_text, text
 from qpda_partlist_review.partlist import load_partlist
 from qpda_partlist_review.prompts import PromptKind, render_prompt
 from qpda_partlist_review.redact import (
@@ -63,6 +65,7 @@ REVIEWS_DIR = "reviews"
 """Folder of committed runs, relative to the repository root."""
 
 HARNESS_LOG = "harness.log"
+_DRAFT_CONTEXT = ".qpdac-draft.json"
 
 #: Tools a Claude Code run may use without asking: reading, writing inside the run directory,
 #: and inspecting the read-only copy of the tool. Everything else is denied, so the reviewed
@@ -84,6 +87,7 @@ CLAUDE_ALLOWED_TOOLS = (
     "Bash(rg *)",
     "Bash(find *)",
     "Bash(wc *)",
+    "Bash(qpdac check-draft)",
 )
 """File receiving the harness's standard output, in the run directory."""
 
@@ -627,6 +631,7 @@ def run(
     run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
     run_dir.mkdir(parents=True)
     copy_sources(root, tool, clones, run_dir)
+    _prepare_draft(run_dir, root, request, clones, report)
     agent_dir = pi_agent_dir_default() if request.pi_agent_dir is None else request.pi_agent_dir
     home = codex_home_default() if request.codex_home is None else request.codex_home
     command = _command(harness, model, prompt, run_dir, agent_dir, effort)
@@ -634,7 +639,7 @@ def run(
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
     if not scan:
         record_pins(root, {f"{tool}/{run_id}": clones})
-    environment = codex_environment(home, r_libs_user()) if harness == "codex" else None
+    environment = codex_environment(home, r_libs_user()) if harness == "codex" else dict(os.environ)
     version = harness_version(command[0])
     skill_commit, skill_dirty = repository_state(root)
     started = time.time()
@@ -687,8 +692,12 @@ def _checked_review(root: Path, report: Path) -> tuple[Review, bool]:
 
 
 def _execute(
-    command: list[str], run_dir: Path, environment: dict[str, str] | None, timeout_s: float | None
+    command: list[str], run_dir: Path, environment: dict[str, str], timeout_s: float | None
 ) -> None:
+    # A runner invoked by its absolute path may be outside an activated environment.
+    scripts = Path(sys.executable).parent
+    if shutil.which("qpdac") != str(scripts / "qpdac"):
+        environment["PATH"] = os.pathsep.join([str(scripts), *os.get_exec_path(environment)])
     log = run_dir / HARNESS_LOG
     try:
         with log.open("wb") as stdout:
@@ -731,28 +740,96 @@ def _check_reported_run(
         raise QpdaError(msg)
 
 
-def _collect(root: Path, request: RunRequest, prepared: _PreparedRun) -> None:
-    tool, run_id, harness = request.tool, request.run_id, request.harness
-    checked, run_dir, destination = prepared.checked, prepared.run_dir, prepared.destination
-    name = FEATURES_FILE if prepared.scan else REPORT_FILE if checked is None else ADVERSARY_FILE
+def _prepare_draft(
+    run_dir: Path, root: Path, request: RunRequest, clones: tuple[Clone, ...], report: Path | None
+) -> None:
+    """Give the offline checker the task coordinates, without any harness configuration."""
+    context = {
+        "root": str(root.resolve()),
+        "tool": request.tool,
+        "run_id": request.run_id,
+        "scan_set": request.scan_set,
+        "report": str(report) if report else None,
+        "clones": [asdict(c) for c in clones],
+    }
+    path = run_dir / _DRAFT_CONTEXT
+    path.write_text(json.dumps(context), encoding="utf-8")
+    path.chmod(0o400)
+
+
+def check_draft(run_dir: Path) -> Path:
+    """Check the current draft without collecting evidence or changing the run."""
+    path = run_dir / _DRAFT_CONTEXT
+    if not path.is_file():
+        msg = "Run qpdac check-draft in the original QPDAC run directory"
+        raise QpdaError(msg)
+    data = mapping(json.loads(path.read_text(encoding="utf-8")), path.name)
+    root = Path(text(data, "root", path.name))
+    tool = text(data, "tool", path.name)
+    run_id = text(data, "run_id", path.name)
+    scan_set = optional_text(data, "scan_set", path.name)
+    report = optional_text(data, "report", path.name)
+    scan = scan_task(root, scan_set, tool) if scan_set else None
+    checked = _checked_review(root, Path(report)) if report else None
+    clones = tuple(
+        Clone(
+            text(pin, "name", where),
+            text(pin, "repository", where),
+            text(pin, "version", where),
+            text(pin, "commit", where),
+        )
+        for pin, where in mappings(data, "clones", path.name)
+    )
+    draft = _validate_output(root, run_dir, tool, run_id, clones, checked, scan)
+    if scan is None:
+        check_report_citations(draft, clones, run_dir / "src")
+    return draft
+
+
+def _validate_output(
+    root: Path,
+    run_dir: Path,
+    tool: str,
+    run_id: str,
+    clones: tuple[Clone, ...],
+    checked: tuple[Review, bool] | None,
+    scan: Scan | None,
+) -> Path:
+    """Run the same checks on the agent's draft and on the final submission."""
+    name = FEATURES_FILE if scan else REPORT_FILE if checked is None else ADVERSARY_FILE
     produced = run_dir / name
     if produced.is_symlink() or not produced.is_file():
         msg = f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}"
         raise QpdaError(msg)
     partlist = load_partlist(root)
-    if prepared.scan:
-        validate_scan(prepared.scan, produced, run_dir / "src")
+    if scan:
+        validate_scan(scan, produced, run_dir / "src")
     elif checked is None:
         review = load_review(produced, partlist)
         _check_reported_run(produced, (review.tool, review.run), (tool, run_id))
-        pins = tuple(
-            ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in prepared.clones
-        )
+        pins = tuple(ReviewedComponent(c.name, c.repository, c.version, c.commit) for c in clones)
         check_complete(review, partlist.run(run_id), pins, str(produced), legacy_features=False)
     else:
         adversary = load_adversary(produced, partlist)
         _check_reported_run(produced, (adversary.tool, adversary.run), (tool, run_id))
         check_adversary_complete(adversary, *checked, str(produced))
+    return produced
+
+
+def _collect(root: Path, request: RunRequest, prepared: _PreparedRun) -> None:
+    harness = request.harness
+    run_dir, destination = prepared.run_dir, prepared.destination
+    # The in-session checker is advisory. Never trust its context or an earlier pass here.
+    produced = _validate_output(
+        root,
+        run_dir,
+        request.tool,
+        request.run_id,
+        prepared.clones,
+        prepared.checked,
+        prepared.scan,
+    )
+    name = produced.name
     replacements = default_replacements(run_dir, repository=root)
     if harness == "claude-code":
         session = find_claude_session(run_dir, claude_config_dir())

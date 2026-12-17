@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shlex
 import shutil
 import sys
 from importlib.util import find_spec
@@ -22,7 +24,7 @@ from qpda_partlist_review.runner import RunRequest, run
 from qpda_partlist_review.site import stage_site
 from qpda_partlist_review.snapshot import write_snapshot
 from qpda_partlist_review.workflow import feature_targets
-from support import ALPHA_RUN, REPO_ROOT, replace_in
+from support import ALPHA_RUN, FAKE_HARNESS, REPO_ROOT, make_executable, replace_in
 
 PREFIX = "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/"
 CODE = PREFIX + "R/normalise.R#L1"
@@ -377,3 +379,77 @@ def test_discover_then_check_the_same_capability(
     assert f"- {feature}:" in checked.prompt
     submit(checked, f"\n| {feature} | found | {call} | supported | {evidence} |", "")
     assert validate_scan(checked, report)["features"][0]["id"] == feature
+
+
+def test_check_draft_repairs_multiple_citations_before_submission(
+    repo: Path,
+    scan: Scan,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    result = run(
+        repo,
+        RunRequest(
+            "alpha",
+            "features",
+            "pi",
+            "demo/test",
+            workdir_base=tmp_path,
+            scan_set="qpda",
+            execute=False,
+        ),
+    )
+    assert "qpdac check-draft" in scan.prompt
+    monkeypatch.chdir(result.run_dir)
+    report = result.run_dir / "features.md"
+    good = _answer(scan, f"\n{FOUND}\n{ABSENT}")
+    bad = good.replace(FOUND, FOUND.replace(CODE, "Implementation: " + CODE + "-L45"))
+    bad = bad.replace(PROPOSAL, PROPOSAL.replace(DOC, DOC.split("#")[0]))
+    report.write_text(bad)
+    assert main(["check-draft"]) == 2
+    errors = capsys.readouterr().err
+    assert "normalisation_choice" in errors
+    assert "Implementation:" in errors
+    assert "line 45" in errors
+    assert "Scale rows" in errors
+    assert report.read_text() == bad
+    report.write_text(good)
+    assert main(["check-draft"]) == 0
+    assert "features.md passed" in capsys.readouterr().out
+    assert not (repo / scan.folder).exists()
+
+
+@pytest.mark.parametrize("break_after_check", [False, True])
+def test_agent_checks_then_repairs_in_one_session(
+    repo: Path,
+    answer: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    break_after_check: bool,
+) -> None:
+    """Use the installed command from the actual harness cwd without an activated venv."""
+    binary = tmp_path / "bin"
+    monkeypatch.setenv("PATH", os.pathsep.join([str(binary), os.defpath]))
+    program = f"""set -eu
+if [ "$1" = --version ]; then echo 1.8.0; exit 0; fi
+sed 's/normalise.R#L1/normalise.R#L1-L90/g' "$FAKE_REPORT" > features.md
+if qpdac check-draft 2> errors.txt; then exit 1; fi
+grep -q 'line 90' errors.txt
+{shlex.quote(sys.executable)} {shlex.quote(str(FAKE_HARNESS))} pi "$@"
+qpdac check-draft
+"""
+    if break_after_check:
+        program += 'echo "broken" > features.md\n'
+    make_executable(binary, "pi", program)
+    request = RunRequest(
+        "alpha", "features", "pi", "demo/test", workdir_base=tmp_path, scan_set="qpda"
+    )
+    if break_after_check:
+        with pytest.raises(QpdaError, match=r"expected .* in order"):
+            run(repo, request)
+    else:
+        result = run(repo, request)
+        assert result.destination is not None
+        assert (result.destination / "features.md").read_text() == answer.read_text()
+        assert not (result.destination / ".qpdac-draft.json").exists()

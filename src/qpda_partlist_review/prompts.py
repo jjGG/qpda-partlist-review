@@ -143,6 +143,18 @@ PRE_CHECKLIST = frozenset(
     }
 )
 
+# These releases used the separate chapter skills before the draft check was added.
+# Replay their exact rules without relaxing the prompt or first-message comparison.
+PRE_DRAFT_CHECK = frozenset(
+    {
+        "a8e78e084cb3a95cbf985921b6654b61a8377c3a",
+        "dc38e08e4b36852ebc0ea80ca28eabf5129d0148",
+        "8dfa4d1e57f23fe71480732de654c2536a3b95c5",
+        "ba5564aad56efb8e62c5ce2234b36295e47a78ea",
+        "2036dba33e4553eb48e025291081793b5b31b7a3",
+    }
+)
+
 
 def pinned_prompt(  # noqa: PLR0913 (replay needs both the revision and report format)
     root: Path,
@@ -179,9 +191,12 @@ def pinned_prompt(  # noqa: PLR0913 (replay needs both the revision and report f
         .replace("{run}", run)
         .replace("{components}", components_block(clones))
     )
+    rules = _without_front_matter(_read(skill / "SKILL.md"))
+    if skill_commit in PRE_DRAFT_CHECK:
+        rules = rules.partition("\n## Validate the draft\n")[0]
     parts = [
         _part("# Task", task),
-        _part(RULES, _without_front_matter(_read(skill / "SKILL.md"))),
+        _part(RULES, rules),
         *([] if historical else [_required_standard_ids(run_spec)]),
         _standards(root, run_spec),
         *([_part("# Feature rows", feature_rows(run_spec, "##"))] if legacy_features else []),

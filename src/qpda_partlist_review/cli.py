@@ -29,6 +29,7 @@ from qpda_partlist_review.api import (
     Reviewer,
     RunRequest,
     build_viewer,
+    check_draft,
     check_prompt,
     checksums,
     clone_tool,
@@ -93,6 +94,14 @@ def _workspace(root: Path, set_id: str | None) -> Generator[Path]:
         raise QpdaError(msg)
     with set_workspace(root, selected_sets(root, set_id)[0]) as work:
         yield work
+
+
+@app.command(name="check-draft")
+def _check_draft() -> int:
+    """Validate the draft in the current scan or review directory without submitting it."""
+    report = check_draft(Path.cwd())
+    print(f"{report.name} passed validation.")
+    return 0
 
 
 @app.command(name="render-prompt")

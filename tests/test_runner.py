@@ -20,6 +20,7 @@ from qpda_partlist_review.runner import (
     CLAUDE_ALLOWED_TOOLS,
     Harness,
     RunRequest,
+    check_draft,
     claude_command,
     claude_config_dir,
     codex_command,
@@ -201,7 +202,9 @@ def test_dry_run_copies_the_code_read_only_and_passes_the_whole_prompt(
     assert result.destination is None
     assert result.run_dir.parent == tmp_path
     assert result.run_dir.name.startswith("qpda-run-")
-    assert [path.name for path in result.run_dir.iterdir()] == ["src"]
+    assert {path.name for path in result.run_dir.iterdir()} == {"src", ".qpdac-draft.json"}
+    assert not os.access(result.run_dir / ".qpdac-draft.json", os.W_OK)
+    assert "Bash(qpdac check-draft)" in CLAUDE_ALLOWED_TOOLS
     code = result.run_dir / "src" / "alphalib" / "R" / "normalise.R"
     assert code.read_text(encoding="utf-8").startswith("normalise <- function")
     assert not os.access(code, os.W_OK)
@@ -235,7 +238,9 @@ def test_dry_run_of_pi_loads_no_skill(repo: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("kind", ["review", "adversary"])
-def test_dry_run_of_codex_has_only_the_code(repo: Path, tmp_path: Path, kind: str) -> None:
+def test_codex_dry_run_has_only_code_and_draft_context(
+    repo: Path, tmp_path: Path, kind: str
+) -> None:
     report = repo / ALPHA_RUN / "report.md"
     result = run(
         repo,
@@ -250,7 +255,7 @@ def test_dry_run_of_codex_has_only_the_code(repo: Path, tmp_path: Path, kind: st
             execute=False,
         ),
     )
-    assert [path.name for path in result.run_dir.iterdir()] == ["src"]
+    assert {path.name for path in result.run_dir.iterdir()} == {"src", ".qpdac-draft.json"}
     prompt = render_prompt(
         repo,
         "review" if kind == "review" else "adversary",
@@ -888,3 +893,51 @@ def test_retry_invalid_gemini_report(gemini_repo: Path, tmp_path: Path, old: str
         run(gemini_repo, request)
     report.write_text(original, encoding="utf-8")
     assert run(gemini_repo, request).destination is not None
+
+
+@pytest.mark.parametrize("adversary", [False, True])
+def test_chapter_draft_repair(
+    repo: Path,
+    verified: None,
+    tmp_path: Path,
+    adversary: bool,
+) -> None:
+    primary = repo / ALPHA_RUN / "report.md"
+    request = RunRequest(
+        "alpha",
+        "normalisation",
+        "pi",
+        "demo/check",
+        kind="adversary" if adversary else "review",
+        report=primary if adversary else None,
+        workdir_base=tmp_path,
+        execute=False,
+    )
+    result = run(repo, request)
+    if adversary:
+        original = repo / ALPHA_ADVERSARY_RUN / "adversary.md"
+        good = original.read_text()
+        bad = good.replace('prompt_check: "passed"', 'prompt_check: "failed"')
+        error = "prompt_check must match"
+    else:
+        original = primary
+        header, body = original.read_text().split("  not_run:", 1)
+        good = header.split("  features:", 1)[0] + "  not_run:" + body
+        bad = good.replace('verdict: "Y"', 'verdict: "maybe"')
+        error = "maybe"
+    path = result.run_dir / original.name
+    path.write_text(bad)
+    with pytest.raises(QpdaError, match=error):
+        check_draft(result.run_dir)
+    url = "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/R/normalise.R"
+    path.write_text(f"{good}\n[method]({url}#L1-L7)\n")
+    with pytest.raises(QpdaError, match="line 7"):
+        check_draft(result.run_dir)
+    path.write_text(f"{good}\n[method]({url}#L1)\n")
+    assert check_draft(result.run_dir) == path
+    assert not (result.run_dir / "run.json").exists()
+
+
+def test_draft_needs_runner_context(tmp_path: Path) -> None:
+    with pytest.raises(QpdaError, match="original QPDAC run directory"):
+        check_draft(tmp_path)

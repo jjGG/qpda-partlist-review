@@ -7,9 +7,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import unquote
 
 from qpda_partlist_review.check import FEATURES_FILE, check_prompt
+from qpda_partlist_review.citations import citation_error
 from qpda_partlist_review.clones import Clone
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import one_of, unique
@@ -34,7 +34,6 @@ _COLUMNS = {
     "features": ("id", "status", "call", "note", "evidence"),
     "new_features": ("label", "scope", "call", "evidence", "difference"),
 }
-_LINK = re.compile(r"([^#?]+)#L([1-9]\d*)(?:-L([1-9]\d*))?")
 
 
 @dataclass(frozen=True)
@@ -226,40 +225,21 @@ def _tables(scan: Scan, path: Path) -> Tables:
     return result
 
 
-def _check_link(scan: Scan, url: str, source: Path | None) -> None:
-    for pin in scan.pins:
-        prefix = f"{pin.repository.rstrip('/').removesuffix('.git')}/blob/{pin.commit}/"
-        match = _LINK.fullmatch(url.removeprefix(prefix)) if url.startswith(prefix) else None
-        if not match:
-            continue
-        name, start, end = match.groups()
-        relative = Path(unquote(name))
-        last = int(end or start)
-        if relative.is_absolute() or ".." in relative.parts or last < int(start):
-            break
-        if source is None:
-            return
-        folder = source / pin.name
-        file = folder / relative
-        if file.resolve().is_relative_to(folder.resolve()) and file.is_file():
-            with file.open("rb") as stream:
-                if sum(1 for _ in stream) >= last:
-                    return
-        break
-    msg = f"Invalid pinned feature evidence or line range: {url}"
-    raise QpdaError(msg)
-
-
-def _evidence(scan: Scan, row: Row, source: Path | None, count: int) -> None:
+def _evidence(scan: Scan, row: Row, source: Path | None, count: int) -> list[str]:
+    """Report all faulty citations in one pass, identifying the row to repair."""
+    name = row.get("id") or row.get("label") or row["component"]
     links = row["evidence"].split()
+    errors: list[str] = []
     if len(set(links)) < count:
-        msg = f"Expected {count} evidence links in {row}"
-        raise QpdaError(msg)
+        errors.append(f"{name}: Expected {count} distinct evidence links")
     for url in links:
-        _check_link(scan, url, source)
+        if problem := citation_error(scan.pins, url, source):
+            errors.append(f"{name}: Invalid pinned evidence {url!r}. {problem}")
+    return errors
 
 
-def _interfaces(scan: Scan, rows: list[Row], source: Path | None) -> None:
+def _interfaces(scan: Scan, rows: list[Row], source: Path | None) -> list[str]:
+    errors: list[str] = []
     components = {(c.name, c.language) for c in scan.entry.components}
     seen: set[tuple[str, str]] = set()
     for row in rows:
@@ -273,28 +253,33 @@ def _interfaces(scan: Scan, rows: list[Row], source: Path | None) -> None:
             raise QpdaError(msg)
         if route == "library":
             seen.add(key)
-        _evidence(scan, row, source, 1)
+        errors.extend(_evidence(scan, row, source, 1))
     if seen != components:
         msg = f"Missing library API assessment for {sorted(components - seen)}"
         raise QpdaError(msg)
+    return errors
 
 
 def validate_scan(scan: Scan, path: Path, source: Path | None = None) -> Tables:
     """Check completeness, proposal uniqueness and citations before saving the result."""
     tables = _tables(scan, path)
-    _interfaces(scan, tables["public_api"], source)
+    errors = _interfaces(scan, tables["public_api"], source)
     ids = [row["id"] for row in tables["features"]]
     unique(ids, "feature ID", str(path))
-    if set(ids) != {f.id for f in scan.rows}:
-        msg = f"{path}: feature IDs differ from the requested IDs"
+    requested = {f.id for f in scan.rows}
+    if set(ids) != requested:
+        msg = (
+            f"{path}: feature IDs differ from the requested IDs. "
+            f"Missing {sorted(requested.difference(ids))}, extra {sorted(set(ids) - requested)}"
+        )
         raise QpdaError(msg)
     labels = list({f.label.casefold() for f in scan.rows})
     for row in tables["features"]:
         status = one_of(row["status"], ("found", "not found", "unclear"), "feature status")
         if status == "found" and row["call"]:
-            _evidence(scan, row, source, 2)
+            errors.extend(_evidence(scan, row, source, 2))
         elif status == "unclear" and row["note"]:
-            _evidence(scan, row, source, 1)
+            errors.extend(_evidence(scan, row, source, 1))
         elif status != "not found" or not row["evidence"]:
             msg = f"{path}: missing entry point, explanation or search record for {row['id']}"
             raise QpdaError(msg)
@@ -303,6 +288,8 @@ def validate_scan(scan: Scan, path: Path, source: Path | None = None) -> Tables:
             msg = f"{path}: incomplete proposal"
             raise QpdaError(msg)
         labels.append(row["label"].casefold())
-        _evidence(scan, row, source, 2)
+        errors.extend(_evidence(scan, row, source, 2))
     unique(labels, "capability", str(path))
+    if errors:
+        raise QpdaError("\n".join(errors))
     return tables

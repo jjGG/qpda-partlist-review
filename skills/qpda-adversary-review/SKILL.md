@@ -46,3 +46,9 @@ Confirm or refute each verdict against the actual code at the pinned version, ne
    - `reviewed_report` copies the two strings in the scope verbatim, even when the session gives more detailed model metadata
    - `verdict_checks` contains one entry per listed code and no extra entries
    - outcome values are exact
+
+## Validate the draft
+
+Run `qpdac check-draft` from the original run directory after saving `./adversary.md`. This read-only command is the one additional command allowed alongside the inspection commands above. It checks your report offline without running the reviewed code.
+
+Correct the reported errors and run `qpdac check-draft` again after every edit until the final draft exits with status 0. For citation errors, reread the numbered source lines and cite the lines that support the claim. Never guess or truncate a range to make it pass. Correct only your own report. Preserve the reviewed report, its identity, the supplied prompt check and the full scope of checks. If the checker cannot run or you cannot resolve a failure, report the blocker and leave the draft in place. Do not change the checker, task settings or sources.
