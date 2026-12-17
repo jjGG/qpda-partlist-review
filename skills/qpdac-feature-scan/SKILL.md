@@ -35,16 +35,15 @@ Treat `__all__` as evidence about its own module. A missing `__all__` does not r
 
 ## Output
 
-Write exactly the three Markdown tables below, including their headings and column names.
-Copy all table headings, headers and separators exactly. Use one line per row and plain text in cells. Escape literal pipes by writing the word "or".
-In evidence cells give full, bare <repository>/blob/<commit>/<path>#L<start>-L<end>
-URLs separated by spaces. Cite the code first and documentation second for found
-features and proposals. Add test assertions when available. For unclear findings cite at least one source and give
-the reason in Behaviour and limits. Every interface row needs at least one source. For absent features put the search record in the last cell.
-Use a library row for every component, including CLI-only packages. Use the exact component
-name and language from the task. Start the clarity cell with the chosen phrase and the literal separator
-` - ` followed by the reason, for example `clear - documented imports match exports`. Add separate rows for CLI and GUI routes where supported.
-For a proposal, write the nearest ID and the difference or "none" if unrelated.
+Start `features.md` with the single Markdown title shown below. Follow it with exactly three tables in the given order. Copy the section headings, column headers and separators exactly. Keep explanations inside the table cells.
+
+Use one line per row and plain text in cells. Replace literal pipes with the word "or". Separate evidence URLs with spaces only. Each URL must point to lines you read at the pinned commit, in the form `<repository>/blob/<commit>/<path>#L<start>-L<end>`.
+
+For every found feature and every proposal, give at least two distinct URLs, implementation first and documentation second. Add test assertions when available. For unclear findings cite at least one source and give the reason in Behaviour and limits. Every interface row needs at least one source. For absent features put the search record in the last cell.
+
+Use a library row for every component, including CLI-only packages. Use the exact component name and language from the task. Start the clarity cell with the chosen phrase and the literal separator ` - ` followed by the reason, for example `clear - documented imports match exports`. Add separate rows for CLI and GUI routes where supported. For a proposal, write the nearest ID and the difference or "none" if unrelated.
+
+# Feature scan for {tool}
 
 ## public_api
 | Component | Language | Interface | Clarity and reason | Supported call | Evidence |

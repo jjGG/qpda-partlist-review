@@ -56,6 +56,7 @@ def scan(repo: Path, verified: None) -> Scan:
 
 
 def test_scope_and_language(repo: Path, scan: Scan) -> None:
+    assert "# Feature scan for alpha\n\n## public_api\n" in scan.prompt
     assert "### R\n" in scan.prompt
     assert "### Python" not in scan.prompt
     assert "# Standards" not in scan.prompt
@@ -74,6 +75,41 @@ def test_scope_and_language(repo: Path, scan: Scan) -> None:
     (repo / "reviews/round.json").unlink()
     with pytest.raises(QpdaError, match="Unresolved"):
         scan_task(repo, "qpda", "alpha")
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "# Feature scan for alpha",
+        "# ProteoPy — Proteomics downstream analysis comparison",
+        "# plater — Scientific data import comparison scan",
+        "# Scientific data import comparison: APB2 vs peer-reviewed importers",
+    ],
+)
+def test_optional_scan_title_preserves_tables(repo: Path, scan: Scan, title: str) -> None:
+    path = repo / "features.md"
+    body = _answer(scan, f"\n{FOUND}\n{ABSENT}")
+    path.write_text(body)
+    expected = validate_scan(scan, path, repo / "clones/alpha")
+    path.write_text(f"{title}\n\n{body}")
+    assert validate_scan(scan, path, repo / "clones/alpha") == expected
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        ["features", "public_api", "new_features"],
+        ["public_api", "features"],
+        ["public_api", "features", "features", "new_features"],
+    ],
+)
+def test_title_does_not_change_required_sections(
+    repo: Path, scan: Scan, headers: list[str]
+) -> None:
+    path = repo / "features.md"
+    path.write_text("# Feature scan for alpha\n" + "".join(f"## {name}\n" for name in headers))
+    with pytest.raises(QpdaError, match=r"expected .* in order"):
+        validate_scan(scan, path)
 
 
 def test_discovery_and_catalogue_revision(repo: Path, scan: Scan, tmp_path: Path) -> None:
@@ -118,7 +154,8 @@ def test_discovery_and_catalogue_revision(repo: Path, scan: Scan, tmp_path: Path
 )
 def test_invalid_answer(repo: Path, scan: Scan, old: str, new: str, message: str) -> None:
     path = repo / "features.md"
-    path.write_text(_answer(scan, f"\n{FOUND}\n{ABSENT}").replace(old, new))
+    body = _answer(scan, f"\n{FOUND}\n{ABSENT}").replace(old, new)
+    path.write_text(f"# Feature scan for alpha\n\n{body}")
     with pytest.raises(QpdaError, match=message):
         validate_scan(scan, path, repo / "clones/alpha")
 
@@ -130,10 +167,25 @@ def test_uncertain_evidence(repo: Path, scan: Scan) -> None:
     assert validate_scan(scan, path)["features"][1]["status"] == "unclear"
 
 
+def test_report_with_markdown_title_notes_and_escaped_pipe(repo: Path, scan: Scan) -> None:
+    path = repo / "features.md"
+    report = _answer(scan, f"\n{FOUND}\n{ABSENT}")
+    report = report.replace("## features\n", "## features\n\n").replace(
+        "## new_features", "Search note after the findings.\n\n## new_features"
+    )
+    report = report.replace(" | library | ", " | Library | ").replace("median by default", r"A\|B")
+    path.write_text(f"# Feature scan\n\nScope note before the tables.\n\n{report}")
+    rows = validate_scan(scan, path)
+    assert rows["public_api"][0]["interface"] == "library"
+    assert rows["public_api"][2]["interface"] == "CLI"
+    assert rows["features"][0]["note"] == "A|B"
+
+
 @pytest.fixture
 def answer(repo: Path, scan: Scan, fake_bin: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = repo / "example.md"
-    path.write_text(_answer(scan, f"\n{FOUND}\n{ABSENT}"))
+    body = _answer(scan, f"\n{FOUND}\n{ABSENT}")
+    path.write_text(f"# Feature scan for alpha\n\n{body}")
     monkeypatch.setenv("FAKE_REPORT", str(path))
     monkeypatch.setenv("FAKE_REPORT_NAME", "features.md")
     return path
@@ -183,7 +235,7 @@ def test_independent_scan(
         json.loads((REPO_ROOT / "schema/qpdac.schema.json").read_text()),
     )
     path = folder.relative_to(repo) / "features.md"
-    assert (stage_site(repo) / path).is_file()
+    assert "    # Feature scan for alpha" in (stage_site(repo) / path).read_text()
     with ZipFile(write_snapshot(repo, tmp_path / "archive")) as archive:
         assert path.as_posix() in archive.namelist()
         assert "Alpha suite" in release_tools(archive)
@@ -298,6 +350,7 @@ def test_discover_then_check_the_same_capability(
         table_path = config / name
         table_path.write_text(table_path.read_text().splitlines()[0] + "\n")
     blank = scan_task(tmp_path, comparison, tool)
+    assert f"# Feature scan for {tool}\n\n## public_api\n" in blank.prompt
     assert not blank.rows
     assert feature not in blank.prompt
     pin = blank.pins[0]

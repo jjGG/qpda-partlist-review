@@ -145,7 +145,7 @@ def _skill(root: Path, entry: ToolEntry) -> str:
     languages = {c.language for c in entry.components}
     for language in {"Python", "R"} - languages:
         content = re.sub(rf"### {language}\n.*?(?=^##)", "", content, flags=re.M | re.S)
-    return content.strip()
+    return content.strip().replace("{tool}", entry.tool)
 
 
 def scan_tasks(root: Path, set_id: str, tools: list[str]) -> list[Scan]:
@@ -195,16 +195,17 @@ def scan_task(root: Path, set_id: str, tool: str) -> Scan:
 
 
 def _tables(scan: Scan, path: Path) -> Tables:
-    """Read only the three specified Markdown tables. Reject lost or extra columns."""
+    """Read the three specified Markdown tables, allowing prose around them."""
     result: Tables = {}
     source = path.read_text(encoding="utf-8").strip()
     blocks = re.split(r"^## ", source, flags=re.M)
     names = [block.split("\n", 1)[0] for block in blocks[1:]]
-    if blocks[0] or names != list(_COLUMNS):
+    if names != list(_COLUMNS):
         msg = f"{path}: expected {list(_COLUMNS)} in order"
         raise QpdaError(msg)
     for block in blocks[1:]:
-        title, *lines = block.strip().splitlines()
+        title, *body = block.splitlines()
+        lines = [line.strip() for line in body if line.lstrip().startswith("|")]
         columns = _COLUMNS[title]
         if (
             len(lines) < _HEADER_LINES
@@ -214,7 +215,10 @@ def _tables(scan: Scan, path: Path) -> Tables:
             raise QpdaError(msg)
         result[title] = []
         for line in lines[2:]:
-            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            cells = [
+                cell.strip().replace(r"\|", "|")
+                for cell in re.split(r"(?<!\\)\|", line.removeprefix("|").removesuffix("|"))
+            ]
             if len(cells) != len(columns):
                 msg = f"{path}: invalid {title} row {line}"
                 raise QpdaError(msg)
@@ -260,7 +264,8 @@ def _interfaces(scan: Scan, rows: list[Row], source: Path | None) -> None:
     seen: set[tuple[str, str]] = set()
     for row in rows:
         key = row["component"], row["language"]
-        route = one_of(row["interface"], ("library", "CLI", "GUI"), "interface")
+        route = one_of(row["interface"].lower(), ("library", "cli", "gui"), "interface")
+        row["interface"] = route if route == "library" else route.upper()
         clarity, _, reason = row["clarity"].partition(" - ")
         one_of(clarity, ("clear", "unclear", "no library API identified"), "clarity")
         if key not in components or not reason or (clarity == "clear" and not row["call"]):
