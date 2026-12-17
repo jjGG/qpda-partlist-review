@@ -48,12 +48,17 @@ flowchart TD
         review & profile --> build
     end
     view["<b>Inspect the local site</b><br/><code>qpdac view</code>"]
-    deploy["<b>Publish the site</b><br/><code>qpdac deploy</code>"]
+    publish["<b>Publish saved evidence</b><br/><code>qpdac publish-result</code>"]
+    ui["<b>Install verified UI</b><br/><code>qpdac install-viewer</code>"]
+    server["MethodMark static site"]
 
     activate --> preview
     activate -.-> prompts
     preview --> review & profile
-    build --> view --> deploy
+    build --> view
+    review -.-> publish
+    publish --> server
+    ui --> server
 ```
 
 **`qpdac grid all`** runs the shaded steps in one Snakemake workflow. It schedules **review → adversary check** for each report, updates repository statistics and builds the local site.
@@ -66,7 +71,7 @@ flowchart TD
 - `qpdac grid profile` collects repository statistics and citation counts.
 - `qpdac build-site` scores saved reports and writes the site to `build/site/`.
 - `qpdac view` serves the local site at `localhost:8102`.
-- `qpdac deploy` copies the local site to the public server.
+- `qpdac build-site --viewer-only` previews saved comparisons with the packaged viewer. Use `qpdac import-history` explicitly for local results that predate numbered releases.
 
 **For reviews and checks, run `qpdac grid adversary` once.** Skip `qpdac grid review` unless you want to stop after primary reviews.
 
@@ -189,3 +194,47 @@ The grid leaves occupied review folders alone, including incomplete or obsolete 
 | Guide text in `docs/` | `qpdac build-site` reuses the saved reviews. |
 | Review instructions, standards or report template | Select a new, empty round. Preview it, then run `qpdac grid all` to repeat reviews and checks. |
 | Only the adversary instructions | Copy the original runs into a new round without their `adversary/` folders. Run `qpdac grid all` to regenerate the checks and site. |
+
+## Publish MethodMark
+
+A review run writes private evidence. A viewer release changes the web interface and the portable viewer. A result release changes the data, guides, evidence and downloads for one comparison. Each operation is explicit.
+
+### Migrate the existing site once
+
+Use a filesystem that supports relative symlinks, hard links, advisory locks and atomic rename. Set `SITE` to a new, dedicated directory path and `LEGACY` to the existing public site. Both publishers need access to the new destination. Use a separate installation of the release CLI so that installing a viewer cannot change the runner checkout or environment.
+
+1. Freeze publication to the old destination. Compare each public download index with the runner's release ledger and verify ZIP checksums. Resolve discrepancies against the published files. Keep private preview archives separate.
+2. Run `qpdac seed-results "$SITE" "$LEGACY"`. This reads the old public files, verifies the archives against their JSON and checks for missing report pages. It requires a fresh destination and prints the first catalog generation. Leave the original directory intact.
+3. Install the first verified viewer using `none` as its base. Test a read-only mount at the existing URL prefix. Verify the old download URLs and checksums, evidence pages, bookmarks, guides and offline viewer.
+4. Point the static server's read-only mount at the new directory once. To undo migration, switch the mount back before accepting new publications. Retire old whole-site sync jobs. Keep the mount fixed for subsequent releases.
+
+### Release or roll back the viewer
+
+Use a successful GitHub CI run on the approved full commit on `main`. Set `RUN` to the run ID, `COMMIT` to the full commit and `DIGEST` to the SHA-256 of the inner ZIP printed in the run summary. Obtain the digest independently of the download. Use an empty download directory. Run these commands from the release environment, including when a review is active.
+
+```sh
+gh run view "$RUN" --repo wolski/qpda-partlist-review --json headBranch,headSha,conclusion
+gh run download "$RUN" --repo wolski/qpda-partlist-review --name "methodmark-$COMMIT" --dir "$DOWNLOAD"
+BASE=$(readlink "$SITE/ui/current")
+qpdac install-viewer "$SITE" "$DOWNLOAD/methodmark.zip" --commit "$COMMIT" --sha256 "$DIGEST" --base "$BASE"
+```
+
+For the first install set `BASE=none` in place of the `readlink` command. Check that the viewer revision matches the requested commit and the catalog generation stayed unchanged. Retain approved artifacts and digests for rollback. Reinstall an earlier artifact with the current commit as its base. Older hashed assets remain available for open tabs.
+
+### Publish or restore one comparison
+
+Use the verified runner checkout with the docs dependency group and the selected set's saved evidence. Record the current generation before publishing. The publisher freezes the inputs and rebuilds the export and guides without starting any model jobs. It takes existing release numbers and ZIPs from the public comparison.
+
+```sh
+BASE=$(readlink "$SITE/sets/current")
+qpdac publish-result "$SITE" --set data_import --base "$BASE"
+```
+
+To restore that comparison, set `PREVIOUS` to the recorded generation. A restore creates a new catalog and retains later numbered downloads. Other comparisons continue to use their existing files.
+
+```sh
+BASE=$(readlink "$SITE/sets/current")
+qpdac publish-result "$SITE" --set data_import --base "$BASE" --restore "$PREVIOUS"
+```
+
+Both publishers lock the final switch and check the installed counterpart. A stale base means another publication won. Inspect the active versions before rebuilding. For a format change, first release a viewer supporting both formats. Keep previous result generations available for rollback and for tabs that already loaded the catalog.

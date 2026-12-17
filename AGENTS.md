@@ -92,6 +92,14 @@ rOpenSci's terms, with the same rules for every chapter; there are no "parts" an
 
 Host 39 is the QPDAC CI and review host. All code and configuration changes reach it through GitHub.
 
+### Viewer and results
+
+- Use the [release procedure](docs/running.md#publish-methodmark) and a separate destination for the read-only Caddy mount. Keep the previous directory intact for cutover rollback. Never synchronize a preview over the public root.
+- Viewer-only deployments can run during reviews. Use the separate installed release CLI and the GitHub artifact from a successful CI run on the approved exact `main` commit. Verify the full commit, the SHA-256 from the run summary and the installed base. Apply the same checks on rollback. Leave the runner checkout, Docker image, private rounds and result generation untouched.
+- Publish a comparison explicitly from saved evidence on the verified runner. Check the base catalog generation and preserve public release identities. An update to the runner alone publishes nothing.
+
+### Runner
+
 1. Run `make check` locally, commit the release and push it to GitHub.
 2. Verify that GitHub CI passes for the exact commit on `main`. Run the GitHub Docker workflow for that commit if it did not trigger automatically. Wait for both image architectures to pass and for the workflow to publish the image.
 3. Wait for active reviews on 39 to exit. Connect with `ssh -l wolski 39`. Preserve existing rounds and local changes. Fast-forward the mounted checkout from GitHub to the verified commit.

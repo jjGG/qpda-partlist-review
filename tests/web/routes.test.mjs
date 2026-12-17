@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { downloadGroups, guideAnchor, guidePage, releaseFilename, reportPage, repositoryUrl, runFile, standardSource } from '../../viewer/src/qpdac/links.ts'
 import { comparisonTabs } from '../../viewer/src/qpdac/projections/navigation.ts'
-import { setFolder, parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
+import { parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { chapter: 'general', run: 'general_docs', tool: 'alpha', table: 'chapters' }
 
@@ -77,14 +77,6 @@ test('a chapter address names its line', () => {
   assert.equal(routeHash({ view: 'chapters', chapter: 'qp', line: 32 }), '#/chapters/qp?line=32')
 })
 
-test('independent sites resolve the selected round, including deep links and default routes', () => {
-  const ids = ['qpda', 'data_import']
-  assert.equal(setFolder(ids, '#/reviews?set=data_import'), 'sets/data_import/')
-  assert.equal(setFolder(ids, '#/comparison/general'), 'sets/qpda/')
-  assert.equal(setFolder(ids, '#/overview?set=../bad'), 'sets/qpda/')
-  assert.equal(setFolder([], '#/overview?set=data_import'), '')
-})
-
 test('comparison tabs name QPDAC and link to the same view in each set', () => {
   const proteomics = { id: 'qpda', title: 'Proteomics downstream analysis' }
   const imports = { id: 'data_import', title: 'Scientific data import' }
@@ -106,11 +98,11 @@ test('Downloads lists every published set with the selected set first and indepe
   const proteomics = { id: 'qpda', title: 'Proteomics downstream analysis' }
   const imports = { id: 'data_import', title: 'Scientific data import' }
   const data = { sets: [proteomics, imports], comparison: imports }
-  assert.deepEqual(downloadGroups(data, 'sets/data_import/'), [
+  assert.deepEqual(downloadGroups(data, [{ ...proteomics, folder: 'sets/qpda/' }, { ...imports, folder: 'sets/data_import/' }]), [
     { ...imports, folder: 'sets/data_import/rounds/' },
     { ...proteomics, folder: 'sets/qpda/rounds/' }
   ])
-  assert.deepEqual(downloadGroups(data, ''), [{ ...imports, folder: 'rounds/' }])
+  assert.deepEqual(downloadGroups(data, []), [{ ...imports, folder: 'rounds/' }])
 })
 
 test('both files identify the comparison and release even when two sets share a timestamp', () => {

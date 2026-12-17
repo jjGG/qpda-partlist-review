@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from qpda_partlist_review.bundle import build_viewer, checksums
 from qpda_partlist_review.check import CheckResult, check_prompt
 from qpda_partlist_review.clones import Clone, clone_tool
-from qpda_partlist_review.deploy import deploy
+from qpda_partlist_review.deploy import install_viewer, publish_result, seed_results
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data, write_export
 from qpda_partlist_review.features import scan_task
@@ -24,9 +25,11 @@ from qpda_partlist_review.prompts import PromptKind, prompt_kind, render_prompt,
 from qpda_partlist_review.publish import (
     PUBLISHED_SITE,
     VIEW_PORT,
+    import_history,
     publish_sets,
     publish_site,
     serve,
+    write_results,
 )
 from qpda_partlist_review.redact import default_replacements, redact_file, redact_text
 from qpda_partlist_review.reports import AdversaryReview, Review, load_adversary, load_review
@@ -82,17 +85,20 @@ __all__ = [
     "SessionFormat",
     "Standard",
     "ToolEntry",
+    "build_viewer",
     "check_prompt",
+    "checksums",
     "claude_command",
     "clone_tool",
     "default_replacements",
-    "deploy",
     "export_data",
     "fetch_json",
     "find_root",
     "first_user_message",
     "gemini_command",
     "git_history",
+    "import_history",
+    "install_viewer",
     "load_adversary",
     "load_partlist",
     "load_registry",
@@ -107,6 +113,7 @@ __all__ = [
     "primary_workspace",
     "profile_tool",
     "prompt_kind",
+    "publish_result",
     "publish_sets",
     "publish_site",
     "redact_file",
@@ -114,6 +121,7 @@ __all__ = [
     "render_prompt",
     "run",
     "scan_task",
+    "seed_results",
     "selected_sets",
     "serve",
     "serve_archives",
@@ -125,6 +133,7 @@ __all__ = [
     "tool_ids",
     "write_export",
     "write_prompts",
+    "write_results",
     "write_review_zip",
     "write_snapshot",
 ]

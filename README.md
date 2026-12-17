@@ -114,15 +114,15 @@ The preview lists pending jobs without starting any models. After checking the l
 qpdac grid all
 ```
 
-Each set keeps its own manifest, reviews, generated prompts, logs and published results under `output/<set>/`. Snakemake runs missing reviews and checks, updates tool profiles and builds the local site in `build/site/`. Use `qpdac build-site --set data_import` to update one set while serving both. Each adversary check can start when its own report and session are ready, while other reviews continue.
+Each set keeps its own manifest, reviews, generated prompts, logs and published results under `output/<set>/`. Snakemake runs missing reviews and checks, updates tool profiles and builds the local site in `build/site/`. Use `qpdac build-site --set data_import` to update one set while serving the others. Each adversary check can start when its own report and session are ready, while other reviews continue.
 
 - `qpdac view` serves the local site at `localhost:8102`.
 - `qpdac snapshot --set qpda` saves a version without rebuilding the site.
-- `qpdac deploy` publishes the built site to the configured server.
+- [Publish MethodMark](docs/running.md#publish-methodmark) with `qpdac install-viewer` for the UI or `qpdac publish-result` for one comparison. Either release can be rolled back independently.
 
 **Downloads** groups releases by comparison set. The selected set appears first. Each set starts at Release 1. The ZIP contains the prompts, reports, adversary checks, run records, sessions and comparison JSON. You can also download the JSON alone.
 
-`qpdac build-site` saves each changed comparison in `output/versions/<set>/`. Keep this folder, including `releases.txt`, when switching rounds. Each new archive gets the next release number. Adding an older archive leaves existing numbers unchanged. Use `qpdac build-site --viewer-only` to update the viewer while preserving each release’s timestamp, files and links.
+`qpdac build-site` saves each changed comparison locally in `output/versions/<set>/`. Keep this folder, including `releases.txt`, when switching rounds. Each new archive gets the next release number. Adding an older archive leaves existing numbers unchanged. Use `qpdac build-site --viewer-only` to preview the viewer against saved comparisons. Only the public catalog determines public numbering.
 
 See [Running reviews](docs/running.md) for the workflow diagram, model pairings and what to rerun after editing Markdown.
 

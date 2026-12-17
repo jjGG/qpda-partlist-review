@@ -9,31 +9,26 @@ import { mountConfigTable, mountDisagreements, mountReviews } from './render/tab
 import './render/yaml-block.js'
 import { scopeExport, scopedRoute } from './projections/sets.js'
 import { parseRoute, routeHash, setFromHash } from './routes.js'
-import type { Route } from './types.js'
+import { loadCatalog, selectedSet } from './directory.js'
+import { selectLinks } from './links.js'
+import type { Export, Route, ScopedExport } from './types.js'
 import './shell/qpdac-app.js'
 import '../shared/attribution.js'
 
-// Load the export once. The address names the view; the shell renders it, and the composition
-// root mounts the one table a view shows (the reviews, the disagreements, or a table of config/)
-// when the view or its host changes.
-
+// Resolve the publication once. A navigation can change the selected export without
+// changing the generation of the guides, downloads or other comparisons.
 async function main (): Promise<void> {
   const app = document.querySelector('qpdac-app')
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
-    const url = exportUrl()
-    const full = await loadExport(url)
     const isRelease = app.hasAttribute('data-local') || new URLSearchParams(location.search).has('data')
-    const available = isRelease ? undefined : app.dataset.sets?.split(' ')
-    if (available) {
-      full.sets = full.sets.filter(s => available.includes(s.id)).map(s => ({ ...s, is_default: s.id === available[0] }))
-    }
-    const defaultId = full.sets.find(s => s.is_default)?.id ?? null
-    let data = scopeExport(full, setFromHash(window.location.hash))
+    const directory = !isRelease && app.dataset.viewer ? await loadCatalog() : null
+    let cached: { url: string; full: Export } | null = null
+    let navigation = 0
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
 
     // The table a route shows: its host key and how to build it; null for views without one.
-    const tableFor = (route: Route): { key: string; build: (host: HTMLElement) => Promise<Tabulator> } | null => {
+    const tableFor = (route: Route, full: Export, data: ScopedExport): { key: string; build: (host: HTMLElement) => Promise<Tabulator> } | null => {
       if (route.view === 'reviews') return { key: 'reviews', build: async host => await mountReviews(host, reviewRows(data)) }
       if (route.view === 'disagreements') {
         return { key: 'disagreements', build: async host => await mountDisagreements(host, disagreementRows(data)) }
@@ -43,9 +38,10 @@ async function main (): Promise<void> {
       return config ? { key: `table-${config.id}`, build: async host => await mountConfigTable(host, config, full.chapters) } : null
     }
 
-    const mount = async (): Promise<void> => {
+    const mount = async (full: Export, data: ScopedExport, token: number): Promise<void> => {
       await app.updateComplete
-      const wanted = tableFor(app.route)
+      if (token !== navigation) return
+      const wanted = tableFor(app.route, full, data)
       if (!wanted) {
         table?.table.destroy()
         table = null
@@ -54,25 +50,39 @@ async function main (): Promise<void> {
       const host = app.hostFor(wanted.key)
       if (table?.key === wanted.key && table.host === host) return
       table?.table.destroy()
-      table = { key: wanted.key, host, table: await wanted.build(host) }
+      const built = await wanted.build(host)
+      if (token === navigation) table = { key: wanted.key, host, table: built }
+      else built.destroy()
     }
-    const report = (error: unknown): void => { app.error = String(error) }
-    const navigate = async (): Promise<void> => {
-      // A different round owns both the JSON and all its relative evidence links.
-      if (exportUrl() !== url) {
-        window.location.reload()
-        return
-      }
+    const navigate = async (token: number): Promise<void> => {
+      const hash = window.location.hash || (isRelease ? '#/overview' : '')
+      const selected = directory ? selectedSet(directory, hash) : undefined
+      const url = exportUrl(selected)
       const before = app.route.view
-      const id = setFromHash(window.location.hash)
-      if ((id ?? defaultId) !== data.comparison.id) {
+      app.error = ''
+      if (selected && directory) {
+        app.directory = { sets: directory.sets, comparison: selected }
+        selectLinks(directory.sets, selected)
+        const route = parseRoute(hash, { chapter: '', run: '', tool: '', table: '' })
+        if (route.view === 'home' || cached?.url !== url) {
+          table?.table.destroy()
+          table = null
+          app.data = null
+          app.route = route
+          if (route.view === 'home') return
+        }
+      }
+      const full = cached?.url === url ? cached.full : await loadExport(url, selected)
+      if (token !== navigation) return
+      cached = { url, full }
+      const id = setFromHash(hash)
+      const data = scopeExport(full, selected?.id ?? id)
+      if (app.data?.comparison.id !== data.comparison.id) {
         table?.table.destroy()
         table = null
-        data = scopeExport(full, id)
+        app.data = data
       }
-      app.data = data
       const defaults = { chapter: data.chapters[0]?.id ?? '', run: data.runs[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
-      const hash = window.location.hash || (isRelease ? '#/overview' : '')
       const requested = parseRoute(hash, defaults)
       app.route = scopedRoute(data, requested)
       // Replace an unavailable selection so a copied address describes the visible page.
@@ -80,14 +90,19 @@ async function main (): Promise<void> {
         history.replaceState(null, '', routeHash(app.route, data.comparison.id))
       }
       if (app.route.view !== before) window.scrollTo(0, 0)
-      await mount()
+      await mount(full, data, token)
     }
 
-    window.addEventListener('hashchange', () => { void navigate().catch(report) })
-    await navigate()
+    const change = (): void => {
+      const token = ++navigation
+      void navigate(token).catch(error => {
+        if (token === navigation) app.error = String(error)
+      })
+    }
+    window.addEventListener('hashchange', change)
+    change()
   } catch (error) {
     app.error = String(error)
-    throw error
   }
 }
 

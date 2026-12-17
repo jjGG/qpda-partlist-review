@@ -20,7 +20,7 @@ DOCKER_RUN = test -s "$(QPDAC_ENDPOINTS)" && mkdir -p "$(QPDAC_HOME)" && docker 
 .DEFAULT_GOAL := help
 .PHONY: help sync sync-web format format-check lint typecheck deps test check-web test-web build-web \
 	check-web-assets build docs docs-serve check audit clean round round-check grid sync-round snapshot \
-	image publish-site
+	image
 
 help:  ## Show developer commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -104,13 +104,6 @@ image:  ## Pull and verify the GitHub image on this machine
 
 docker-%: round-check  # Run a target in the image: make docker-docs, make docker-grid
 	$(DOCKER_RUN) sh -c "uv sync -q --frozen --group workflow --group docs && make $* HARNESSES='$(HARNESSES)' SET='$(SET)'"
-
-publish-site: round-check  ## Review host: pull, build the site in the image, copy to $$QPDA_SITE_DIR
-	@test -n "$$QPDA_SITE_DIR" || { echo "set QPDA_SITE_DIR=<folder the web server serves>"; exit 2; }
-	git pull --ff-only
-	$(MAKE) docker-docs
-	rsync -a --delete build/site/ "$$QPDA_SITE_DIR/"
-	chmod -R u=rwX,go=rX "$$QPDA_SITE_DIR"
 
 clean:  ## Remove generated build and quality artifacts
 	$(VENV_BIN)/python -c "import shutil, sys; [shutil.rmtree(path, ignore_errors=True) for path in sys.argv[1:]]" \

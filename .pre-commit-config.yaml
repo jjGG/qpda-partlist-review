@@ -99,6 +99,16 @@ repos:
         pass_filenames: false
         stages: [pre-push]
 
+      - id: viewer-release
+        name: package the standalone viewer for this commit
+        entry: >-
+          sh -ec 'uv run --frozen qpdac build-viewer build/methodmark.zip
+          --commit "$(git rev-parse HEAD)"'
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+
       - id: dependency-audit
         name: dependency vulnerability audit
         entry: uv run --frozen pip-audit --local --skip-editable --progress-spinner=off

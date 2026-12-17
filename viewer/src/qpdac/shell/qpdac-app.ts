@@ -1,5 +1,6 @@
 import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
+import type { Directory } from '../directory.js'
 import { DOCS, ROUNDS } from '../links.js'
 import { comparisonTabs, navigation } from '../projections/navigation.js'
 import type { Tab } from '../projections/navigation.js'
@@ -22,6 +23,7 @@ import { toolsView } from './tools.js'
 // route, and mounts the tables into the hosts the Reviews, Disagreements and Tables views leave.
 export class QpdacApp extends LitElement {
   static properties = {
+    directory: { attribute: false },
     data: { attribute: false },
     route: { attribute: false },
     error: { type: String },
@@ -30,6 +32,7 @@ export class QpdacApp extends LitElement {
     catalogSection: { state: true }
   }
 
+  directory: Directory | null = null
   data: ScopedExport | null = null
   route: Route = { view: 'home' }
   error = ''
@@ -123,6 +126,8 @@ export class QpdacApp extends LitElement {
 
   render (): TemplateResult {
     const data = this.data
+    const directory = this.directory ?? data
+    const revision = this.dataset.viewer
     const isHome = this.route.view === 'home'
     const tabs = data && !isHome ? navigation(data, this.route) : null
     const link = (tab: Tab) => html`
@@ -130,24 +135,25 @@ export class QpdacApp extends LitElement {
     return html`
       <header class="masthead">
         <h1>MethodMark</h1>
-        ${(isHome || this.route.view === 'downloads') && data && !this.error ? nothing : html`
+        ${revision ? html`<span class="status" title=${revision}>Viewer ${revision.slice(0, 7)}</span>` : nothing}
+        ${(isHome || this.route.view === 'downloads') && directory && !this.error ? nothing : html`
           <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
       </header>
-      ${data ? html`<nav class="tabs" aria-label="Site navigation">
+      ${directory ? html`<nav class="tabs" aria-label="Site navigation">
         ${link({ label: 'Home', route: { view: 'home' } })}
-        ${comparisonTabs(data, this.route).map(tab => html`
+        ${comparisonTabs(directory, this.route).map(tab => html`
           <a href=${tab.href} aria-current=${String(tab.current)}>${tab.label}</a>`)}
         <span class="external">
           <a href=${DOCS}>Documentation</a>
           ${isHome || this.hasAttribute('data-local') ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
-          <a href=${data.repository} target="_blank">GitHub</a>
+          <a href=${data?.repository ?? 'https://github.com/wolski/qpda-partlist-review'} target="_blank">GitHub</a>
         </span>
       </nav>` : nothing}
       ${tabs ? html`<nav class="tabs subtabs" aria-label="Views">${tabs.primary.map(link)}</nav>` : nothing}
       ${tabs?.configuration.length
         ? html`<nav class="segments" aria-label="Configuration">${tabs.configuration.map(link)}</nav>`
         : nothing}
-      <main>${data ? this.#view(data) : nothing}</main>
+      <main>${isHome && directory ? homeView(directory) : data ? this.#view(data) : nothing}</main>
     `
   }
 }

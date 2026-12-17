@@ -8,11 +8,7 @@ import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
 import type { Coverage, ScopedExport } from '../types.js'
 
-// The questions in the export also serve as inputs to feature scan prompts.
-const overviewQuestions = new Map([
-  ['data_import', 'How do tools for importing scientific data compare?'],
-  ['ropensci_stats', 'How do R packages for exploratory data analysis, regression, and unsupervised learning compare?']
-])
+import { presentation } from '../directory.js'
 
 function score (cell: Cell, href: string, coverage?: Coverage, total = false): TemplateResult {
   const count = coverage ? html`<small class="coverage" title="${coverage.checks} adversary checks">${coverage.completed}/${coverage.expected} reviews</small>` : nothing
@@ -60,7 +56,7 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
   const legend = Array.from({ length: SCORE_LEVELS }, (_, level) => html`<span class="score" data-level=${level}>${levelRange(level)}</span>`)
   return html`
     <section class="overview">
-      <p class="tagline">${overviewQuestions.get(data.comparison.id) ?? data.comparison.question}</p>
+      <p class="tagline">${presentation.get(data.comparison.id)?.question ?? data.comparison.question}</p>
       <p>Each score shows the share of standards met, Y / (Y + N + NA), with the Y · N · NA counts underneath.
         Coverage counts eligible reviews out of those expected. Select a chapter to inspect the evidence.</p>
       <div class="tiles">

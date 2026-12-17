@@ -11,7 +11,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from subprocess import CalledProcessError
 from subprocess import run as run_process
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Annotated, Literal
+from zipfile import BadZipFile
 
 from cyclopts import App, Parameter
 from loguru import logger
@@ -26,11 +28,14 @@ from qpda_partlist_review.api import (
     QpdaError,
     Reviewer,
     RunRequest,
+    build_viewer,
     check_prompt,
+    checksums,
     clone_tool,
     default_replacements,
-    deploy,
     find_root,
+    import_history,
+    install_viewer,
     load_registry,
     load_round,
     load_tool,
@@ -38,12 +43,14 @@ from qpda_partlist_review.api import (
     primary_config,
     primary_workspace,
     profile_tool,
+    publish_result,
     publish_sets,
     publish_site,
     redact_file,
     render_prompt,
     run,
     scan_task,
+    seed_results,
     selected_sets,
     serve,
     serve_archives,
@@ -53,6 +60,7 @@ from qpda_partlist_review.api import (
     sync_round,
     write_export,
     write_prompts,
+    write_results,
     write_review_zip,
     write_snapshot,
 )
@@ -472,18 +480,31 @@ def _build_site(
     return 0
 
 
-def _build_round(root: Path, *, history: Path | None = None) -> int:
-    """Build and publish one round from a consistent workspace."""
+def _guides(root: Path) -> int:
+    """Build the static guide and review pages."""
     print(stage_site(root))
     result = run_process(
         [sys.executable, "-m", "zensical", "build", "--clean"], cwd=root / "docs", check=False
     )
-    if result.returncode:
-        return result.returncode
+    return result.returncode
+
+
+def _build_round(root: Path, *, history: Path | None = None) -> int:
+    """Replace a local preview only after the full candidate has built."""
+    if status := _guides(root):
+        return status
     site = root / PUBLISHED_SITE
-    if site.is_dir():
-        shutil.rmtree(site)
-    print(publish_site(root, site, history=history))
+    site.parent.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=site.parent) as tmp:
+        staged = Path(tmp) / "site"
+        if history is None:
+            publish_site(root, staged)
+        else:
+            write_results(root, staged, history)
+        if site.exists():
+            site.rename(Path(tmp) / "previous")
+        staged.rename(site)
+    print(site)
     return 0
 
 
@@ -518,16 +539,80 @@ def _view(
     return 0
 
 
-@app.command(name="deploy")
-def _deploy(*, target: str | None = None, root: RepositoryRoot) -> int:
-    """Copy the published site in build/site/ to a web folder.
+@app.command(name="build-viewer")
+def _build_viewer(artifact: Path, /, *, commit: str) -> int:
+    """Package a standalone viewer artifact and print its SHA-256."""
+    print(build_viewer(artifact, commit))
+    return 0
 
-    Args:
-        target: Remote destination in <user>@<host>:/<path>/ form. Defaults to $QPDA_DEPLOY_TARGET.
-        root: Repository root: ``--root`` or the nearest checkout.
-    """
-    for command in deploy(root, target):
-        print(shlex.join(command))
+
+@app.command(name="install-viewer")
+def _install_viewer(site: Path, artifact: Path, /, *, commit: str, sha256: str, base: str) -> int:
+    """Install a verified viewer. Base is the installed commit or none on first install."""
+    install_viewer(site, artifact, commit, sha256, base)
+    return 0
+
+
+@app.command(name="seed-results")
+def _seed_results(site: Path, legacy: Path, /) -> int:
+    """Seed a new destination from an existing public site and print its generation."""
+    print(seed_results(site, legacy))
+    return 0
+
+
+@app.command(name="import-history")
+def _import_history(*, root: RepositoryRoot) -> int:
+    """Index legacy local results once for preview."""
+    import_history(root)
+    return 0
+
+
+def _build_result(root: Path, name: str, target: Path, history: Path) -> None:
+    """Freeze saved evidence once for both the guides and export, away from live round files."""
+    with set_workspace(root, name) as work:
+        for name_in_checkout in ("config", "tools", "prompts"):
+            link = work / name_in_checkout
+            original = link.resolve()
+            link.unlink()
+            shutil.copytree(original, link)
+        reviews = work / "reviews"
+        source = reviews.resolve()
+        before = checksums(source)
+        reviews.unlink()
+        shutil.copytree(source, reviews)
+        if checksums(reviews) != before or checksums(source) != before:
+            msg = "Review evidence changed during snapshot"
+            raise QpdaError(msg)
+        # Isolate this build from private snapshots and the local preview history.
+        (work / "build").unlink()
+        (work / "build").mkdir()
+        shutil.copytree(
+            root / "docs",
+            work / "docs",
+            ignore=shutil.ignore_patterns("site-src", "site", ".cache"),
+        )
+        if _guides(work):
+            msg = "Could not build result guides"
+            raise QpdaError(msg)
+        write_results(work, target, history)
+
+
+@app.command(name="publish-result")
+def _publish_result(
+    site: Path,
+    /,
+    *,
+    name: Annotated[str, Parameter(name="--set")],
+    base: str,
+    restore: str | None = None,
+    root: RepositoryRoot,
+) -> int:
+    """Publish one saved comparison or restore it from an earlier catalog generation."""
+
+    def build(target: Path, history: Path) -> None:
+        _build_result(root, name, target, history)
+
+    print(publish_result(site, name, base, restore or build))
     return 0
 
 
@@ -557,6 +642,8 @@ def _launch(
         logger.error("a command is required")
         return 2
     command, bound, ignored = app.parse_args(tokens)
+    if "root" not in ignored:
+        return command(*bound.args, **bound.kwargs)
     repository = root.resolve() if root is not None else find_root(Path.cwd())
     # Expand "all" into isolated invocations, including a separate Snakemake state per set.
     if command in (_grid, _prompts, _clone) and (repository / "output").is_dir():
@@ -566,8 +653,7 @@ def _launch(
                 if code := command(*bound.args, **bound.kwargs):
                     return code
         return 0
-    if "root" in ignored:
-        bound.arguments["root"] = repository
+    bound.arguments["root"] = repository
     return command(*bound.args, **bound.kwargs)
 
 
@@ -582,7 +668,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     sink = logger.add(sys.stderr, level="INFO", format=_log_format)
     try:
         return app.meta(argv, result_action="return_int_as_exit_code_else_zero")
-    except QpdaError as error:
+    except (QpdaError, OSError, ValueError, BadZipFile, KeyError) as error:
         logger.error("{}", error)
         return 2
     finally:

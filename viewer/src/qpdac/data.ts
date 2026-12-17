@@ -1,25 +1,28 @@
-import { siteFolder } from './routes.js'
 import type { Export } from './types.js'
+import type { PublishedSet } from './directory.js'
 
-// The export as `qpdac export` writes it, read as one file beside the viewer.
-
-/** The structure version of the export this viewer reads. */
 export const EXPORT_FORMAT = 10
 
-/** The export: in `data/` beside the viewer, or the file `?data=` names. */
-export function exportUrl (): string {
+/** Standalone exports and portable archives do not require the public catalog. */
+export function exportUrl (set?: PublishedSet): string {
   const named = new URLSearchParams(window.location.search).get('data')
-  return new URL(named ?? `${siteFolder()}data/qpdac.json`, document.baseURI).href
+  return new URL(named ?? `${set?.folder ?? ''}data/qpdac.json`, document.baseURI).href
 }
 
-/** Load the export at `url` and check its structure version. */
-export async function loadExport (url: string): Promise<Export> {
-  // A comparison keeps its URL when a release gains reviews. Revalidate the cached export.
+export async function loadExport (url: string, set?: PublishedSet): Promise<Export> {
   const response = await fetch(url, { cache: 'no-cache' })
   if (!response.ok) throw new Error(`Cannot read ${url}: ${response.status} ${response.statusText}`)
-  const data = await response.json() as Export
-  if (data.format !== EXPORT_FORMAT) {
-    throw new Error(`Export format ${String(data.format)}; this viewer reads format ${EXPORT_FORMAT}: rerun qpdac export`)
+  const bytes = await response.arrayBuffer()
+  if (set && globalThis.crypto?.subtle) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== set.sha256) {
+      throw new Error(`Unexpected export checksum for ${set.title}`)
+    }
   }
+  const data = JSON.parse(new TextDecoder().decode(bytes)) as Export
+  if (data.format !== EXPORT_FORMAT || (set && data.format !== set.format)) {
+    throw new Error(`Export format ${String(data.format)} is incompatible with this viewer`)
+  }
+  if (set && !data.sets.some(s => s.id === set.id)) throw new Error(`Missing comparison ${set.id}`)
   return data
 }

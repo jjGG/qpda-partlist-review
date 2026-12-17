@@ -11,7 +11,7 @@ from urllib.request import urlopen
 import pytest
 from loguru import logger
 
-from qpda_partlist_review import publish
+from qpda_partlist_review import bundle, publish
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.publish import publish_site, serve
 
@@ -39,7 +39,7 @@ class OneRequestServer(ThreadingHTTPServer):
 def test_publish_site_needs_the_built_viewer(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(publish, "WEB_ROOT", tmp_path / "unbuilt")
+    monkeypatch.setattr(bundle, "WEB_ROOT", tmp_path / "unbuilt")
     with pytest.raises(QpdaError, match=r"^no viewer in .*unbuilt: run make build-web$"):
         publish_site(repo, tmp_path / "site")
     assert not (tmp_path / "site").exists()

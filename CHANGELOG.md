@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Release the MethodMark viewer and individual comparison results independently. Home loads a small catalog and each comparison opens its own export. Replace the whole-site deploy command with verified, reversible activations.
+
 - MethodMark opens on Home with links to QPDAC, Scientific data import and rOpenSci statistical software. Tabs switch comparisons while keeping the current view. The viewer footer links to rOpenSci and pyOpenSci.
 
 - Accept titles, notes and escaped table pipes in feature reports while checking every feature ID and evidence link.

@@ -14,7 +14,9 @@ from zipfile import ZipFile
 import pytest
 
 from qpda_partlist_review import cli
+from qpda_partlist_review.bundle import build_viewer
 from qpda_partlist_review.cli import main
+from qpda_partlist_review.deploy import install_viewer, seed_results
 from support import ALPHA_RUN, BETA_RUN, CODEX_RUN, REPO_ROOT, replace_in
 
 
@@ -40,7 +42,11 @@ def test_help_lists_every_command(capsys: pytest.CaptureFixture[str]) -> None:
         "build-site",
         "publish",
         "view",
-        "deploy",
+        "build-viewer",
+        "install-viewer",
+        "seed-results",
+        "publish-result",
+        "import-history",
         "sync",
         "--root",
     ):
@@ -464,25 +470,6 @@ def test_view_routes_multiple_zips_to_the_portable_viewer(
     assert calls == [((Path("one.zip"), Path("two.zip")), 8123)]
 
 
-def test_deploy_prints_the_commands(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    def fake_deploy(root: Path, target: str | None) -> list[list[str]]:
-        return [["rsync", str(target)]]
-
-    monkeypatch.setattr(cli, "deploy", fake_deploy)
-    assert main(["--root", str(repo), "deploy", "--target", "u@h:/a/b/c/"]) == 0
-    assert capsys.readouterr().out.strip() == "rsync u@h:/a/b/c/"
-
-
-def test_deploy_without_a_target_is_an_error(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.delenv("QPDA_DEPLOY_TARGET", raising=False)
-    assert main(["--root", str(repo), "deploy"]) == 2
-    assert "no deploy target; set QPDA_DEPLOY_TARGET" in capsys.readouterr().err
-
-
 def test_sync_and_check(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--root", str(repo), "sync", "--check"]) == 1
     assert "differs: skills/qpda-review/references/runs.md" in capsys.readouterr().out
@@ -697,12 +684,13 @@ def test_site_retains_other_sets_across_rebuilds(
     assert main(base) == 1
     status = 0
     assert main([*base, "--set", "qpda"]) == 0
-    assert 'data-sets="qpda"' in (separate / "build/site/index.html").read_text()
+    catalog = separate / "build/site/sets/current/catalog.json"
+    assert [row["id"] for row in json.loads(catalog.read_bytes())["sets"]] == ["qpda"]
     (separate / "output/qpda/site/data/qpdac.json").unlink()
     assert main([*base, "--set", "second"]) == 2
     assert main(base) == 0
     site = separate / "build/site"
-    assert 'data-sets="qpda second"' in (site / "index.html").read_text()
+    assert [row["id"] for row in json.loads(catalog.read_bytes())["sets"]] == ["qpda", "second"]
     assert not (site / "qpdac-site.zip").exists()
     first = _check_version(site / "sets/qpda")
     assert main(["--root", str(separate), "snapshot", "--set", "qpda"]) == 0
@@ -739,6 +727,11 @@ def test_viewer_only_reuses_exports_and_imports_old_rounds(separate: Path) -> No
     old = snapshots / "qpdac-reviews-2020-01-01.zip"
     with ZipFile(old, "w") as archive:
         archive.writestr("qpdac.json", json.dumps({"build": {"generated": "2020-01-01T09:30:00Z"}}))
+    assert main(args) == 2
+    assert not (separate / "output/versions").exists()
+    migrate = ["--root", str(separate), "import-history"]
+    assert main(migrate) == 0
+    assert main(migrate) == 0
     assert main(args) == 0
     site = separate / "build/site/sets/qpda"
     history = (site / "rounds/versions.json").read_bytes()
@@ -754,7 +747,50 @@ def test_viewer_only_reuses_exports_and_imports_old_rounds(separate: Path) -> No
     (folder / "site/rounds/versions.json").write_text(json.dumps([current, previous]))
     (separate / "output/versions/qpda/releases.txt").unlink()
     shutil.rmtree(folder / "reviews")
+    assert main(args) == 2
+    assert not (separate / "output/versions/qpda/releases.txt").exists()
+    assert main(migrate) == 0
     assert main(args) == 0
     assert (site / "rounds/versions.json").read_bytes() == history
     assert (site / "data/qpdac.json").read_bytes() == original
     assert not (folder / "reviews").exists()
+
+
+def test_publish_frozen_result(separate: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+
+    def guides(command: list[str], *, cwd: Path, check: bool) -> subprocess.CompletedProcess[bytes]:
+        _guides(cwd.parent)
+        for md in (cwd / "site-src/reviews").rglob("*.md"):
+            page = cwd / "site" / md.relative_to(cwd / "site-src").with_suffix("") / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.touch()
+        return subprocess.CompletedProcess(command, status)
+
+    status = 0
+    monkeypatch.setattr(cli, "run_process", guides)
+    root = ["--root", str(separate)]
+    assert main([*root, "build-site", "--set", "qpda"]) == 0
+    legacy = separate / "build/site"
+    (legacy / "index.html").write_text('<qpdac-app data-sets="qpda">')
+    shutil.rmtree(legacy / "sets/current")
+    site = separate / "new"
+    base = seed_results(site, legacy)
+    artifact = separate / "build/viewer.zip"
+    commit = "c" * 40
+    install_viewer(site, artifact, commit, build_viewer(artifact, commit), "none")
+    args = [*root, "publish-result", str(site), "--set", "second", "--base", base]
+    status = 1
+    assert main(args) == 2
+    status = 0
+    with monkeypatch.context() as patch:
+        results = iter([{}, {"changed": "hash"}])
+
+        def changed(path: Path) -> dict[str, str]:
+            return next(results)
+
+        patch.setattr(cli, "checksums", changed)
+        assert main(args) == 2
+    assert main(args) == 0
+    assert (site / "sets/second/docs/index.html").is_file()
+    assert not (separate / "output/versions/second").exists()
+    assert (site / "ui/current").readlink().name == commit

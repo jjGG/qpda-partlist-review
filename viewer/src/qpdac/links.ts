@@ -1,24 +1,29 @@
 // Where the viewer links to: the guides and report pages under docs/, the round zips under
 // rounds/, the standards' text, and files of this repository on GitHub.
 
-import { routeHash, siteFolder } from './routes.js'
-import type { Chapter, ComparisonSet, ScopedExport, Standard } from './types.js'
+import { routeHash } from './routes.js'
+import type { Chapter, ComparisonSet, Standard } from './types.js'
 
-/** Folder of the guides and report pages, relative to the viewer. */
-export const DOCS = `${siteFolder()}docs/`
+import type { Directory, PublishedSet } from './directory.js'
 
-/** Folder of the review rounds' zips and their index page, relative to the viewer. */
-export const ROUNDS = `${siteFolder()}rounds/`
+// The composition root updates these together before rendering a selected comparison.
+export let DOCS = 'docs/'
+export let ROUNDS = 'rounds/'
+let published: PublishedSet[] = []
+
+export function selectLinks (sets: PublishedSet[], selected?: PublishedSet): void {
+  published = sets
+  DOCS = `${selected?.folder ?? ''}docs/`
+  ROUNDS = `${selected?.folder ?? ''}rounds/`
+}
 
 export type DownloadGroup = Pick<ComparisonSet, 'id' | 'title'> & { folder: string }
 
-/** A multi-set site has a history for each published set. Standalone sites have one. */
-export function downloadGroups (data: ScopedExport, folder = siteFolder()): DownloadGroup[] {
-  const selected = data.comparison
-  const others = folder ? data.sets.filter(set => set.id !== selected.id) : []
-  return [selected, ...others].map(({ id, title }) => ({
-    id, title, folder: folder ? `sets/${encodeURIComponent(id)}/rounds/` : 'rounds/'
-  }))
+export function downloadGroups (data: Directory, sets = published): DownloadGroup[] {
+  const { id, title } = data.comparison
+  if (!sets.length) return [{ id, title, folder: 'rounds/' }]
+  return [...sets].sort((a, b) => Number(b.id === id) - Number(a.id === id))
+    .map(s => ({ id: s.id, title: s.title, folder: s.folder + 'rounds/' }))
 }
 
 /** Suggest a readable filename without changing the immutable download URL. */

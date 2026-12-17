@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MethodMark publication catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "generation", "default", "sets"],
+  "properties": {
+    "format": { "const": 1 },
+    "generation": { "pattern": "^(preview|@[a-f0-9]{32})$", "type": "string" },
+    "default": { "$ref": "#/$defs/id" },
+    "sets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "folder", "release", "format", "sha256", "digest"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "title": { "type": "string", "minLength": 1 },
+          "folder": {
+            "description": "Relative to the viewer. Append data/qpdac.json, docs/ or rounds/versions.json.",
+            "type": "string",
+            "pattern": "^(results/@[a-f0-9]{32}-|sets/)[a-z][a-z0-9_-]*/$"
+          },
+          "release": { "type": ["integer", "null"], "minimum": 1 },
+          "format": { "type": "integer", "minimum": 1 },
+          "sha256": { "$ref": "#/$defs/hash", "description": "SHA-256 of the export" },
+          "digest": { "$ref": "#/$defs/hash", "description": "SHA-256 of the sorted file checksum mapping" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$", "not": { "const": "current" } },
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}
