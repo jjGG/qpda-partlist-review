@@ -2,9 +2,9 @@
 title: Guides
 ---
 
-# QPDAC guides
+# MethodMark guides
 
-QPDAC compares tools for processing proteomics quantification tables and testing for differential expression. Start with a question below or <a href="../index.html">open the comparison</a> to inspect a result.
+MethodMark reviews scientific software against published standards and links verdicts to the reviewed code. <a href="../index.html">Open MethodMark</a> to explore QPDAC, the comparison of tools for proteomics downstream analysis, and the other comparison sets.
 
 | Guide | Question |
 | --- | --- |

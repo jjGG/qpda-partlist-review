@@ -56,20 +56,8 @@ small { color: var(--muted); }
 }
 
 .masthead h1 { margin: 0; font-size: 22px; }
-.masthead h1 abbr { text-decoration: none; }
-.masthead h1 span { margin-left: 0.5em; font-size: 15px; font-weight: normal; color: var(--muted); }
 .masthead .status { color: var(--muted); font-size: 12px; }
 .masthead .error { color: var(--error); }
-.comparison-picker { font-weight: 600; color: var(--accent); max-width: 100%; }
-.comparison-picker select {
-  font: inherit;
-  color: var(--ink);
-  padding: 5px 8px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  max-width: 100%;
-}
 .heatmap .coverage { display: block; font-size: 11px; font-variant-numeric: tabular-nums; }
 .benchmark { margin: 12px 0; padding: 10px 14px; background: var(--panel); }
 .benchmark h3 { margin-top: 0; }
@@ -100,10 +88,44 @@ small { color: var(--muted); }
   font-weight: 600;
 }
 
-.tabs .external { margin-left: auto; display: flex; gap: 4px; }
+.tabs .external { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
 .tabs .external a { color: var(--accent); }
 
 .tabs.subtabs { margin-top: 0; }
+
+/* Home */
+
+.home { max-width: 68rem; margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem) 0; }
+.home p { max-width: 62ch; color: var(--muted); font-size: 16px; }
+.home .home-lead {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.65rem, 3.5vw, 2.5rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.comparison-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 12px;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.comparison-cards a {
+  display: block;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  text-decoration: none;
+}
+.comparison-cards a:is(:hover, :focus-visible) { border-color: var(--accent); }
+.comparison-cards a:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.comparison-cards strong { font-size: 1.1rem; }
+.comparison-cards span { display: block; margin-top: 0.4rem; color: var(--ink); }
 
 /* Shared pieces */
 

@@ -37,6 +37,7 @@ def test_site_has_an_index_the_guides_assets_and_reports(repo: Path) -> None:
     assert not (site / "AGENTS.md").exists()
     index = (site / INDEX_PAGE).read_text(encoding="utf-8")
     assert index.startswith("---\ntitle: Guides\n---\n")
+    assert "# MethodMark guides" in index
     assert '<a href="../">Open the comparison</a>' in index
     assert (site / "partlist.md").read_text(encoding="utf-8") == "# Page\n"
     assert (site / "assets" / "site.css").is_file()

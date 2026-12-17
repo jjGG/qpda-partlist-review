@@ -89,7 +89,7 @@ function installViewer (): TemplateResult {
         <div>
           <h3>From GitHub</h3>
           <p>Install Git and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.
-            The repository includes the built viewer. The first run installs QPDAC.</p>
+            The repository includes the built viewer. The first run installs the <code>qpdac</code> CLI.</p>
           <pre><code>git clone https://github.com/wolski/qpda-partlist-review.git
 cd qpda-partlist-review
 uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>

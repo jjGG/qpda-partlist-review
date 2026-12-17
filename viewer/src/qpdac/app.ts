@@ -23,8 +23,9 @@ async function main (): Promise<void> {
   try {
     const url = exportUrl()
     const full = await loadExport(url)
-    const available = app.dataset.sets?.split(' ')
-    if (available && !new URLSearchParams(location.search).has('data')) {
+    const isRelease = app.hasAttribute('data-local') || new URLSearchParams(location.search).has('data')
+    const available = isRelease ? undefined : app.dataset.sets?.split(' ')
+    if (available) {
       full.sets = full.sets.filter(s => available.includes(s.id)).map(s => ({ ...s, is_default: s.id === available[0] }))
     }
     const defaultId = full.sets.find(s => s.is_default)?.id ?? null
@@ -71,7 +72,8 @@ async function main (): Promise<void> {
       }
       app.data = data
       const defaults = { chapter: data.chapters[0]?.id ?? '', run: data.runs[0]?.id ?? '', tool: toolList(data)[0]?.id ?? '', table: data.tables[0]?.id ?? '' }
-      const requested = parseRoute(window.location.hash, defaults)
+      const hash = window.location.hash || (isRelease ? '#/overview' : '')
+      const requested = parseRoute(hash, defaults)
       app.route = scopedRoute(data, requested)
       // Replace an unavailable selection so a copied address describes the visible page.
       if (id && (data.comparison.id !== id || routeHash(requested) !== routeHash(app.route))) {

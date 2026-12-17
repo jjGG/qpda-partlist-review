@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { downloadGroups, guideAnchor, guidePage, releaseFilename, reportPage, repositoryUrl, runFile, standardSource } from '../../viewer/src/qpdac/links.ts'
+import { comparisonTabs } from '../../viewer/src/qpdac/projections/navigation.ts'
 import { setFolder, parseRoute, routeHash } from '../../viewer/src/qpdac/routes.ts'
 
 const DEFAULTS = { chapter: 'general', run: 'general_docs', tool: 'alpha', table: 'chapters' }
 
 test('routes survive a round trip through the address', () => {
   const routes = [
+    { view: 'home' },
     { view: 'overview', model: null },
     { view: 'overview', model: 'codex-gpt-6-2-sol' },
     { view: 'comparison', chapter: 'qp', section: null, tool: null },
@@ -35,8 +37,14 @@ test('the catalog opens the matrix and keeps the selected set when switching vie
   assert.equal(routeHash({ ...matrix, mode: 'features' }, 'qpda'), '#/catalog?view=features&set=qpda')
 })
 
-test('empty and partial addresses fall back to the defaults', () => {
-  assert.deepEqual(parseRoute('', DEFAULTS), { view: 'overview', model: null })
+test('the site root opens Home and its tab drops the selected comparison', () => {
+  assert.deepEqual(parseRoute('', DEFAULTS), { view: 'home' })
+  assert.deepEqual(parseRoute('#/', DEFAULTS), { view: 'home' })
+  assert.equal(routeHash({ view: 'home' }, 'data_import'), '#/home')
+  assert.deepEqual(parseRoute('#/?set=data_import', DEFAULTS), { view: 'overview', model: null })
+})
+
+test('unknown and partial addresses fall back to the defaults', () => {
   assert.deepEqual(parseRoute('#/nowhere', DEFAULTS), { view: 'overview', model: null })
   assert.deepEqual(parseRoute('#/comparison', DEFAULTS), { view: 'comparison', chapter: 'general', section: null, tool: null })
   assert.equal(routeHash({ view: 'comparison', chapter: 'qp', section: 'QP3', tool: 'alpha' }), '#/comparison/qp?section=QP3&tool=alpha')
@@ -75,6 +83,23 @@ test('independent sites resolve the selected round, including deep links and def
   assert.equal(setFolder(ids, '#/comparison/general'), 'sets/qpda/')
   assert.equal(setFolder(ids, '#/overview?set=../bad'), 'sets/qpda/')
   assert.equal(setFolder([], '#/overview?set=data_import'), '')
+})
+
+test('comparison tabs name QPDAC and link to the same view in each set', () => {
+  const proteomics = { id: 'qpda', title: 'Proteomics downstream analysis' }
+  const imports = { id: 'data_import', title: 'Scientific data import' }
+  const stats = { id: 'ropensci_stats', title: 'rOpenSci statistical software' }
+  const data = { sets: [proteomics, imports, stats], comparison: imports }
+  assert.deepEqual(comparisonTabs(data, { view: 'reviews' }), [
+    { set: proteomics, label: 'QPDAC', href: '#/reviews?set=qpda', current: false },
+    { set: imports, label: imports.title, href: '#/reviews?set=data_import', current: true },
+    { set: stats, label: stats.title, href: '#/reviews?set=ropensci_stats', current: false }
+  ])
+  assert.deepEqual(comparisonTabs(data, { view: 'home' }), [
+    { set: proteomics, label: 'QPDAC', href: '#/overview?set=qpda', current: false },
+    { set: imports, label: imports.title, href: '#/overview?set=data_import', current: false },
+    { set: stats, label: stats.title, href: '#/overview?set=ropensci_stats', current: false }
+  ])
 })
 
 test('Downloads lists every published set with the selected set first and independent archive paths', () => {

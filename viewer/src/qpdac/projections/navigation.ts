@@ -1,7 +1,21 @@
-import type { Export, Route } from '../types.js'
+import { routeHash } from '../routes.js'
+import type { ComparisonSet, Export, Route, ScopedExport } from '../types.js'
 import { toolList } from './tools.js'
 
 export interface Tab { label: string; route: Route }
+
+interface ComparisonTab { set: ComparisonSet; label: string; href: string; current: boolean }
+
+/** Open a set's Overview from Home and keep the current view when switching sets. */
+export function comparisonTabs (data: ScopedExport, route: Route): ComparisonTab[] {
+  const destination: Route = route.view === 'home' ? { view: 'overview', model: null } : route
+  return data.sets.map(set => ({
+    set,
+    label: set.id === 'qpda' ? 'QPDAC' : set.title,
+    href: routeHash(destination, set.id),
+    current: route.view !== 'home' && set.id === data.comparison.id
+  }))
+}
 
 /** Group existing destinations without changing bookmarked addresses. */
 export function navigation (data: Export, route: Route): { primary: Tab[]; configuration: Tab[] } {

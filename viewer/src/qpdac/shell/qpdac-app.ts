@@ -1,7 +1,7 @@
 import { LitElement, html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { DOCS, ROUNDS } from '../links.js'
-import { navigation } from '../projections/navigation.js'
+import { comparisonTabs, navigation } from '../projections/navigation.js'
 import type { Tab } from '../projections/navigation.js'
 import { routeHash } from '../routes.js'
 import type { Export, ScopedExport, Route } from '../types.js'
@@ -10,6 +10,7 @@ import { chaptersView } from './chapters.js'
 import { comparisonView, openKey } from './comparison.js'
 import { disagreementsView } from './disagreements.js'
 import { downloadsView } from './downloads.js'
+import { homeView } from './home.js'
 import { overviewView } from './overview.js'
 import { promptsView } from './prompts.js'
 import { repositoriesView } from './repositories.js'
@@ -30,7 +31,7 @@ export class QpdacApp extends LitElement {
   }
 
   data: ScopedExport | null = null
-  route: Route = { view: 'overview', model: null }
+  route: Route = { view: 'home' }
   error = ''
   /** Tool and standard pairs whose reasons the Comparison shows (`openKey`). */
   open: ReadonlySet<string> = new Set()
@@ -98,6 +99,7 @@ export class QpdacApp extends LitElement {
   #view (data: ScopedExport): TemplateResult {
     const route = this.route
     switch (route.view) {
+      case 'home': return homeView(data)
       case 'overview': return overviewView(data, route.model, route.member)
       case 'repositories': return repositoriesView(data)
       case 'comparison': return comparisonView(data, route.chapter, route.section, route.tool, this.open, (tool, standard) => { this.#toggle(tool, standard) })
@@ -121,32 +123,27 @@ export class QpdacApp extends LitElement {
 
   render (): TemplateResult {
     const data = this.data
-    const tabs = data ? navigation(data, this.route) : null
+    const isHome = this.route.view === 'home'
+    const tabs = data && !isHome ? navigation(data, this.route) : null
     const link = (tab: Tab) => html`
       <a href=${routeHash(tab.route)} aria-current=${String(tab.route.view === this.route.view)}>${tab.label}</a>`
     return html`
       <header class="masthead">
-        <h1><abbr title="Quantitative Proteomics Downstream Analysis Comparison">QPDAC</abbr>
-          <span>Quantitative Proteomics Downstream Analysis Comparison</span></h1>
-        ${data ? html`<label class="comparison-picker">Comparison set
-          <select @change=${(event: Event) => {
-            const id = (event.target as HTMLSelectElement).value
-            window.location.hash = routeHash(this.route, id)
-          }}>
-            ${data.sets.map(group => html`<option value=${group.id} .selected=${data.comparison.id === group.id}>${group.title}</option>`)}
-          </select>
-        </label>` : nothing}
-        ${this.route.view === 'downloads' && data && !this.error ? nothing : html`
+        <h1>MethodMark</h1>
+        ${(isHome || this.route.view === 'downloads') && data && !this.error ? nothing : html`
           <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
       </header>
-      <nav class="tabs" aria-label="Views">
-        ${tabs?.primary.map(link)}
+      ${data ? html`<nav class="tabs" aria-label="Site navigation">
+        ${link({ label: 'Home', route: { view: 'home' } })}
+        ${comparisonTabs(data, this.route).map(tab => html`
+          <a href=${tab.href} aria-current=${String(tab.current)}>${tab.label}</a>`)}
         <span class="external">
           <a href=${DOCS}>Documentation</a>
-          ${this.hasAttribute('data-local') ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
-          ${data ? html`<a href=${data.repository} target="_blank">GitHub</a>` : nothing}
+          ${isHome || this.hasAttribute('data-local') ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
+          <a href=${data.repository} target="_blank">GitHub</a>
         </span>
-      </nav>
+      </nav>` : nothing}
+      ${tabs ? html`<nav class="tabs subtabs" aria-label="Views">${tabs.primary.map(link)}</nav>` : nothing}
       ${tabs?.configuration.length
         ? html`<nav class="segments" aria-label="Configuration">${tabs.configuration.map(link)}</nav>`
         : nothing}

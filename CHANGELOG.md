@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- MethodMark opens on Home with links to QPDAC, Scientific data import and rOpenSci statistical software. Tabs switch comparisons while keeping the current view. The viewer footer links to rOpenSci and pyOpenSci.
+
 - Accept titles, notes and escaped table pipes in feature reports while checking every feature ID and evidence link.
 
 - Seed feature scans with 16 scientific data import capabilities and 27 statistical software capabilities. Both sets reuse applicable proteomics feature IDs and include capabilities documented by the other tools in the comparison.

@@ -1,8 +1,10 @@
-# Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
+# MethodMark
 
-QPDAC compares tools that turn precursor, peptide or protein quantification tables into processed matrices or differential-expression results. [Open the comparison](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/) to follow a verdict back to the reviewed code.
+MethodMark reviews scientific software against published standards and links verdicts to the reviewed code. [Open MethodMark](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/).
 
-Use **Comparison set** to switch between proteomics downstream analysis (`qpda`, the default) and scientific data import (`data_import`). The latter compares standalone APB2 and the ProteoBridge suite with lightr, treeio and plater. Each address keeps the selected set, including [the importer overview](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/#/overview?set=data_import).
+Choose **QPDAC** on **Home** to open the Quantitative Proteomics Downstream Analysis Comparison. It compares tools that turn precursor, peptide or protein quantification tables into processed matrices or differential-expression results. The other two comparisons are [Scientific data import](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/#/overview?set=data_import) and [rOpenSci statistical software](https://fgcz-ms.uzh.ch/public/qpda-partlist-review/#/overview?set=ropensci_stats).
+
+Scientific data import compares standalone APB2 and the ProteoBridge suite with lightr, treeio and plater. Each comparison tab has a shareable address.
 
 **Overview** orders tools by their **Overall** score. It pools the included verdicts across each tool’s chapters. Four Y, one N and one NA give 4/6, displayed as **67%**. Tools can cover different chapters, so check the scope before comparing scores.
 
@@ -20,7 +22,7 @@ python3 qpdac-viewer.zip *-release-*.zip
 
 ### From GitHub
 
-Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). The repository includes the built viewer. The first run installs QPDAC.
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). The repository includes the built viewer. The first run installs the `qpdac` CLI.
 
 ```bash
 git clone https://github.com/wolski/qpda-partlist-review.git
@@ -35,7 +37,7 @@ Open [Local releases](http://127.0.0.1:8102/) and choose a release. **All report
 1. A [tool entry](docs/tool-entry.md) selects the repositories, versions and chapters. Each [run](config/runs.tsv) covers a group of sections from one chapter.
 2. Each model gets the same prompt and reads the same code without executing it. It judges each standard Y, N or NA. The separate [feature scan](docs/running.md#scan-features) inventories capabilities and proposes new rows.
 3. A different model can check each report as soon as its session is available. The report links to that check when available.
-4. QPDAC calculates **Y / (Y + N + NA)** from the original verdicts. Excluded sections, features, Git statistics and OpenAlex citations do not affect the score.
+4. MethodMark calculates **Y / (Y + N + NA)** from the original verdicts. Excluded sections, features, Git statistics and OpenAlex citations do not affect the score.
 
 The reviews assess documented design. Measuring performance against known results requires a separate benchmark. See [Decisions and their reasons](docs/decisions.md) and [Why not a ticked table](docs/negative_example.md).
 

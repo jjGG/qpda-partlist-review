@@ -9,12 +9,14 @@ import type { Route } from './types.js'
 /** What an address falls back to: the first chapter, run, tool and table. */
 export interface Defaults { chapter: string; run: string; tool: string; table: string }
 
-/** The route an address hash names; an unknown or empty hash opens the Overview. */
+/** An empty hash opens Home. An unknown view falls back to the Overview. */
 export function parseRoute (hash: string, defaults: Defaults): Route {
   const [path = '', search = ''] = hash.replace(/^#\/?/, '').split('?', 2)
+  if (!path && !search) return { view: 'home' }
   const [view = '', item] = path.split('/').map(decodeURIComponent)
   const query = new URLSearchParams(search)
   switch (view) {
+    case 'home': return { view }
     case 'comparison': {
       const standard = query.get('standard')
       return { view, chapter: item || defaults.chapter, section: query.get('section'), tool: query.get('tool'), ...(standard ? { standard } : {}) }
@@ -56,14 +58,15 @@ export function setFromHash (hash: string): string | null {
   return new URLSearchParams(hash.split('?')[1]).get('set')
 }
 
-/** All internal links inherit the current comparison unless the set picker changes it. */
+/** Comparison views inherit the current set unless they name a set. */
 export function routeHash (route: Route, set = setFromHash(globalThis.location?.hash ?? '')): string {
   const path = routePath(route)
-  return set ? `${path}${path.includes('?') ? '&' : '?'}set=${encodeURIComponent(set)}` : path
+  return set && route.view !== 'home' ? `${path}${path.includes('?') ? '&' : '?'}set=${encodeURIComponent(set)}` : path
 }
 
 function routePath (route: Route): string {
   switch (route.view) {
+    case 'home': return '#/home'
     case 'overview': return withQuery('#/overview', { model: route.model, member: route.member ?? null })
     case 'comparison': return withQuery(`#/comparison/${encodeURIComponent(route.chapter)}`, {
       section: route.section, tool: route.tool, standard: route.standard ?? null

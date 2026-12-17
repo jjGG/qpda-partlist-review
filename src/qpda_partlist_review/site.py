@@ -34,11 +34,10 @@ INDEX = """\
 title: Guides
 ---
 
-# QPDAC guides
+# MethodMark guides
 
-How the Quantitative Proteomics Downstream Analysis Comparison is built: the chapters, sections,
-standards and features a review fills in, how the reviews are run, and why. Every review report
-is a page of this site, linked from the comparison.
+MethodMark reviews scientific software against published standards. Every review report is a page
+of this site, linked from the comparison.
 
 <a href="../">Open the comparison</a>
 """

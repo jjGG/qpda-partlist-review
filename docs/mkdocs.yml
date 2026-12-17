@@ -1,5 +1,5 @@
-site_name: Quantitative Proteomics Downstream Analysis Comparison (QPDAC)
-site_description: Guides and review reports of an agentic comparison of tools for quantitative proteomics downstream analysis against chapters of standards.
+site_name: MethodMark
+site_description: Guides and reports for standards-based reviews of scientific software.
 repo_url: https://github.com/wolski/qpda-partlist-review
 repo_name: wolski/qpda-partlist-review
 docs_dir: site-src

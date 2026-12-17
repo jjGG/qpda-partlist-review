@@ -2,10 +2,12 @@ import { LitElement, css, html } from './lit.js'
 import type { TemplateResult } from './lit.js'
 import eth from './institutions/eth-zurich.svg'
 import fgcz from './institutions/fgcz.png'
+import pyopensci from './institutions/pyopensci.png'
+import ropensci from './institutions/ropensci.svg'
 import sib from './institutions/sib.png'
 import uzh from './institutions/university-of-zurich.svg'
 
-/** Page footer naming who runs the site: FGCZ Bioinformatics Services, with ETH Zurich, UZH and SIB. */
+/** Page footer with institutional credits and links to open science review projects. */
 export class SiteAttribution extends LitElement {
   static styles = css`
     :host {
@@ -16,7 +18,7 @@ export class SiteAttribution extends LitElement {
       color: #16191d;
       font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-    footer, .logos {
+    footer, .credits, .logos {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -53,10 +55,16 @@ export class SiteAttribution extends LitElement {
   render (): TemplateResult {
     return html`
       <footer aria-label="Institutional attribution">
-        <a class="brand" href="https://fgcz.ch/service_and_support/bioinformatics_services.html">
-          <img src=${fgcz} alt="Functional Genomics Center Zurich">
-          <span>Bioinformatics Services</span>
-        </a>
+        <div class="credits">
+          <a class="brand" href="https://fgcz.ch/service_and_support/bioinformatics_services.html">
+            <img src=${fgcz} alt="Functional Genomics Center Zurich">
+            <span>Bioinformatics Services</span>
+          </a>
+          <div class="logos" role="group" aria-label="Open science review projects">
+            <a href="https://ropensci.org/"><img src=${ropensci} alt="rOpenSci"></a>
+            <a href="https://www.pyopensci.org/"><img src=${pyopensci} alt="pyOpenSci"></a>
+          </div>
+        </div>
         <div class="logos">
           <a href="https://ethz.ch/en.html"><img src=${eth} alt="ETH Zurich"></a>
           <a href="https://www.uzh.ch/en.html"><img src=${uzh} alt="University of Zurich"></a>

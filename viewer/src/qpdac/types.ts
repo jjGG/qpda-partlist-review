@@ -278,6 +278,7 @@ export type ViewId = Route['view']
 
 /** What the address names: a view and its selection. */
 export type Route =
+  | { view: 'home' }
   | { view: 'overview'; model: string | null; member?: string }
   | { view: 'repositories' }
   | { view: 'comparison'; chapter: string; section: string | null; tool: string | null; standard?: string }
