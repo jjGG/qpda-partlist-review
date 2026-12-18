@@ -17,7 +17,8 @@ function reviewEvidence ({ reviewer, review, finding, links }: FeatureEvidence):
     <div class="finding-links">
       <a href=${reportPage(review.report)} target="_blank">Report</a>
       ${(links ?? [finding.evidence, finding.documentation]).map((url, i) => /^https?:\/\/\S+$/.test(url)
-        ? html`<a href=${url} target="_blank">${['Source', 'Documentation'][i] ?? 'Test'}</a>` : nothing)}
+        ? html`<a href=${url} target="_blank">${links && finding.status === 'not found'
+          ? `Search [${i + 1}]` : ['Source', 'Documentation'][i] ?? 'Test'}</a>` : nothing)}
       ${review.adversaries.map(check => html`<a href=${reportPage(check.report)} target="_blank">Cross-check</a>`)}
     </div>
   </li>`

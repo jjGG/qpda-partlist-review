@@ -62,6 +62,15 @@ export interface FeatureCell {
   evidence: FeatureEvidence[]
 }
 
+/** A negative finding can include prose and references together in its search record. */
+function scanEvidence (row: FeatureScan['tables']['features'][number]) {
+  if (row.status !== 'not found') return { note: row.note, links: row.evidence.split(/\s+/) }
+  const links: string[] = []
+  const text = [...new Set([row.note, row.evidence].filter(Boolean))].join(' ')
+  const note = text.replace(/https:\/\/[^\s<>"']*[^\s<>"'.,;:!?)]/g, url => `[${links.push(url)}]`)
+  return { note, links }
+}
+
 /** A current scan supersedes older findings by the same reviewer. */
 export function featureCell (data: Export, section: Section, feature: Feature, tool: Tool): FeatureCell {
   const selected = data.featureScope?.[feature.id ?? '']
@@ -73,14 +82,13 @@ export function featureCell (data: Export, section: Section, feature: Feature, t
   for (const scan of scans) {
     const row = scan.tables.features.find(row => row.id === feature.id)
     if (!row) continue
-    const absent = row.status === 'not found'
-    const links = absent ? [] : row.evidence.split(/\s+/)
+    const { note, links } = scanEvidence(row)
     evidence.push({
       reviewer: data.reviewers.find(r => r.label === scan.label)?.model ?? scan.label,
       review: { report: scan.report, adversaries: [] }, links,
       finding: {
         label: feature.label, status: row.status, name: null, proposed: false, false_claim: false,
-        implementation: row.call, note: absent ? row.evidence : row.note,
+        implementation: row.call, note,
         evidence: links[0] ?? '', documentation: links[1] ?? ''
       }
     })

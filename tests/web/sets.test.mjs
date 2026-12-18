@@ -146,3 +146,31 @@ test('independent scans follow the set and stable ID and preserve evidence from 
   assert.deepEqual(proposals(scoped, 'Outside'), [])
   assert.equal(proposals(scopeExport(data, 'main'), '')[0][0].row.label, 'Outside')
 })
+
+test('missing features keep both the reviewer explanation and the search record', () => {
+  const data = fixture()
+  const section = data.sections.find(s => s.id === 'QP1')
+  const feature = section.features[0]
+  const alpha = data.tools.find(t => t.id === 'alpha')
+  const row = { id: feature.id, status: 'not found', call: '', note: 'Only HDF5 is supported.', evidence: '' }
+  data.feature_scans = [{
+    tool: alpha.id, label: 'other', report: 'features.md', tables: { features: [row] }
+  }]
+  const result = () => featureCell(data, section, feature, alpha).evidence[0]
+  const source = 'https://github.com/example/tool/blob/abc/io.py#L1-L5'
+  const docs = 'https://github.com/example/tool/blob/abc/README.md#L10'
+  row.evidence = `${source} ${docs}`
+  assert.deepEqual(result().links, [source, docs])
+  assert.ok(result().finding.note.startsWith(row.note))
+  assert.ok(!result().finding.note.includes('https://'))
+  row.evidence = `Checked writers (${source}).`
+  assert.equal(result().finding.note, 'Only HDF5 is supported. Checked writers ([1]).')
+  assert.deepEqual(result().links, [source])
+  row.evidence = 'Searched for CSV and Excel.'
+  assert.equal(result().finding.note, 'Only HDF5 is supported. Searched for CSV and Excel.')
+  assert.deepEqual(result().links, [])
+  row.note = row.evidence
+  assert.equal(result().finding.note, row.evidence)
+  row.note = ''
+  assert.equal(result().finding.note, row.evidence)
+})
