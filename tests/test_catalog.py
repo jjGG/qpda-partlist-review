@@ -10,18 +10,13 @@ import jsonschema
 import pytest
 
 from qpda_partlist_review.bundle import sha256
-from qpda_partlist_review.catalog import catalog, check_id, entry, write_json
+from qpda_partlist_review.catalog import entry, write_json
+from qpda_partlist_review.directory import catalog
 from qpda_partlist_review.errors import QpdaError
 from support import REPO_ROOT
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-@pytest.mark.parametrize("name", ["current", "../bad", "@generation", "", "/etc"])
-def test_reserved_paths(name: str) -> None:
-    with pytest.raises(QpdaError, match="Invalid comparison ID"):
-        check_id(name)
 
 
 def test_public_catalog(tmp_path: Path) -> None:

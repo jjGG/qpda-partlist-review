@@ -10,9 +10,10 @@ from zipfile import ZipFile
 import pytest
 
 from qpda_partlist_review.bundle import build_viewer, checksums, sha256
-from qpda_partlist_review.catalog import CATALOG, read_object, versions, write_json
+from qpda_partlist_review.catalog import read_object, versions, write_json
 from qpda_partlist_review.cli import main
 from qpda_partlist_review.deploy import install_viewer, publish_result, seed_results
+from qpda_partlist_review.directory import CATALOG
 from qpda_partlist_review.errors import QpdaError
 
 if TYPE_CHECKING:

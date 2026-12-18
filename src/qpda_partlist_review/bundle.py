@@ -10,11 +10,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from qpda_partlist_review.directory import CATALOG_FORMAT, WEB_FORMATS
 from qpda_partlist_review.errors import QpdaError
 
 WEB_ROOT = Path(__file__).parent / "viewer" / "web"
-CATALOG_FORMAT = 1
-WEB_FORMATS = (10, 11)
 
 _LAUNCHER = """\
 import sys
@@ -32,7 +31,9 @@ except (OSError, QpdaError) as error:
 def _viewer_zip(site: Path) -> None:
     """Build a reproducible Python ZIP application without bundling comparison data."""
     package = WEB_ROOT.parent.parent
-    sources = [package / name for name in ("__init__.py", "errors.py", "portable.py")]
+    sources = [
+        package / name for name in ("__init__.py", "directory.py", "errors.py", "portable.py")
+    ]
     sources.extend(path for path in sorted(WEB_ROOT.parent.rglob("*")) if path.is_file())
     with ZipFile(site / "qpdac-viewer.zip", "w") as archive:
         archive.writestr(ZipInfo("__main__.py"), _LAUNCHER, compress_type=ZIP_DEFLATED)

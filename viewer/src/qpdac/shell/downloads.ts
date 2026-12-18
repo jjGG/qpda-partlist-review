@@ -95,8 +95,9 @@ cd qpda-partlist-review
 uv run --frozen --no-dev qpdac view ../*-release-*.zip</code></pre>
         </div>
       </div>
-      <p>Open <a href="http://127.0.0.1:8102/">http://127.0.0.1:8102/</a> and choose a release.
-        Press <kbd>Ctrl+C</kbd> in the terminal to stop. The viewer reads the archives locally.</p>
+      <p>Open <a href="http://127.0.0.1:8102/">MethodMark Home</a> to see one card per comparison.
+        Each card opens the newest release you loaded. Choose <strong>Local releases</strong> for older versions.
+        The viewer reads the archives offline. Press <kbd>Ctrl+C</kbd> in the terminal to stop.</p>
     </section>
   `
 }

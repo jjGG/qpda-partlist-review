@@ -9,7 +9,7 @@ import { mountConfigTable, mountDisagreements, mountReviews } from './render/tab
 import './render/yaml-block.js'
 import { scopeExport, scopedRoute } from './projections/sets.js'
 import { parseRoute, routeHash, setFromHash } from './routes.js'
-import { loadCatalog, selectedSet } from './directory.js'
+import { selectedSet, viewerSource } from './directory.js'
 import { selectLinks } from './links.js'
 import type { Export, Route, ScopedExport } from './types.js'
 import './shell/qpdac-app.js'
@@ -21,8 +21,7 @@ async function main (): Promise<void> {
   const app = document.querySelector('qpdac-app')
   if (!app) throw new Error('QPDAC viewer shell is missing')
   try {
-    const isRelease = app.hasAttribute('data-local') || new URLSearchParams(location.search).has('data')
-    const directory = !isRelease && app.dataset.viewer ? await loadCatalog() : null
+    const { directory, defaultHash } = await viewerSource(app.dataset, location.search)
     let cached: { url: string; full: Export } | null = null
     let navigation = 0
     let table: { key: string; host: HTMLElement; table: Tabulator } | null = null
@@ -55,7 +54,7 @@ async function main (): Promise<void> {
       else built.destroy()
     }
     const navigate = async (token: number): Promise<void> => {
-      const hash = window.location.hash || (isRelease ? '#/overview' : '')
+      const hash = window.location.hash || defaultHash
       const selected = directory ? selectedSet(directory, hash) : undefined
       const url = exportUrl(selected)
       const before = app.route.view

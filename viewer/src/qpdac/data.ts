@@ -3,7 +3,7 @@ import type { PublishedSet } from './directory.js'
 
 export const EXPORT_FORMAT = 11
 
-/** Standalone exports and portable archives do not require the public catalog. */
+/** A standalone export can be opened directly instead of selecting a catalog entry. */
 export function exportUrl (set?: PublishedSet): string {
   const named = new URLSearchParams(window.location.search).get('data')
   return new URL(named ?? `${set?.folder ?? ''}data/qpdac.json`, document.baseURI).href

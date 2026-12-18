@@ -110,7 +110,7 @@ export class QpdacApp extends LitElement {
       case 'prompts': return promptsView(data, route.run, route.tool, route.model)
       case 'reviews': return reviewsView(data)
       case 'downloads': return this.hasAttribute('data-local')
-        ? html`<p><a href="/">Choose a local release</a></p>`
+        ? html`<p><a href="/releases/">Choose a local release</a></p>`
         : downloadsView(data)
       case 'disagreements': return disagreementsView()
       case 'tools': return toolsView(data, route.tool)
@@ -128,10 +128,14 @@ export class QpdacApp extends LitElement {
     const data = this.data
     const directory = this.directory ?? data
     const revision = this.dataset.viewer
+    const local = this.hasAttribute('data-local')
     const isHome = this.route.view === 'home'
     const tabs = data && !isHome ? navigation(data, this.route) : null
-    const link = (tab: Tab) => html`
-      <a href=${routeHash(tab.route)} aria-current=${String(tab.route.view === this.route.view)}>${tab.label}</a>`
+    const link = (tab: Tab) => {
+      // Leave a pinned local release when returning to the newest comparisons on Home.
+      const base = local && tab.route.view === 'home' ? '/' : ''
+      return html`<a href=${base + routeHash(tab.route)} aria-current=${String(tab.route.view === this.route.view)}>${tab.label}</a>`
+    }
     return html`
       <header class="masthead">
         <h1>MethodMark</h1>
@@ -144,8 +148,10 @@ export class QpdacApp extends LitElement {
         ${comparisonTabs(directory, this.route).map(tab => html`
           <a href=${tab.href} aria-current=${String(tab.current)}>${tab.label}</a>`)}
         <span class="external">
+          ${local ? html`<a href="/releases/">Local releases</a>` : nothing}
+          ${local && !isHome ? html`<a href=${DOCS + '../reports/'}>All reports</a>` : nothing}
           <a href=${DOCS}>Documentation</a>
-          ${isHome || this.hasAttribute('data-local') ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
+          ${isHome || local ? nothing : html`<a href=${ROUNDS}>Review rounds</a>`}
           <a href=${data?.repository ?? 'https://github.com/wolski/qpda-partlist-review'} target="_blank">GitHub</a>
         </span>
       </nav>` : nothing}

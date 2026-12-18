@@ -2,35 +2,18 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
-from qpda_partlist_review.bundle import CATALOG_FORMAT, checksums, sha256
-from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.bundle import checksums, sha256
+from qpda_partlist_review.directory import check_id, inventory_digest, require
 from qpda_partlist_review.fields import flag, integer, mapping, mappings, text
 
 if TYPE_CHECKING:
     from qpda_partlist_review.export import Json
-
-CATALOG = "sets/current/catalog.json"
-
-
-def require(condition: bool, message: str) -> None:
-    """Reject an invalid candidate before it can affect publication."""
-    if not condition:
-        raise QpdaError(message)
-
-
-def check_id(name: str) -> None:
-    """Keep aliases inside the sets directory, separate from the active pointer."""
-    require(
-        bool(re.fullmatch("[a-z][a-z0-9_-]*", name)) and name != "current",
-        f"Invalid comparison ID {name!r}",
-    )
 
 
 def read_object(path: Path) -> Json:
@@ -48,7 +31,7 @@ def versions(folder: Path) -> list[Json]:
 
 def tree_digest(folder: Path) -> str:
     """Identify the exact files, including guides and download metadata."""
-    return hashlib.sha256(json.dumps(checksums(folder), sort_keys=True).encode()).hexdigest()
+    return inventory_digest(checksums(folder))
 
 
 def _check_downloads(folder: Path, rows: list[Json], export: Path) -> None:
@@ -127,17 +110,6 @@ def entry(folder: Path, name: str, url: str, *, verify: bool) -> Json:
         "folder": url,
         "sha256": sha256(export),
         "digest": tree_digest(folder),
-    }
-
-
-def catalog(generation: str, entries: list[Json]) -> Json:
-    """Keep the default first, regardless of when each set was refreshed."""
-    require(bool(entries), "No published comparisons. Run qpdac build-site first.")
-    return {
-        "format": CATALOG_FORMAT,
-        "generation": generation,
-        "default": entries[0]["id"],
-        "sets": entries,
     }
 
 

@@ -17,6 +17,13 @@ export interface Catalog {
   sets: PublishedSet[]
 }
 
+/** Both site builds and the ZIP server mark catalog-backed shells with data-viewer. */
+export async function viewerSource (dataset: DOMStringMap, search: string): Promise<{ directory: Catalog | null; defaultHash: string }> {
+  if (new URLSearchParams(search).has('data')) return { directory: null, defaultHash: '#/overview' }
+  const directory = dataset.viewer === undefined ? null : await loadCatalog()
+  return { directory, defaultHash: '' }
+}
+
 /** The page uses one catalog generation even when a new publication arrives mid-session. */
 export async function loadCatalog (): Promise<Catalog> {
   const response = await fetch('sets/current/catalog.json', { cache: 'no-cache' })

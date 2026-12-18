@@ -8,8 +8,9 @@ from zipfile import ZipFile
 
 import pytest
 
-from qpda_partlist_review.bundle import WEB_FORMATS, build_viewer, sha256
+from qpda_partlist_review.bundle import build_viewer, sha256
 from qpda_partlist_review.cli import main
+from qpda_partlist_review.directory import WEB_FORMATS
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FORMAT
 

@@ -30,7 +30,9 @@ cd qpda-partlist-review
 uv run --frozen --no-dev qpdac view ../*-release-*.zip
 ```
 
-Open [Local releases](http://127.0.0.1:8102/) and choose a release. **All reports** also lists reports outside the original scores. The viewer reads the ZIPs locally and selects the matching viewer for each export. Press **Ctrl+C** to stop. To open one ZIP, replace the wildcard with its path.
+Open [MethodMark Home](http://127.0.0.1:8102/). Load one ZIP from each comparison to see the same three cards and tabs as the website. Each card opens the newest release you loaded for that comparison. To open a single comparison, replace the wildcard with its ZIP path.
+
+Choose **Local releases** for older versions, including original format 1 archives. Within a comparison, **All reports** includes reports omitted from the scores. The viewer reads data and evidence directly from the ZIPs offline. Press **Ctrl+C** to stop.
 
 ## How a review works
 

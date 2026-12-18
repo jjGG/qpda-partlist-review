@@ -13,17 +13,21 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 from zipfile import ZipFile
 
-from qpda_partlist_review.bundle import CATALOG_FORMAT, WEB_FORMATS, checksums, sha256
+from qpda_partlist_review.bundle import checksums, sha256
 from qpda_partlist_review.catalog import (
-    CATALOG,
-    catalog,
-    check_id,
     entry,
     read_object,
-    require,
     tree_digest,
     versions,
     write_json,
+)
+from qpda_partlist_review.directory import (
+    CATALOG,
+    CATALOG_FORMAT,
+    WEB_FORMATS,
+    catalog,
+    check_id,
+    require,
 )
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.fields import items, mappings, text

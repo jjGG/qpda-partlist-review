@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { loadCatalog, selectedSet } from '../../viewer/src/qpdac/directory.ts'
+import { loadCatalog, selectedSet, viewerSource } from '../../viewer/src/qpdac/directory.ts'
 import { downloadGroups, reportPage, selectLinks } from '../../viewer/src/qpdac/links.ts'
 import { loadExport } from '../../viewer/src/qpdac/data.ts'
 import { comparisonTabs } from '../../viewer/src/qpdac/projections/navigation.ts'
@@ -10,6 +10,22 @@ const generation = '@' + 'a'.repeat(32)
 const qpda = { id: 'qpda', title: 'Proteomics', folder: `results/${generation}-qpda/`, format: 10 }
 const next = { id: 'future', title: 'New comparison', folder: 'sets/future/', format: 10 }
 const publication = { generation, format: 1, default: 'qpda', sets: [qpda, next] }
+
+test('hosted and portable viewers start on the same Home, even without a revision label', async t => {
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async path => {
+    requests.push(path)
+    return Response.json(publication)
+  })
+  const site = await viewerSource({ viewer: 'abc123' }, '')
+  const local = await viewerSource({ viewer: '', local: '' }, '')
+  assert.deepEqual(local, site)
+  assert.deepEqual(local, { directory: publication, defaultHash: '' })
+  assert.deepEqual(await viewerSource({ viewer: 'abc123' }, '?data=one.json'),
+    { directory: null, defaultHash: '#/overview' })
+  assert.deepEqual(await viewerSource({}, ''), { directory: null, defaultHash: '' })
+  assert.deepEqual(requests, ['sets/current/catalog.json', 'sets/current/catalog.json'])
+})
 
 test('Home and navigation use the published roster independently of the default export', async t => {
   const seen = []

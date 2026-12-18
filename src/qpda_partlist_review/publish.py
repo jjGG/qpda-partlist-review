@@ -16,7 +16,8 @@ from zipfile import ZipFile
 from loguru import logger
 
 from qpda_partlist_review.bundle import write_viewer
-from qpda_partlist_review.catalog import CATALOG, catalog, entry, write_json
+from qpda_partlist_review.catalog import entry, write_json
+from qpda_partlist_review.directory import CATALOG, catalog
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import EXPORT_FILE, Json, write_export
 from qpda_partlist_review.fields import integer, mapping, mappings, text
