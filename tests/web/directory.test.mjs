@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { loadCatalog, selectedSet, viewerSource } from '../../viewer/src/qpdac/directory.ts'
+import { loadCatalog, presentation, selectedSet, viewerSource } from '../../viewer/src/qpdac/directory.ts'
 import { downloadGroups, reportPage, selectLinks } from '../../viewer/src/qpdac/links.ts'
 import { loadExport } from '../../viewer/src/qpdac/data.ts'
 import { comparisonTabs, homeTopics } from '../../viewer/src/qpdac/projections/navigation.ts'
@@ -74,12 +74,13 @@ test('a damaged comparison does not prevent loading another published export', a
 
 test('Home gives each set a banner; a set without presentation copy still gets one, without a flow', () => {
   const [known, unknown] = homeTopics({ sets: [qpda, next], comparison: qpda })
-  assert.equal(known.label, 'QPDAC')
+  const [tab] = comparisonTabs({ sets: [qpda], comparison: qpda }, { view: 'home' })
+  assert.equal(known.label, tab.label)
   assert.equal(known.title, 'Proteomics')
-  assert.match(known.description, /^Quantitative Proteomics Downstream Analysis Comparison\./)
+  assert.equal(known.description, presentation.get('qpda').description)
   assert.deepEqual(known.flow,
     { from: 'Quantification tables', tools: 'Downstream analysis tools', to: 'Differential expression' })
-  assert.equal(known.href, comparisonTabs({ sets: [qpda], comparison: qpda }, { view: 'home' })[0].href)
+  assert.equal(known.href, tab.href)
   assert.deepEqual(unknown,
     { id: 'future', label: 'New comparison', title: 'New comparison', description: 'Open comparison', flow: null, href: '#/overview?set=future' })
   assert.equal(homeTopics({ sets: [{ ...next, question: 'What next?' }], comparison: qpda })[0].description, 'What next?')
