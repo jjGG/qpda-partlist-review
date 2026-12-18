@@ -19,13 +19,14 @@ import pytest
 from qpda_partlist_review.cli import main
 from qpda_partlist_review.errors import QpdaError
 from qpda_partlist_review.export import export_data
+from qpda_partlist_review.feature_checks import resolve_check
 from qpda_partlist_review.features import Scan, scan_task, validate_scan
 from qpda_partlist_review.portable import release_tools
 from qpda_partlist_review.rounds import load_round
-from qpda_partlist_review.runner import RunRequest, run
+from qpda_partlist_review.runner import RunRequest, check_draft, run
 from qpda_partlist_review.site import stage_site
 from qpda_partlist_review.snapshot import write_snapshot
-from qpda_partlist_review.workflow import feature_targets
+from qpda_partlist_review.workflow import feature_adversary_targets, feature_targets
 from support import ALPHA_RUN, FAKE_HARNESS, REPO_ROOT, make_executable, replace_in
 
 PREFIX = "https://example.org/alpha/alphalib/blob/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/"
@@ -56,13 +57,25 @@ def test_consolidation_keeps_original_claims_and_rejects_changed_exports(tmp_pat
         report.parent.mkdir(parents=True)
         report.write_text(label)
         row = {"label": label, "scope": tool, "call": "f()", "evidence": CODE, "difference": "none"}
-        scan = {
+        scan: dict[str, object] = {
             "set_id": group,
             "tool": tool,
             "label": "reviewer",
             "report": report.name,
             "tables": {"new_features": [row]},
         }
+        if group == "data_import":
+            check = report.with_name("adversary.md")
+            check.write_text("A static check")
+            verdict = {
+                "verdict": "contradicted",
+                "reason": "A <gap>",
+                "correction": "No CSV",
+                "evidence": CODE,
+            }
+            scan["adversaries"] = [
+                {"label": "qwen", "report": check.name, "verdicts": {"new_features:1": verdict}}
+            ]
         folder = f"sets/{group}/"
         export = site / folder / "data/qpdac.json"
         export.parent.mkdir(parents=True)
@@ -79,6 +92,11 @@ def test_consolidation_keeps_original_claims_and_rejects_changed_exports(tmp_pat
     assert "rule_catalog_discovery" in html
     assert "An &lt;example&gt;" in html
     assert html.count("Saved report</a>") == 3
+    assert 'data-verdict="contradicted"' in html
+    assert 'data-relationship="cross-model"' in html
+    assert html.count('data-verdict="unchecked"') == 2
+    assert "A &lt;gap&gt;" in html
+    assert "No CSV" in html
     assert catalog.read_text() == "id\tlabel\tdescription\n"
     (site / "sets/qpda/data/qpdac.json").write_text("{}")
     failed = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
@@ -503,3 +521,112 @@ qpdac check-draft
         assert result.destination is not None
         assert (result.destination / "features.md").read_text() == answer.read_text()
         assert not (result.destination / ".qpdac-draft.json").exists()
+
+
+def _configure_checker(repo: Path, label: str) -> None:
+    with (repo / "config/review-grid.yaml").open("a") as f:
+        f.write(f"\nfeature_adversary: {label}\n")
+    skill = "skills/qpdac-feature-adversary"
+    shutil.copytree(REPO_ROOT / skill, repo / skill)
+    shutil.copy(REPO_ROOT / "prompts/qpda/feature_adversary.md", repo / "prompts")
+    (repo / "prompts/qpda").mkdir()
+    for name in ["feature_scan.md", "feature_adversary.md"]:
+        shutil.copy(repo / "prompts" / name, repo / "prompts/qpda")
+
+
+def test_feature_adversary(
+    repo: Path,
+    answer: Path,
+    scan: Scan,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    label = "pi-anthropic-claude-sonnet-4-5"
+    model = "anthropic/claude-sonnet-4-5"
+    config = {
+        "tools": ["alpha"],
+        "models": [{"harness": "pi", "model": model}],
+        "feature_adversary": label,
+    }
+    _configure_checker(repo, label)
+    assert not feature_adversary_targets(repo, config)
+    run(
+        repo,
+        RunRequest(
+            "alpha",
+            "features",
+            "claude-code",
+            "claude-opus-4-1",
+            scan_set="qpda",
+            workdir_base=tmp_path,
+        ),
+    )
+    report = repo / scan.folder / ALPHA_RUN.name / "features.md"
+    before = export_data(repo)
+    assert len(feature_adversary_targets(repo, config)) == 1
+    assert not feature_adversary_targets(repo, config | {"harnesses": ["codex"]})
+    args = ["--root", str(repo), "render-prompt", "alpha", "features", "--kind", "adversary"]
+    assert main(args) != 0
+    assert main([*args, "--report", str(report)]) == 0
+    assert "Check all 6 claims" in capsys.readouterr().out
+    with pytest.raises(QpdaError, match="configured"):
+        resolve_check(repo, scan, report, ALPHA_RUN.name)
+    with pytest.raises(QpdaError, match="Expected"):
+        resolve_check(repo, scan, answer, label)
+    task = resolve_check(repo, scan, report, label)
+    shutil.rmtree(repo / "prompts/qpda")
+    assert resolve_check(repo, scan, report, label) == task
+    assert not task.saved(repo)
+    valid = "".join(
+        json.dumps(
+            {
+                "claim": key,
+                "verdict": "confirmed",
+                "reason": "Source agrees",
+                "correction": "",
+                "evidence": CODE,
+            }
+        )
+        + "\n"
+        for key in task.claims
+    )
+    answer.write_text(valid)
+    monkeypatch.setenv("FAKE_REPORT_NAME", "adversary.md")
+    request = RunRequest(
+        "alpha",
+        "features",
+        "pi",
+        model,
+        scan_set="qpda",
+        kind="adversary",
+        report=report,
+        workdir_base=tmp_path,
+    )
+    result = run(repo, request)
+    assert "--no-builtin-tools" in result.command
+    assert check_draft(result.run_dir).name == "adversary.md"
+    assert not feature_adversary_targets(repo, config)
+    after = export_data(repo)
+    assert after["scores"] == before["scores"]
+    jsonschema.validate(
+        json.loads(json.dumps(after)),
+        json.loads((REPO_ROOT / "schema/qpdac.schema.json").read_text()),
+    )
+    check = task.saved(repo)[0]
+    assert len(check.verdicts) == 6
+    assert (stage_site(repo) / check.structural).is_file()
+    with ZipFile(write_snapshot(repo, tmp_path / "archive")) as archive:
+        assert check.report in archive.namelist()
+        assert check.structural in archive.namelist()
+    path = repo / check.structural
+    raw = path.read_bytes()
+    path.write_text("{}")
+    assert not task.saved(repo)
+    path.write_bytes(raw)
+    (repo / check.report).write_text("bad")
+    assert not task.saved(repo)
+    assert len(feature_adversary_targets(repo, config)) == 1
+    previous = report.read_text()
+    report.write_text(previous + "\n")
+    assert resolve_check(repo, scan, report, label).folder != task.folder

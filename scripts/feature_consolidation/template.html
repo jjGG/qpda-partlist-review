@@ -31,6 +31,7 @@ aside{margin:12px 15px;background:#fff7dd;padding:10px 14px;font-size:.94rem;bor
 section{padding:16px;border:1px solid #d8e1e7;border-radius:5px;font-size:.95rem;overflow-wrap:anywhere}
 h3{font-size:1.04rem;margin:.4em 0}
 code{background:#f4f6f8;color:#254a65;display:block;padding:9px;font-size:.85rem;white-space:pre-wrap}
+.claims section[data-verdict=contradicted]{border-left:4px solid #b53424}
 .meta{font-size:.83rem;color:#066257;font-weight:600}
 nav{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:.85rem;margin-top:14px}
 @media(max-width:680px){body{padding:15px 10px}label:first-child{flex-basis:100%}form{gap:7px;padding:9px}label{min-width:120px}summary{padding:9px;gap:9px}.tag{display:none}.claims{padding:7px}}
@@ -44,6 +45,8 @@ nav{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:.85rem;margin-top:14px}
 <form id="filters"><label>Search<input id="query" type="search" placeholder="Term, function or ID"></label>
 <label>Comparison<select id="sets"><option value="">All comparisons</option>@@SETS@@</select></label>
 <label>Tool<select id="tools"><option value="">All tools</option>@@TOOLS@@</select></label>
+<label>Verdict<select id="verdict"><option value="">Any verdict</option><option>contradicted</option><option>insufficient evidence</option><option>confirmed</option><option>unchecked</option></select></label>
+<label>Reviewer pairing<select id="relationship"><option value="">All checks</option><option>same-model</option><option>cross-model</option><option>unchecked</option></select></label>
 <label>Proposals<select id="kinds"><option value="">All groups</option><option value="group">Multiple</option><option value="single">Single</option></select></label>
 <button type="button" id="clear">Reset</button></form>
 <output id="total" aria-live="polite"></output>
@@ -56,7 +59,8 @@ function apply(){
   let count = 0, claims = 0
   for (const [r, text] of rows) {
     const d = r.dataset
-    const matches = d.members.split(' ').some(pair => ['sets','tools'].every((k,i) => !el(k).value || pair.split('/')[i] === el(k).value))
+    const matches = Array.from(r.querySelectorAll('section')).some(claim =>
+      ['sets','tools','verdict','relationship'].every(k => !el(k).value || claim.dataset[k] === el(k).value))
     r.hidden = !matches || (el('kinds').value && d.kind != el('kinds').value) || !words.every(word => text.includes(word))
     if(!r.hidden){count++; claims += Number(d.count)}
   }

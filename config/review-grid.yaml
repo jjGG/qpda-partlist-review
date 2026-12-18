@@ -31,6 +31,9 @@ harnesses: all
 # Adversary review of every report by the next model in `models` (needs at least two models).
 adversary: true
 
+# One static check per saved feature scan, including Qwen's own scans.
+feature_adversary: pi-local-qwen-qwen-qwen4-35b-a3b-fp8
+
 # Minutes after which a run is stopped and counted as failed.
 timeout_min: 45
 

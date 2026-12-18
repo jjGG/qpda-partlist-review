@@ -14,7 +14,7 @@ from qpda_partlist_review.errors import QpdaError
 
 WEB_ROOT = Path(__file__).parent / "viewer" / "web"
 CATALOG_FORMAT = 1
-WEB_FORMATS = (10,)
+WEB_FORMATS = (10, 11)
 
 _LAUNCHER = """\
 import sys

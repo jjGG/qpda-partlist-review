@@ -11,6 +11,7 @@ import re
 from collections import defaultdict
 from html import escape
 from pathlib import Path
+from typing import TypedDict
 
 # These are suggested aliases based on the Dec 17 scans. Each key preserves the
 # original set, tool and spelling. A new proposal stays separate unless its label
@@ -25,6 +26,14 @@ GROUPS = {
 ROOT = Path.cwd()
 SITE = ROOT / "build/site"
 OUT = ROOT / "build/feature-draft.html"
+
+
+class Check(TypedDict):
+    """Checked rows read from a verified export."""
+
+    label: str
+    report: str
+    verdicts: dict[str, dict[str, str]]
 
 
 def normalize(label: str) -> str:
@@ -55,13 +64,39 @@ def read_proposals() -> tuple[list[dict[str, str]], int]:
             ):
                 msg = f"Missing or misplaced report {report}"
                 raise ValueError(msg)
-            for row in scan["tables"]["new_features"]:
+            checks: list[Check] = scan.get("adversaries", [])
+            check = checks[0] if checks else None
+            checker = check["label"] if check else ""
+            relationship = (
+                "unchecked"
+                if not checker
+                else "same-model"
+                if checker == scan["label"]
+                else "cross-model"
+            )
+            checked = ""
+            if check:
+                parent = (ROOT / "output" / group).resolve()
+                path = (parent / check["report"]).resolve()
+                if not path.is_relative_to(parent) or not path.is_file():
+                    msg = f"Missing or misplaced check {path}"
+                    raise ValueError(msg)
+                checked = path.as_uri()
+            for i, row in enumerate(scan["tables"]["new_features"], 1):
+                result: dict[str, str] = check["verdicts"][f"new_features:{i}"] if check else {}
                 rows.append(
                     dict(
                         row,
                         group=group,
                         tool=scan["tool"],
                         reviewer=scan["label"],
+                        checker=checker,
+                        check=checked,
+                        relationship=relationship,
+                        verdict=result.get("verdict", "unchecked"),
+                        reason=result.get("reason", ""),
+                        correction=result.get("correction", ""),
+                        citations=result.get("evidence", ""),
                         report=report.as_uri(),
                     )
                 )
@@ -83,14 +118,31 @@ def show_claim(row: dict[str, str]) -> str:
         for i, url in enumerate(row["evidence"].split(), 1)
         if url.startswith("https://")
     )
+    status = "<p>Unchecked</p>"
+    if row["check"]:
+        sources = " ".join(
+            f'<a href="{escape(url)}" target="_blank" rel="noopener">Source {i}</a>'
+            for i, url in enumerate(row["citations"].split(), 1)
+            if url.startswith("https://")
+        )
+        status = (
+            f"<aside><b>{escape(row['verdict'])}</b> · {escape(row['relationship'])} · "
+            f"{escape(row['checker'])}<p>{escape(row['reason'])}</p>"
+            f"{escape(row['correction'])}"
+            f'<nav><a href="{escape(row["check"])}" target="_blank" rel="noopener">'
+            f"Static check</a> {sources}</nav></aside>"
+        )
     return (
-        f'<section><div class="meta">{GROUPS[row["group"]]} · {escape(row["tool"])} · '
+        f'<section data-verdict="{escape(row["verdict"])}" '
+        f'data-relationship="{escape(row["relationship"])}" '
+        f'data-sets="{escape(row["group"])}" data-tools="{escape(row["tool"])}">'
+        f'<div class="meta">{GROUPS[row["group"]]} · {escape(row["tool"])} · '
         f'<span title="{escape(reviewer)}">{escape(model)}</span></div>'
         f"<h3>{escape(row['label'])}</h3><p>{escape(row['scope'])}</p>"
         f"<code>{escape(row['call'])}</code>"
         f"<p><b>Nearest feature and difference</b> · {escape(row['difference'])}</p>"
         f'<nav><a href="{escape(row["report"])}" target="_blank" rel="noopener">'
-        f"Saved report</a> {links}</nav></section>"
+        f"Saved report</a> {links}</nav>{status}</section>"
     )
 
 
@@ -126,7 +178,6 @@ def main() -> None:
         name, note = headings[code]
         sets = sorted({x["group"] for x in items})
         packages = sorted({x["tool"] for x in items})
-        members = sorted({item["group"] + "/" + item["tool"] for item in items})
         refs = {
             token
             for row in items
@@ -155,7 +206,6 @@ def main() -> None:
         identifier = "candidate-" + hashlib.sha256(code.encode()).hexdigest()[:12]
         html = (
             f'<details class="candidate" id="{identifier}" '
-            f'data-members="{escape(" ".join(members))}" '
             f'data-kind="{kind}" data-count="{len(items)}">'
             f'<summary><span class="title">{escape(name)}'
             f"<small>{escape(', '.join(packages))} · "

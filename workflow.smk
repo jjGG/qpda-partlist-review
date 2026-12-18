@@ -13,6 +13,7 @@ from qpda_partlist_review.workflow import (
     default_review_targets,
     endpoint_slots,
     feature_targets,
+    feature_adversary_targets,
     local_label_pattern,
     review_targets,
     run_args,
@@ -87,6 +88,37 @@ rule feature_scan:
     shell:
         "{QPDAC} run {wildcards.tool:q} features --set {wildcards.set_id:q}"
         " {params.args} > {log:q} 2>&1"
+
+
+rule selected_feature_adversary:
+    input: lambda wc: feature_adversary_targets(ROOT, config)
+
+
+# The input is deliberately a parameter. A missing primary must never trigger discovery.
+SCAN = "reviews/{tool}/features/{set_id}/{revision}/{label}"
+CHECK = SCAN + "/adversary/{adv}/{check_id}"
+
+
+rule feature_adversary:
+    wildcard_constraints:
+        set_id="[a-z0-9_]+",
+        revision="[a-f0-9]{20}",
+        check_id="[a-f0-9]{20}",
+    output:
+        record=CHECK + "/run.json",
+        report=CHECK + "/adversary.md",
+        session=CHECK + "/session.jsonl",
+        prompt=CHECK + "/prompt.md",
+        structural=CHECK + "/structural.json",
+    params:
+        report=SCAN + "/features.md",
+        args=lambda wc: run_args(config, wc.adv),
+    resources:
+        qwen=lambda wc: endpoint_slots(config, wc.adv, "qwen"),
+    log: "logs/feature-adversary/{set_id}/{tool}/{revision}/{label}/{adv}/{check_id}.log"
+    shell:
+        "{QPDAC} run {wildcards.tool:q} features --set {wildcards.set_id:q} --kind adversary"
+        " --report {params.report:q} {params.args} > {log:q} 2>&1"
 
 
 rule selected_profile:

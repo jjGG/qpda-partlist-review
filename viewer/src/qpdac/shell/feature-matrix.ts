@@ -1,5 +1,6 @@
 import { html, nothing, render } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
+import { checkDetails, checkSummary } from '../render/feature-check.js'
 import { reportPage } from '../links.js'
 import { featureCell } from '../projections/catalog.js'
 import type { CatalogFeature, CatalogSection, FeatureCell, FeatureEvidence } from '../projections/catalog.js'
@@ -8,7 +9,7 @@ import type { Export, Feature, Section, Tool } from '../types.js'
 
 const marks = { found: '✓', 'not found': '·', unclear: '?', missing: '—', 'out of scope': 'N/A' }
 
-function reviewEvidence ({ reviewer, review, finding, links }: FeatureEvidence): TemplateResult {
+function reviewEvidence ({ reviewer, review, finding, links, check }: FeatureEvidence): TemplateResult {
   return html`<li>
     <strong>${reviewer}</strong> · ${finding.status}
     ${finding.false_claim ? html`<strong class="challenge">Challenged by a cross-check</strong>` : nothing}
@@ -21,6 +22,7 @@ function reviewEvidence ({ reviewer, review, finding, links }: FeatureEvidence):
           ? `Search [${i + 1}]` : ['Source', 'Documentation'][i] ?? 'Test'}</a>` : nothing)}
       ${review.adversaries.map(check => html`<a href=${reportPage(check.report)} target="_blank">Cross-check</a>`)}
     </div>
+    ${checkDetails(check)}
   </li>`
 }
 
@@ -41,17 +43,19 @@ function matrixEntry (data: Export, section: Section, entry: CatalogFeature, too
   const { feature } = entry
   const cell = featureCell(data, section, feature, tool)
   const mark = marks[cell.status]
-  const label = `${tool.title}, ${feature.label}, ${cell.status}${cell.contested ? ', disputed finding' : ''}`
+  const uncertain = cell.evidence.some(e => e.check?.verdict === 'insufficient evidence')
+  const label = `${tool.title}, ${feature.label}, ${cell.status}${cell.contested ? ', disputed finding' : ''}${uncertain ? ', insufficient evidence' : ''}`
   const findings = html`<strong class="finding-header">${tool.title}</strong>
-    ${cell.evidence.map(({ reviewer, finding }) => html`<span class="detail-line"><b>${reviewer}</b> ${finding.status}
+    ${cell.evidence.map(({ reviewer, finding, check }) => html`<span class="detail-line"><b>${reviewer}</b> ${finding.status}
       ${finding.false_claim ? ' · Challenged by a cross-check' : nothing}
       ${finding.implementation ? html`<span class="finding-detail">${finding.implementation}</span>` : nothing}
-      ${finding.note ? html`<span class="finding-detail">${finding.note}</span>` : nothing}</span>`)}
+      ${finding.note ? html`<span class="finding-detail">${finding.note}</span>` : nothing}
+      ${check !== undefined ? html`<span class="finding-detail">${checkSummary(check)}</span>` : nothing}</span>`)}
     <span class="detail-line">Select the cell for reports and sources.</span>`
   return html`<td data-status=${cell.status} class=${cell.contested ? 'contested' : ''}>
     ${cell.evidence.length
       ? featureHint(entry, html`<button type="button" aria-haspopup="dialog" aria-label=${label}
-          @click=${(event: Event) => { showEvidence(event, tool, feature, cell) }}>${mark}${cell.contested ? html`<sup>!</sup>` : nothing}</button>`, findings)
+          @click=${(event: Event) => { showEvidence(event, tool, feature, cell) }}>${mark}${cell.contested ? html`<sup>!</sup>` : nothing}${uncertain ? html`<sup>?</sup>` : nothing}</button>`, findings)
       : html`<span title=${cell.status} aria-label=${cell.status}>${mark}</span>`}
   </td>`
 }
@@ -68,6 +72,7 @@ export function featureMatrix (data: Export, groups: CatalogSection[]): Template
       <span class="disputed">Disputed method</span>
       <span class="unsafe">Unsafe method</span>
       <span><b class="challenge">!</b> Conflicting findings or challenged evidence</span>
+      <span><b><sup>?</sup></b> Insufficient evidence in a static check</span>
       <span>Hover over a feature for its definition or a cell for reviewer findings. Select a cell for evidence.</span>
     </div>
     <div class="feature-grid" role="region" aria-label="Features by tool" tabindex="0">

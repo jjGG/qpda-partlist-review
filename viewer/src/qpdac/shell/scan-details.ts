@@ -1,6 +1,7 @@
 import { html, nothing } from '../../shared/lit.js'
 import { reportPage } from '../links.js'
-import { proposals, queryWords, searchText } from '../projections/catalog.js'
+import { checkDetails } from '../render/feature-check.js'
+import { proposals, queryWords, searchText, scanCheck } from '../projections/catalog.js'
 import type { Export, FeatureScan } from '../types.js'
 
 function evidence (scan: FeatureScan, urls: string) {
@@ -13,6 +14,9 @@ function evidence (scan: FeatureScan, urls: string) {
 export function scanDetails (data: Export, query: string) {
   const scans = data.feature_scans ?? []
   if (!scans.length) return nothing
+  const checked = scans.filter(scan => scan.adversaries?.length)
+  const verdicts = checked.flatMap(scan => Object.values(scan.adversaries![0].verdicts))
+  const total = scans.reduce((n, scan) => n + scan.tables.public_api.length + scan.tables.features.length + scan.tables.new_features.length, 0)
   const words = queryWords(query)
   const interfaces = scans.flatMap(scan => scan.tables.public_api
     .filter(row => words.every(word => searchText([scan.tool, row.component, row.language, row.call, row.clarity, row.interface].join(' ')).includes(word)))
@@ -20,14 +24,19 @@ export function scanDetails (data: Export, query: string) {
   const groups = proposals(data, query)
   const reviewer = (scan: FeatureScan) => data.reviewers.find(r => r.label === scan.label)?.model ?? scan.label
   return html`
+    <p><strong>Static checks</strong> · ${checked.length}/${scans.length} scans · ${verdicts.length}/${total} claims ·
+      ${verdicts.filter(v => v.verdict === 'contradicted').length} contradicted ·
+      ${verdicts.filter(v => v.verdict === 'insufficient evidence').length} with insufficient evidence.
+      Checks leave original findings and chapter scores unchanged.</p>
     <details class="catalog-section">
       <summary>Public interfaces · ${interfaces.length} ${interfaces.length === 1 ? 'finding' : 'findings'} from ${scans.length} ${scans.length === 1 ? 'scan' : 'scans'}</summary>
       <div class="table-scroll"><table class="plain">
-        <thead><tr><th>Tool</th><th>Component</th><th>Interface</th><th>Supported call</th><th>Clarity</th><th>Reviewer</th></tr></thead>
+        <thead><tr><th>Tool</th><th>Component</th><th>Interface</th><th>Supported call</th><th>Clarity</th><th>Reviewer</th><th>Static check</th></tr></thead>
         <tbody>${interfaces.map(({ scan, row }) => html`<tr>
           <th scope="row">${scan.tool}</th><td>${row.component} · ${row.language}</td>
           <td>${row.interface}</td><td><code>${row.call}</code></td><td>${row.clarity}</td>
           <td>${reviewer(scan)}<br>${evidence(scan, row.evidence)}</td>
+          <td>${checkDetails(scanCheck(data, scan, 'public_api', scan.tables.public_api.indexOf(row)))}</td>
         </tr>`)}</tbody>
       </table></div>
     </details>
@@ -40,6 +49,7 @@ export function scanDetails (data: Export, query: string) {
           <strong>${scan.tool}</strong> · ${reviewer(scan)} · <code>${row.call}</code>
           <p>${row.scope}</p>${row.difference !== 'none' ? html`<p>${row.difference}</p>` : nothing}
           ${evidence(scan, row.evidence)}
+          ${checkDetails(scanCheck(data, scan, 'new_features', scan.tables.new_features.indexOf(row)))}
         </li>`)}</ul>
       </details>`)}
     </details>

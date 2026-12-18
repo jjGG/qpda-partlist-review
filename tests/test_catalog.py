@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 from typing import TYPE_CHECKING
+from zipfile import ZipFile
 
 import jsonschema
 import pytest
 
+from qpda_partlist_review.bundle import sha256
 from qpda_partlist_review.catalog import catalog, check_id, entry, write_json
 from qpda_partlist_review.errors import QpdaError
 from support import REPO_ROOT
@@ -60,3 +62,49 @@ def test_public_catalog(tmp_path: Path) -> None:
     )
     with pytest.raises(QpdaError, match="Missing evidence"):
         entry(tmp_path, "qpda", "sets/qpda/", verify=True)
+
+
+def test_feature_evidence(tmp_path: Path) -> None:
+    directory = tmp_path / "docs/reviews/tool"
+    data: dict[str, object] = {
+        "format": 11,
+        "sets": [{"id": "qpda", "title": "Proteomics"}],
+        "reviews": [],
+        "feature_scans": [
+            {
+                "report": "reviews/tool/features.md",
+                "adversaries": [{"report": "reviews/tool/adversary/check/adversary.md"}],
+            }
+        ],
+    }
+    export = tmp_path / "data/qpdac.json"
+    write_json(export, data)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.html").touch()
+    path = tmp_path / "rounds/qpdac-reviews-check.zip"
+    write_json(path.with_suffix(".json"), data)
+    with ZipFile(path, "w") as archive:
+        archive.write(export, "qpdac.json")
+    write_json(
+        path.parent / "versions.json",
+        [
+            {
+                "current": True,
+                "release": 1,
+                "zip": path.name,
+                "sha256": sha256(path),
+                "json": path.with_suffix(".json").name,
+            }
+        ],
+    )
+    with pytest.raises(QpdaError, match="Missing structural"):
+        entry(tmp_path, "qpda", "sets/qpda/", verify=True)
+    for name in (
+        "features/index.html",
+        "adversary/check/structural.json",
+        "adversary/check/adversary/index.html",
+    ):
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    entry(tmp_path, "qpda", "sets/qpda/", verify=True)

@@ -20,11 +20,13 @@ from qpda_partlist_review.errors import QpdaError
 if TYPE_CHECKING:
     from pathlib import Path
 
-_FORMATS = {1: "format-1", 10: "web"}
+_FORMATS = {1: "format-1", 10: "web", 11: "web"}
 _HTML = "text/html; charset=utf-8"
 _TEXT = "text/plain; charset=utf-8"
 _ROUTES = dict[str, tuple[str, Callable[[], bytes]]]
 _EVIDENCE = re.compile(
+    r"reviews/[\w.-]+/features/[\w-]+/[a-f0-9]{20}/[\w.-]+/adversary/[\w.-]+/[a-f0-9]{20}/"
+    r"(?:adversary\.md|structural\.json|prompt\.md|session\.jsonl|run\.json)|"
     r"reviews/[\w.-]+/(?:features/[\w-]+/[a-f0-9]{20}/[\w.-]+/|(?:[\w.-]+/){2}(?:adversary/[\w.-]+/)?)"
     r"(?:report\.md|features\.md|adversary\.md|prompt\.md|session\.jsonl|run\.json)"
 )
@@ -88,7 +90,8 @@ def _evidence(routes: _ROUTES, base: str, archive: ZipFile) -> None:
             routes[url] = _HTML, partial(_report, archive, name)
             reports.append(f'<li><a href="{url}">{escape(name)}</a></li>')
         else:
-            routes[path.replace("prompt.md", "prompt.txt")] = _TEXT, partial(_read, archive, name)
+            mime = "application/json" if name.endswith("structural.json") else _TEXT
+            routes[path.replace("prompt.md", "prompt.txt")] = mime, partial(_read, archive, name)
     body = (
         f'<a href="{base}">Comparison</a> · <a href="/">Local releases</a>'
         "<p>This list includes all archived reports, even those omitted from the scores.</p>"

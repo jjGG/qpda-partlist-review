@@ -41,6 +41,16 @@ export interface FeatureEvidence {
   review: Pick<Review, 'report' | 'adversaries'>
   finding: Finding
   links?: string[]
+  check?: ReturnType<typeof scanCheck>
+}
+
+export function scanCheck (data: Export, scan: FeatureScan, table: keyof FeatureScan['tables'], index: number) {
+  const check = scan.adversaries?.[0]
+  const result = check?.verdicts[`${table}:${index + 1}`]
+  if (!check || !result) return null
+  const checker = data.reviewers.find(r => r.label === check.label)?.model ?? check.label
+  const relationship = check.label === scan.label ? 'same-model' : 'cross-model'
+  return { ...result, checker, relationship, report: check.report }
 }
 
 export function proposals (data: Export, query: string) {
@@ -85,6 +95,7 @@ export function featureCell (data: Export, section: Section, feature: Feature, t
     const { note, links } = scanEvidence(row)
     evidence.push({
       reviewer: data.reviewers.find(r => r.label === scan.label)?.model ?? scan.label,
+      check: scanCheck(data, scan, 'features', scan.tables.features.indexOf(row)),
       review: { report: scan.report, adversaries: [] }, links,
       finding: {
         label: feature.label, status: row.status, name: null, proposed: false, false_claim: false,
@@ -103,7 +114,7 @@ export function featureCell (data: Export, section: Section, feature: Feature, t
   }
   const statuses = new Set(evidence.map(e => e.finding.status))
   const contested = (statuses.has('found') && statuses.has('not found')) ||
-    evidence.some(e => e.finding.false_claim)
+    evidence.some(e => e.finding.false_claim || e.check?.verdict === 'contradicted')
   const status = statuses.has('found') ? 'found' : statuses.has('unclear') ? 'unclear'
     : statuses.has('not found') ? 'not found' : 'missing'
   return { status, contested, evidence }

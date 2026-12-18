@@ -29,6 +29,14 @@ from qpda_partlist_review.check import FEATURES_FILE, PROMPT_FILE, SESSION_FILE,
 from qpda_partlist_review.citations import check_report_citations
 from qpda_partlist_review.clones import Clone, clone_tool, copy_sources
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.feature_checks import (
+    EXTENSION,
+    STRUCTURAL,
+    FeatureCheck,
+    configured_checker,
+    resolve_check,
+    validate_check,
+)
 from qpda_partlist_review.features import Scan, scan_task, validate_scan
 from qpda_partlist_review.fields import as_mapping, mapping, mappings, optional_text, text
 from qpda_partlist_review.partlist import load_partlist
@@ -154,7 +162,7 @@ class _PreparedRun:
     """A run whose harness has finished, as :func:`_collect` picks up its outputs."""
 
     clones: tuple[Clone, ...]
-    checked: tuple[Review, bool] | None
+    checked: tuple[Review, bool] | FeatureCheck | None
     run_dir: Path
     destination: Path
     codex_home: Path
@@ -565,6 +573,56 @@ def _destination(
     return destination, report
 
 
+def _prepare_inputs(
+    root: Path, request: RunRequest
+) -> tuple[
+    Scan | None, tuple[Review, bool] | FeatureCheck | None, tuple[Clone, ...], str, Path, Path
+]:
+    """Stage pinned sources and the task in a fresh, private directory."""
+    tool, run_id = request.tool, request.run_id
+    label = run_label(request.harness, request.model)
+    scan = scan_task(root, request.scan_set, tool) if request.scan_set else None
+    check = None
+    if scan and request.kind == "adversary" and request.report:
+        report = request.report.resolve()
+        check = resolve_check(root, scan, report, label)
+        destination = root / check.folder
+    else:
+        destination, report = _destination(root, request, label, scan)
+    marker = RUN_INFO_FILE if scan else SESSION_FILE
+    if request.execute and not request.force and (destination / marker).is_file():
+        msg = (
+            f"{destination} holds a session, which git does not keep; archive the round with "
+            "`qpdac snapshot`, then pass --force to replace it"
+        )
+        raise QpdaError(msg)
+    if scan:
+        commits = {(c.repository, c.version): c.commit for c in scan.pins}
+        clones = clone_tool(root, tool, scan.entry.components, commits=commits)
+        prompt = scan.prompt
+    else:
+        clones = _run_sources(root, request, report)
+        prompt = render_prompt(
+            root, request.kind, tool, run_id, None if report is None else report.parent
+        )
+    checked = check or (_checked_review(root, report) if report else None)
+    base = Path(tempfile.gettempdir()) if request.workdir_base is None else request.workdir_base
+    run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
+    run_dir.mkdir(parents=True)
+    copy_sources(root, tool, clones, run_dir)
+    _prepare_draft(run_dir, root, request, clones, report)
+    if check and scan:
+        structural = check.structure(root, run_dir / "src")
+        prompt = check.prompt(structural)
+        (run_dir / STRUCTURAL).write_text(structural, encoding="utf-8")
+        (run_dir / "claims.jsonl").write_text(
+            "".join(json.dumps({"claim": k, **v}) + "\n" for k, v in check.claims.items()),
+            encoding="utf-8",
+        )
+        (run_dir / "scan.md").write_text(scan.prompt, encoding="utf-8")
+    return scan, checked, clones, prompt, run_dir, destination
+
+
 def run(
     root: Path,
     request: RunRequest,
@@ -607,34 +665,12 @@ def run(
             "for claude-code only"
         )
         raise QpdaError(msg)
-    label = run_label(harness, model)
-    scan = scan_task(root, request.scan_set, tool) if request.scan_set else None
-    destination, report = _destination(root, request, label, scan)
-    marker = RUN_INFO_FILE if scan else SESSION_FILE
-    if request.execute and not request.force and (destination / marker).is_file():
-        msg = (
-            f"{destination} holds a session, which git does not keep; archive the round with "
-            "`qpdac snapshot`, then pass --force to replace it"
-        )
-        raise QpdaError(msg)
-    if scan:
-        commits = {(c.repository, c.version): c.commit for c in scan.pins}
-        clones = clone_tool(root, tool, scan.entry.components, commits=commits)
-        prompt = scan.prompt
-    else:
-        clones = _run_sources(root, request, report)
-        prompt = render_prompt(
-            root, request.kind, tool, run_id, None if report is None else report.parent
-        )
-    checked = _checked_review(root, report) if report else None
-    base = Path(tempfile.gettempdir()) if request.workdir_base is None else request.workdir_base
-    run_dir = base / f"qpda-run-{uuid.uuid4().hex}"
-    run_dir.mkdir(parents=True)
-    copy_sources(root, tool, clones, run_dir)
-    _prepare_draft(run_dir, root, request, clones, report)
+    scan, checked, clones, prompt, run_dir, destination = _prepare_inputs(root, request)
     agent_dir = pi_agent_dir_default() if request.pi_agent_dir is None else request.pi_agent_dir
     home = codex_home_default() if request.codex_home is None else request.codex_home
     command = _command(harness, model, prompt, run_dir, agent_dir, effort)
+    if isinstance(checked, FeatureCheck):
+        command[1:1] = ["--no-builtin-tools", "-e", str((root / EXTENSION).resolve())]
     if not request.execute:
         return RunResult(run_dir=run_dir, command=tuple(command), destination=None)
     if not scan:
@@ -665,11 +701,15 @@ def run(
         skill_commit=skill_commit,
         skill_dirty=skill_dirty,
         effort=effort,
-        standards_only=not scan and not (checked and checked[0].feature_labels_to_check()),
+        standards_only=not scan
+        and not (isinstance(checked, tuple) and checked[0].feature_labels_to_check()),
     )
     if scan and info.prompt_check != "passed":
         msg = "Feature scan session does not match the rendered prompt"
         raise QpdaError(msg)
+    if isinstance(checked, FeatureCheck):
+        shutil.copyfile(run_dir / STRUCTURAL, destination / STRUCTURAL)
+        validate_check(destination / ADVERSARY_FILE, clones, checked.claims, run_dir / "src")
     write_run_info(destination / RUN_INFO_FILE, info)
     return RunResult(run_dir=run_dir, command=tuple(command), destination=destination)
 
@@ -770,7 +810,13 @@ def check_draft(run_dir: Path) -> Path:
     scan_set = optional_text(data, "scan_set", path.name)
     report = optional_text(data, "report", path.name)
     scan = scan_task(root, scan_set, tool) if scan_set else None
-    checked = _checked_review(root, Path(report)) if report else None
+    checked = (
+        resolve_check(root, scan, Path(report), configured_checker(root))
+        if scan and report
+        else _checked_review(root, Path(report))
+        if report
+        else None
+    )
     clones = tuple(
         Clone(
             text(pin, "name", where),
@@ -792,17 +838,19 @@ def _validate_output(
     tool: str,
     run_id: str,
     clones: tuple[Clone, ...],
-    checked: tuple[Review, bool] | None,
+    checked: tuple[Review, bool] | FeatureCheck | None,
     scan: Scan | None,
 ) -> Path:
     """Run the same checks on the agent's draft and on the final submission."""
-    name = FEATURES_FILE if scan else REPORT_FILE if checked is None else ADVERSARY_FILE
+    name = ADVERSARY_FILE if checked else FEATURES_FILE if scan else REPORT_FILE
     produced = run_dir / name
     if produced.is_symlink() or not produced.is_file():
         msg = f"{run_dir}: the harness wrote no {name}; see {run_dir / HARNESS_LOG}"
         raise QpdaError(msg)
     partlist = load_partlist(root)
-    if scan:
+    if isinstance(checked, FeatureCheck):
+        validate_check(produced, clones, checked.claims, run_dir / "src")
+    elif scan:
         validate_scan(scan, produced, run_dir / "src")
     elif checked is None:
         review = load_review(produced, partlist)

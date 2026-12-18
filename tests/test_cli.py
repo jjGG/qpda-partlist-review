@@ -182,6 +182,10 @@ def test_dry_run(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str])
         (["all", "--dry-run"], ["-j", "1", "--dry-run"]),
         (["review"], ["-j", "6"]),
         (["adversary"], ["-j", "6"]),
+        (
+            ["feature-adversary", "--tools", "alpha,beta"],
+            ["--rerun-incomplete", "--forceall", "-j", "6"],
+        ),
         (["profile"], ["-j", "1"]),
     ],
 )
@@ -201,13 +205,14 @@ def test_grid_runs_the_requested_stage(
             "snakemake",
             "-s",
             "workflow.smk",
-            "all" if arguments[0] == "all" else f"selected_{arguments[0]}",
+            "all" if arguments[0] == "all" else f"selected_{arguments[0].replace('-', '_')}",
             "--keep-going",
             *options,
             "--resources",
             "qwen=2",
             "deepseek=2",
             "codex=2",
+            *(["--config", 'tools=["alpha", "beta"]'] if "--tools" in arguments else []),
         ]
         return subprocess.CompletedProcess(command, 1)
 

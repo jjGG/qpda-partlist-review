@@ -7,15 +7,39 @@
   "additionalProperties": false,
   "required": ["format", "title", "repository", "build", "standards_source", "chapters", "sections", "standards", "runs", "tables", "vocabularies", "models", "tools", "prompts", "reviews", "scores", "sets", "reviewers", "issues"],
   "properties": {
-    "format": { "const": 10 },
+    "format": { "const": 11 },
     "feature_scans": {
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false,
-        "required": ["set_id", "tool", "label", "report", "tables"],
+        "required": ["set_id", "tool", "label", "report", "tables", "adversaries"],
         "properties": {
           "set_id": {"type": "string"}, "tool": {"type": "string"},
           "label": {"type": "string"}, "report": {"type": "string"},
+          "adversaries": {
+            "type": "array", "maxItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false,
+              "required": ["label", "report", "structural", "verdicts"],
+              "properties": {
+                "label": {"type": "string"}, "report": {"type": "string"}, "structural": {"type": "string"},
+                "verdicts": {
+                  "type": "object", "additionalProperties": false,
+                  "patternProperties": {
+                    "^(public_api|features|new_features):[1-9][0-9]*$": {
+                      "type": "object", "additionalProperties": false,
+                      "required": ["verdict", "reason", "correction", "evidence"],
+                      "properties": {
+                        "verdict": {"enum": ["confirmed", "contradicted", "insufficient evidence"]},
+                        "reason": {"type": "string", "minLength": 1}, "correction": {"type": "string"},
+                        "evidence": {"type": "string", "minLength": 1}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "tables": {
             "type": "object", "required": ["public_api", "features", "new_features"],
             "additionalProperties": false,

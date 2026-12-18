@@ -22,7 +22,6 @@ from qpda_partlist_review.sets import load_registry
 if TYPE_CHECKING:
     from qpda_partlist_review.partlist import Feature, Partlist
     from qpda_partlist_review.rounds import Identity, Round
-    from qpda_partlist_review.sets import ComparisonSet
     from qpda_partlist_review.tools import ToolEntry
 
 type Row = dict[str, str]
@@ -68,47 +67,6 @@ class Scan:
             msg = f"{folder}: feature scan prompt mismatch"
             raise QpdaError(msg)
         return validate_scan(self, folder / FEATURES_FILE)
-
-
-@dataclass(frozen=True)
-class ScanResult:
-    """A complete scan for this revision, kept separate from scored review runs."""
-
-    set_id: str
-    tool: str
-    label: str
-    report: str
-    tables: Tables
-
-
-def completed_scans(
-    root: Path, groups: tuple[ComparisonSet, ...], manifest: Round
-) -> list[ScanResult]:
-    """Use only current, verified scans. Ignore partial writes and older input revisions."""
-    results: list[ScanResult] = []
-    for group in groups:
-        tools = [
-            member.tool
-            for member in group.members
-            if (root / "reviews" / member.tool / "features" / group.id).is_dir()
-        ]
-        if not tools:
-            continue
-        for task in scan_tasks(root, group.id, tools):
-            for label, reviewer in manifest.reviewers.items():
-                folder = task.folder / label
-                if reviewer.primary and (root / folder / "run.json").is_file():
-                    tables = task.read(root / folder, reviewer)
-                    results.append(
-                        ScanResult(
-                            group.id,
-                            task.entry.tool,
-                            label,
-                            (folder / FEATURES_FILE).as_posix(),
-                            tables,
-                        )
-                    )
-    return results
 
 
 def feature_scope(book: Partlist, set_id: str) -> dict[str, list[str]]:

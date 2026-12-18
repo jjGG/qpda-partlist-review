@@ -60,6 +60,7 @@ def write_snapshot(root: Path, folder: Path, now: datetime | None = None) -> Pat
         for tool in tool_ids(root)
         for path in (root / REVIEWS_DIR / tool).rglob("*.md")
         if path.name in (REPORT_FILE, ADVERSARY_FILE)
+        and path.relative_to(root / REVIEWS_DIR).parts[1] != "features"
     )
     missing = [
         str(run.relative_to(root))
@@ -78,13 +79,17 @@ def _evidence_paths(root: Path, data: Json) -> set[Path]:
         Path(text(row, "report", where))
         for row, where in mappings(data, "supplementary", EXPORT_FILE, optional=True)
     ]
+    paths: set[Path] = set()
     for scan, where in mappings(data, "feature_scans", EXPORT_FILE, optional=True):
         reports.append(Path(text(scan, "report", where)))
+        for check, location in mappings(scan, "adversaries", where, optional=True):
+            path = Path(text(check, "report", location))
+            reports.append(path)
+            paths.add(path.with_name("structural.json"))
     for row, where in mappings(data, "reviews", EXPORT_FILE):
         reports.append(Path(text(row, "report", where)))
         for check, location in mappings(row, "adversaries", where):
             reports.append(Path(text(check, "report", location)))
-    paths: set[Path] = set()
     for path in reports:
         folder = root / path.parent
         shared = (folder / SHARED_FILE).is_file() and not (folder / SESSION_FILE).exists()

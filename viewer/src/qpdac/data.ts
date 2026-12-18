@@ -1,7 +1,7 @@
 import type { Export } from './types.js'
 import type { PublishedSet } from './directory.js'
 
-export const EXPORT_FORMAT = 10
+export const EXPORT_FORMAT = 11
 
 /** Standalone exports and portable archives do not require the public catalog. */
 export function exportUrl (set?: PublishedSet): string {
@@ -20,7 +20,7 @@ export async function loadExport (url: string, set?: PublishedSet): Promise<Expo
     }
   }
   const data = JSON.parse(new TextDecoder().decode(bytes)) as Export
-  if (data.format !== EXPORT_FORMAT || (set && data.format !== set.format)) {
+  if (![10, EXPORT_FORMAT].includes(data.format) || (set && data.format !== set.format)) {
     throw new Error(`Export format ${String(data.format)} is incompatible with this viewer`)
   }
   if (set && !data.sets.some(s => s.id === set.id)) throw new Error(`Missing comparison ${set.id}`)

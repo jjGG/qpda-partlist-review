@@ -29,7 +29,7 @@ def test_viewer_artifact(
     with ZipFile(artifact) as archive:
         manifest = json.loads(archive.read("viewer.json"))
         assert manifest["commit"] == commit
-        assert manifest["formats"] == list(WEB_FORMATS) == [EXPORT_FORMAT]
+        assert manifest["formats"] == list(WEB_FORMATS) == [10, EXPORT_FORMAT]
         assert b"data-viewer=" in archive.read("index.html")
         assert set(archive.namelist()) == {"viewer.json", *manifest["files"]}
         assert not any(name.startswith("sets/") for name in archive.namelist())

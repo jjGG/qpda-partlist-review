@@ -13,7 +13,7 @@ FROM ${PYTHON_IMAGE}
 ARG PI_VERSION=1.8.0
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git make rsync unzip \
+    && apt-get install -y --no-install-recommends ca-certificates git make rsync unzip r-base-core \
     && rm -rf /var/lib/apt/lists/*
 
 # Node from the official image; pi needs Node >= 22.19.
@@ -33,4 +33,4 @@ ENV UV_PYTHON_DOWNLOADS=never \
     PI_OFFLINE=1
 
 COPY --chmod=755 docker/prepare_pi.py /usr/local/bin/qpdac-prepare-pi
-RUN pi --version && uv --version && python3 --version && qpdac-prepare-pi --check
+RUN Rscript --version && pi --version && uv --version && python3 --version && qpdac-prepare-pi --check

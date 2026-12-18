@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shlex
@@ -65,6 +66,7 @@ from qpda_partlist_review.api import (
     write_review_zip,
     write_snapshot,
 )
+from qpda_partlist_review.feature_checks import configured_checker, resolve_check
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
@@ -121,14 +123,22 @@ def _render_prompt(
         tool: Tool id.
         run_id: Run id from config/runs.tsv or features for an independent scan.
         kind: Prompt to render.
-        report: The checked report.md for an adversary prompt.
+        report: The primary report.md or features.md for an adversary prompt.
         set_id: Comparison id.
         root: Repository root: ``--root`` or the nearest checkout.
     """
     reviewed = None if report is None else report.resolve().parent
     with _workspace(root, set_id) as work:
         if run_id == "features":
-            sys.stdout.write(scan_task(work, selected_sets(work, set_id)[0], tool).prompt)
+            task = scan_task(work, selected_sets(work, set_id)[0], tool)
+            if kind == "adversary":
+                if not report:
+                    msg = "Supply the feature scan with --report"
+                    raise QpdaError(msg)
+                check = resolve_check(work, task, report, configured_checker(work))
+                sys.stdout.write(check.prompt(check.structure(work, work / "clones" / tool)))
+            else:
+                sys.stdout.write(task.prompt)
         else:
             sys.stdout.write(render_prompt(work, kind, tool, run_id, reviewed))
     return 0
@@ -267,11 +277,12 @@ def _gemini(
 
 @app.command(name="grid")
 def _grid(
-    stage: Literal["review", "adversary", "features", "profile", "all"],
+    stage: Literal["review", "adversary", "features", "feature-adversary", "profile", "all"],
     /,
     *,
     set_id: SetOption = None,
     dry_run: bool = False,
+    tools: str | None = None,
     root: RepositoryRoot,
 ) -> int:
     """Run a stage of the full Snakemake review grid.
@@ -280,28 +291,48 @@ def _grid(
         stage: Stage at which to stop, or all to build the full grid and site.
         set_id: Comparison id or all. The site always includes every set.
         dry_run: List jobs without running them.
+        tools: Comma-separated tool IDs to select for a pilot.
         root: Repository root: ``--root`` or the nearest checkout.
     """
     if set_id:
         load_registry(root).select(set_id)
     return _run_grid(
-        root, stage, set_id, dry_run=dry_run, jobs=6, harnesses=os.environ.get("HARNESSES")
+        root,
+        stage,
+        set_id,
+        dry_run=dry_run,
+        jobs=6,
+        harnesses=os.environ.get("HARNESSES"),
+        tools=tools,
     )
 
 
 def _run_grid(
-    root: Path, stage: str, set_id: str | None, *, dry_run: bool, jobs: int, harnesses: str | None
+    root: Path,
+    stage: str,
+    set_id: str | None,
+    *,
+    dry_run: bool,
+    jobs: int,
+    harnesses: str | None,
+    tools: str | None = None,
 ) -> int:
     """Run the requested stage of the shared Snakemake workflow."""
-    target = "all" if stage == "all" else f"selected_{stage}"
+    target = "all" if stage == "all" else f"selected_{stage.replace('-', '_')}"
     command = [sys.executable, "-m", "snakemake", "-s", "workflow.smk", target, "--keep-going"]
-    if stage == "features":
+    if stage in {"features", "feature-adversary"}:
         command.append("--rerun-incomplete")
+    if stage == "feature-adversary":
+        # Only invalid or absent checks enter this stage. A corrupt run may
+        # still have all five output paths, so file existence cannot decide reuse.
+        command.append("--forceall")
     command.extend(["-j", "1" if dry_run or stage == "profile" else str(jobs)])
     if dry_run:
         command.append("--dry-run")
     command.extend(["--resources", "qwen=2", "deepseek=2", "codex=2"])
     settings: list[str] = []
+    if tools:
+        settings.append("tools=" + json.dumps([t.strip() for t in tools.split(",")]))
     if harnesses:
         settings.append(f"harnesses={harnesses}")
     if set_id:
@@ -339,7 +370,7 @@ def _run(  # noqa: PLR0913 (one parameter per `qpdac run` option)
         harness: Review harness.
         model: Model id. For pi, use <provider>/<model id>.
         kind: Review to run.
-        report: The checked report.md for an adversary run.
+        report: The primary report.md or features.md for an adversary run.
         set_id: Comparison id.
         workdir_base: Parent folder for the run directory.
         pi_agent_dir: pi agent folder. Defaults to ~/.pi/agent.

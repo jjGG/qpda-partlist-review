@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from qpda_partlist_review.assemble import has_evidence, load_comparison
 from qpda_partlist_review.errors import QpdaError
+from qpda_partlist_review.feature_checks import feature_check
 from qpda_partlist_review.features import scan_tasks
 from qpda_partlist_review.fields import integer, mapping, read_yaml, text
 from qpda_partlist_review.rounds import ROUND, Identity, read_round
@@ -243,6 +244,25 @@ def feature_targets(root: Path, config: dict[str, Any]) -> list[str]:
                 else:
                     pending.append((folder / "run.json").as_posix())
     return pending
+
+
+def feature_adversary_targets(root: Path, config: dict[str, Any]) -> list[str]:
+    """Select only checks of existing verified scans, irrespective of primary host."""
+    checker = reviewer(config, config["feature_adversary"])
+    roster = _assignments(root, config)
+    if not runs_here(config, checker) or not _matches(checker, roster):
+        return []
+    targets: list[str] = []
+    for name in selected_sets(root, config.get("comparison_set")):
+        for task in scan_tasks(root, name, tool_ids(root, config)):
+            for label, primary in roster.items():
+                folder = root / task.folder / label
+                if primary.primary and (folder / "run.json").is_file():
+                    tables = task.read(folder, primary)
+                    check = feature_check(root, task, label, tables, roster[checker.label])
+                    if not check.saved(root):
+                        targets.append((check.folder / "run.json").as_posix())
+    return targets
 
 
 def default_review_targets(root: Path, config: dict[str, Any]) -> list[str]:

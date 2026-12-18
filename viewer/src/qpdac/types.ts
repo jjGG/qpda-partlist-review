@@ -223,7 +223,15 @@ export interface Member {
 
 export interface ScanProposal { label: string; scope: string; call: string; evidence: string; difference: string }
 
+export interface FeatureVerdict {
+  verdict: 'confirmed' | 'contradicted' | 'insufficient evidence'
+  reason: string
+  correction: string
+  evidence: string
+}
+
 export interface FeatureScan {
+  adversaries?: Array<{ label: string; report: string; structural: string; verdicts: Record<string, FeatureVerdict> }>
   set_id: string
   tool: string
   label: string

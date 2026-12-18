@@ -94,6 +94,24 @@ To accept a proposal, add its stable ID and definition to `config/features.tsv` 
 
 Each model saves `features.md`, `prompt.md`, `session.jsonl` and `run.json` under `output/<set>/reviews/<tool>/features/<set>/<revision>/<reviewer>/`. The prompt preserves the source commits, selected feature definitions and skill instructions. Each revision keeps its own folder. Rebuilding the site includes current scans in the data release.
 
+### Check saved feature scans
+
+Run a pilot or check every completed scan. The feature adversary uses the reviewer named by `feature_adversary` in `config/review-grid.yaml`. Qwen checks both Qwen and DeepSeek scans in a fresh Pi session per scan. The viewer labels same-model and cross-model checks separately.
+
+```sh
+qpdac grid feature-adversary --set all --dry-run
+qpdac grid feature-adversary --set data_import --tools apb2,lightr,proteobridge
+qpdac grid feature-adversary --set all
+```
+
+The grid skips missing primaries and completed checks. Running it again retries incomplete or invalid checks. The stage never schedules discovery or chapter reviews. Each check lives below the original scan in `adversary/<checker>/<revision>/`. A change to the primary evidence or checker task requires a new check.
+
+The checker can read the pinned source and original claims, save verdicts and run the draft validator. Python AST and R parsing supply advisory function ranges in `structural.json`. The Docker image includes R. Without Rscript, R locations remain unresolved. No reviewed code runs. A matching function can still reject the operation.
+
+The reviewer records one verdict for every interface, feature and proposal. A contradiction needs a correction. Insufficient evidence needs an explanation of the gap. Open a feature cell for the original finding, check and pinned references. Unchecked findings remain visible. Feature verdicts have no effect on chapter scores.
+
+After building the local site for all sets, run `uv run --frozen python scripts/feature_consolidation/consolidate.py`. Open `build/feature-draft.html` to filter proposals by verdict and reviewer pairing. Related claims stay together for comparison. The draft leaves the catalogue unchanged.
+
 ## Run a comparison with Gemini
 
 Use [Google Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) on macOS or Linux. Run `agy` once to sign in, check `/usage`, then exit. Install QPDAC from the repository root.

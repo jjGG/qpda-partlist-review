@@ -82,6 +82,16 @@ def _check_evidence(folder: Path, data: Json) -> None:
     checks = [pair for row, where in rows for pair in mappings(row, "adversaries", where)]
     for key in ("feature_scans", "supplementary"):
         rows.extend(mappings(data, key, "export", optional=True))
+    for scan, where in mappings(data, "feature_scans", "export", optional=True):
+        for check, location in mappings(scan, "adversaries", where, optional=True):
+            checks.append((check, location))
+            path = Path(text(check, "report", location)).with_name("structural.json")
+            require(
+                path.is_relative_to("reviews")
+                and ".." not in path.parts
+                and (folder / "docs" / path).is_file(),
+                f"Missing structural evidence for {path}",
+            )
     for row, where in rows + checks:
         report = Path(text(row, "report", where))
         page = folder / "docs" / report.with_suffix("") / "index.html"

@@ -24,7 +24,8 @@ from qpda_partlist_review.assemble import (
     short_name,
 )
 from qpda_partlist_review.check import PROMPT_FILE
-from qpda_partlist_review.features import completed_scans, feature_scope
+from qpda_partlist_review.feature_checks import completed_scans
+from qpda_partlist_review.features import feature_scope
 from qpda_partlist_review.prompts import split_prompt
 from qpda_partlist_review.reports import VERDICTS
 from qpda_partlist_review.runner import repository_state
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
     from qpda_partlist_review.profile import ComponentProfile, ToolProfile
     from qpda_partlist_review.sets import ComparisonSet
 
-EXPORT_FORMAT = 10
+EXPORT_FORMAT = 11
 """Version of the export's structure; the viewer refuses other versions."""
 
 EXPORT_FILE = "qpdac.json"
