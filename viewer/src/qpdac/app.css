@@ -255,6 +255,17 @@ table.matrix td.excluded > .mark { opacity: 0.5; }
 .mark.verdict-nc, .mark.absent, .mark.missing { color: var(--muted); }
 .mark.found code { font-size: 12px; }
 
+/* A standard cell: the majority verdict as a chip, filled when all models agree, outlined when most do. */
+.consensus { display: inline-block; margin-bottom: 2px; padding: 0 6px; border: 1px solid; border-radius: 3px; font-weight: 700; white-space: nowrap; }
+.consensus small { font-weight: normal; color: inherit; }
+.consensus.verdict-met { border-color: #97c459; background: #eaf3de; color: #1a6b2e; }
+.consensus.verdict-unmet { border-color: #f09595; background: #fcebeb; color: #9b1c14; }
+.consensus.verdict-nc { border-color: #b4b2a9; background: #f1efe8; color: #444441; }
+.consensus.split-verdict { border-color: #ef9f27; background: #faeeda; color: #633806; }
+.consensus[data-agreement="most"] { background: transparent; }
+.cell-toggle .marks-line { display: block; font-size: 11px; }
+.cell-toggle .marks-line .mark { min-width: 1.2em; margin-right: 0.15em; }
+
 .feature-class { display: inline-block; margin-left: 0.5em; padding: 0 5px; border-radius: 3px; font-size: 11px; font-weight: 600; }
 .feature-class.disputed, .feature-key .disputed { background: #ffe58a; color: #674600; }
 .feature-class.unsafe, .feature-key .unsafe { background: #ffbdbd; color: #881921; }

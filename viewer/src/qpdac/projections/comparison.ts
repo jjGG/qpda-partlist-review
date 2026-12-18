@@ -15,6 +15,30 @@ export type Mark =
   | { kind: 'verdict'; model: Model; symbol: string; verdict: VerdictValue; disputed: boolean; report: string }
   | { kind: 'missing'; model: Model }
 
+/**
+ * What the models' verdicts on one standard for one tool add up to. `agreed` when more than half of
+ * the verdicts are the same (`unanimous` when all are); `split` otherwise, with each verdict's count,
+ * most votes first. Models without a verdict do not count.
+ */
+export type Consensus =
+  | { kind: 'agreed'; verdict: VerdictValue; votes: number; total: number; unanimous: boolean }
+  | { kind: 'split'; counts: Array<{ verdict: VerdictValue; votes: number }>; total: number }
+
+const VERDICT_ORDER: VerdictValue[] = ['Y', 'N', 'NA']
+
+/** The consensus of one cell's marks, or null when no model has a verdict. */
+export function consensus (marks: Mark[]): Consensus | null {
+  const counts = VERDICT_ORDER
+    .map(verdict => ({ verdict, votes: marks.filter(item => item.kind === 'verdict' && item.verdict === verdict).length }))
+    .filter(count => count.votes > 0)
+    .sort((a, b) => b.votes - a.votes)
+  const total = counts.reduce((sum, count) => sum + count.votes, 0)
+  const top = counts[0]
+  if (top === undefined) return null
+  if (top.votes * 2 > total) return { kind: 'agreed', verdict: top.verdict, votes: top.votes, total, unanimous: top.votes === total }
+  return { kind: 'split', counts, total }
+}
+
 export type FeatureMark =
   | { kind: 'found'; model: Model; name: string; evidence: string; falseClaim: boolean }
   | { kind: 'not found' | 'unclear'; model: Model; report: string; note: string }
@@ -56,6 +80,8 @@ export interface ToolRow {
   excluded: boolean
   score: Cell
   marks: Mark[][]
+  /** Per standard column, what its marks add up to; null when no model has a verdict. */
+  consensus: Array<Consensus | null>
   reasons: Reason[][]
   defects: ChapterDefect[][]
   features: FeatureMark[][]
@@ -165,25 +191,29 @@ export function sectionView (data: Export, chapterId: string, sectionId: string)
   const section = sectionOf(data, sectionId)
   const standards = section.standards.map(code => standardOf(data, code))
 
-  const rows = tools.map(({ tool }): ToolRow => ({
-    tool,
-    excluded: tool.excluded_sections.includes(section.id),
-    score: scoreOf(tool, section.id),
-    marks: standards.map(standard => models.map((model): Mark => {
+  const rows = tools.map(({ tool }): ToolRow => {
+    const marks = standards.map(standard => models.map((model): Mark => {
       const found = verdictOf(tool, model, standard.code)
       if (!found) return { kind: 'missing', model }
       const { review, verdict } = found
       return { kind: 'verdict', model, symbol: SYMBOLS[verdict.verdict], verdict: verdict.verdict, disputed: verdict.disputed, report: review.report }
-    })),
-    reasons: standards.map(standard => models.flatMap(model => {
-      const found = verdictOf(tool, model, standard.code)
-      return found
-        ? [{ model, verdict: found.verdict.verdict, disputed: found.verdict.disputed, reason: found.verdict.reason, report: found.review.report }]
-        : []
-    })),
-    defects: standards.map(standard => defects.filter(defect => defect.tool === tool && defect.standard === standard.code)),
-    features: section.features.map(feature => models.map(model => featureMark(model, reviewsOf(tool, model, section.id), feature.label)))
-  }))
+    }))
+    return {
+      tool,
+      excluded: tool.excluded_sections.includes(section.id),
+      score: scoreOf(tool, section.id),
+      marks,
+      consensus: marks.map(consensus),
+      reasons: standards.map(standard => models.flatMap(model => {
+        const found = verdictOf(tool, model, standard.code)
+        return found
+          ? [{ model, verdict: found.verdict.verdict, disputed: found.verdict.disputed, reason: found.verdict.reason, report: found.review.report }]
+          : []
+      })),
+      defects: standards.map(standard => defects.filter(defect => defect.tool === tool && defect.standard === standard.code)),
+      features: section.features.map(feature => models.map(model => featureMark(model, reviewsOf(tool, model, section.id), feature.label)))
+    }
+  })
 
   const features = catalogFeatures(data, '', sectionId)[0]?.features ?? []
   return { chapter, section, models, standards, features, rows }

@@ -2,13 +2,13 @@ import { html, nothing } from '../../shared/lit.js'
 import type { TemplateResult } from '../../shared/lit.js'
 import { reportPage, standardSource } from '../links.js'
 import { chapterView, sectionView, SYMBOLS } from '../projections/comparison.js'
-import type { ChapterDefect, ChapterView, FeatureMark, Mark, SectionView, ToolRow } from '../projections/comparison.js'
+import type { ChapterDefect, ChapterView, Consensus, FeatureMark, Mark, SectionView, ToolRow } from '../projections/comparison.js'
 import type { Cell } from '../projections/overview.js'
 import { sourceText } from '../render/chapter-markdown.js'
 import { featureClassMark, featureLabel } from '../render/feature-class.js'
 import { scoreBadge } from '../render/score.js'
 import { routeHash } from '../routes.js'
-import type { Export, Tool } from '../types.js'
+import type { Export, Tool, VerdictValue } from '../types.js'
 
 const DISPUTED = '†'
 
@@ -17,10 +17,27 @@ export function openKey (tool: string, standard: string): string {
   return `${tool} ${standard}`
 }
 
+function verdictClass (verdict: VerdictValue): string {
+  return `verdict-${verdict === 'NA' ? 'nc' : verdict === 'Y' ? 'met' : 'unmet'}`
+}
+
 function mark (item: Mark): TemplateResult {
   if (item.kind === 'missing') return html`<span class="mark missing" title="${item.model.short}: no review yet">—</span>`
-  return html`<span class="mark verdict-${item.verdict === 'NA' ? 'nc' : item.verdict === 'Y' ? 'met' : 'unmet'}"
+  return html`<span class="mark ${verdictClass(item.verdict)}"
     title="${item.model.short}: ${item.verdict}${item.disputed ? ', disputed by an adversary review' : ''}">${item.symbol}${item.disputed ? DISPUTED : ''}</span>`
+}
+
+/** The majority verdict and how many models give it: filled when all agree, outlined when most do, or "split". */
+function consensusChip (agreed: Consensus | null): TemplateResult | typeof nothing {
+  if (agreed === null) return nothing
+  const models = (count: number): string => `${count} ${count === 1 ? 'model' : 'models'}`
+  if (agreed.kind === 'split') {
+    const counts = agreed.counts.map(count => `${SYMBOLS[count.verdict]} ${count.votes}`)
+    return html`<span class="consensus split-verdict" data-agreement="split"
+      title="No majority among ${models(agreed.total)}: ${counts.join(', ')}">split <small>${counts.join(' · ')}</small></span>`
+  }
+  return html`<span class="consensus ${verdictClass(agreed.verdict)}" data-agreement=${agreed.unanimous ? 'all' : 'most'}
+    title="${agreed.votes} of ${models(agreed.total)}: ${agreed.verdict}">${SYMBOLS[agreed.verdict]} <small>${agreed.votes}/${agreed.total}</small></span>`
 }
 
 function featureMark (item: FeatureMark): TemplateResult {
@@ -112,7 +129,8 @@ function toolRows (data: Export, view: SectionView, row: ToolRow, chosen: string
         const shown = open.has(openKey(tool.id, code))
         return html`<td class=${row.excluded ? 'excluded' : ''}>
           <button class="cell-toggle" aria-expanded=${String(shown)} @click=${() => { toggle(tool.id, code) }}
-            title="${tool.title}, ${code}: show the reasons">${marks.map(mark)}</button></td>`
+            title="${tool.title}, ${code}: show the reasons">${consensusChip(row.consensus[index] ?? null)}<span
+            class="marks-line">${marks.map(mark)}</span></button></td>`
       })}
     </tr>
     ${opened.length > 0
@@ -140,7 +158,7 @@ function oneSection (data: Export, view: SectionView, chosen: string | null, ope
   toggle: (tool: string, standard: string) => void): TemplateResult {
   const { section } = view
   return html`
-    <p class="model-order">Each cell, in this order:
+    <p class="model-order">Each cell leads with the majority verdict and how many models give it; beneath it, one verdict per model, in this order:
       ${view.models.map((model, index) => html`<span title=${model.name}>${index + 1}. ${model.short}</span>`)}</p>
     <div class="table-scroll">
       <table class="matrix transposed">
@@ -199,6 +217,12 @@ export function comparisonView (data: Export, chapterId: string, sectionId: stri
         <table class="marks">
           <tbody>
             <tr><td>%</td><td>score: Y / (Y + N + NA) over the standards and all models</td></tr>
+            <tr><td>${consensusChip({ kind: 'agreed', verdict: 'Y', votes: 4, total: 4, unanimous: true })}</td>
+              <td>majority verdict and how many models give it: filled when all models agree</td></tr>
+            <tr><td>${consensusChip({ kind: 'agreed', verdict: 'Y', votes: 3, total: 4, unanimous: false })}</td>
+              <td>outlined when most, but not all, models agree</td></tr>
+            <tr><td>${consensusChip({ kind: 'split', counts: [{ verdict: 'Y', votes: 2 }, { verdict: 'N', votes: 2 }], total: 4 })}</td>
+              <td>no verdict has a majority; read the reasons</td></tr>
             <tr><td>${SYMBOLS.Y}</td><td>standard met; click the cell for the reasons and the reports</td></tr>
             <tr><td>${SYMBOLS.N}</td><td>standard not met</td></tr>
             <tr><td>${SYMBOLS.NA}</td><td>not applicable: the stage is delegated elsewhere or absent from the tool</td></tr>

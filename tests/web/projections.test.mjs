@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalogFeatures, catalogTerms, featureCell, featureDetails, featureSections, queryWords } from '../../viewer/src/qpdac/projections/catalog.ts'
-import { chapterView, sectionView } from '../../viewer/src/qpdac/projections/comparison.ts'
+import { chapterView, consensus, sectionView } from '../../viewer/src/qpdac/projections/comparison.ts'
 import { disagreementRows } from '../../viewer/src/qpdac/projections/disagreements.ts'
 import { navigation } from '../../viewer/src/qpdac/projections/navigation.ts'
 import { promptsView } from '../../viewer/src/qpdac/projections/prompts.ts'
@@ -78,6 +78,33 @@ test('a section has one row per tool and one column per standard, one mark per m
   assert.deepEqual(view.rows[2].reasons, [[], []])
   assert.deepEqual(sectionView(DATA, 'general', 'G1').rows[0].marks.map(symbols)[0], ['Y', 'N'])
   assert.throws(() => sectionView(DATA, 'qp', 'G1'), /No section G1 in chapter qp/)
+})
+
+test('a cell\'s consensus is the verdict of more than half its models, else a split', () => {
+  const model = { label: 'm', short: 'm', name: 'm' }
+  const marks = (...verdicts) => verdicts.map(verdict => verdict === null
+    ? { kind: 'missing', model }
+    : { kind: 'verdict', model, symbol: verdict, verdict, disputed: false, report: 'r' })
+  assert.deepEqual(consensus(marks('Y', 'Y', 'Y', 'Y')), { kind: 'agreed', verdict: 'Y', votes: 4, total: 4, unanimous: true })
+  assert.deepEqual(consensus(marks('N', 'Y', 'N', 'N')), { kind: 'agreed', verdict: 'N', votes: 3, total: 4, unanimous: false })
+  assert.deepEqual(consensus(marks('NA', null, 'NA')), { kind: 'agreed', verdict: 'NA', votes: 2, total: 2, unanimous: true })
+  assert.deepEqual(consensus(marks('N', 'Y', 'Y', 'N')),
+    { kind: 'split', counts: [{ verdict: 'Y', votes: 2 }, { verdict: 'N', votes: 2 }], total: 4 })
+  assert.deepEqual(consensus(marks('NA', 'N', 'Y')),
+    { kind: 'split', counts: [{ verdict: 'Y', votes: 1 }, { verdict: 'N', votes: 1 }, { verdict: 'NA', votes: 1 }], total: 3 })
+  assert.equal(consensus(marks(null, null)), null)
+  assert.equal(consensus([]), null)
+})
+
+test('a section gives each tool\'s standard cells their consensus', () => {
+  const view = sectionView(DATA, 'qp', 'QP1')
+  const split = { kind: 'split', counts: [{ verdict: 'Y', votes: 1 }, { verdict: 'N', votes: 1 }], total: 2 }
+  assert.deepEqual(view.rows.map(row => row.consensus), [
+    [{ kind: 'agreed', verdict: 'Y', votes: 2, total: 2, unanimous: true }, split],
+    [{ kind: 'agreed', verdict: 'N', votes: 2, total: 2, unanimous: true },
+      { kind: 'split', counts: [{ verdict: 'Y', votes: 1 }, { verdict: 'NA', votes: 1 }], total: 2 }],
+    [null, null]
+  ])
 })
 
 test('a section a tool excludes is shown with its verdicts, marked as excluded', () => {
