@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Feature catalogue · Consolidation draft</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:26px 20px 72px;max-width:1180px;color:#192e41;font:16px/1.45 system-ui,sans-serif}
+header{padding:8px 0 20px;border-top:4px solid #126157}
+header>div{color:#066257;font-weight:700;letter-spacing:.09em;font-size:.8rem;text-transform:uppercase}
+h1{font-size:clamp(1.8rem,4vw,2.65rem);letter-spacing:-.035em;margin:6px 0}
+p{margin:9px 0;max-width:90ch}b{font-weight:620}a{color:#095898;text-underline-offset:3px}
+form{background:#f2f6f9;border:1px solid #d5dee5;display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:14px;border-radius:6px}
+label{display:grid;gap:5px;font-size:.88rem;color:#344d60;font-weight:600;flex:1}
+label:first-child{flex:2}
+input,select,button{font:inherit;font-weight:450;height:39px;padding:5px 9px;color:#18384e;background:white;border:1px solid #a0b3c3;border-radius:5px;min-width:0;width:100%}
+button{background:#154f6e;color:white;cursor:pointer;width:auto}
+output{display:block;color:#465c6d;font-size:.94rem;margin:14px 0}
+summary{cursor:pointer;display:flex;align-items:center;min-height:68px;gap:15px;padding:10px 15px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:'+';font-size:1.4rem;color:#366082}
+details[open]>summary:before{content:'−'}
+details{border-top:1px solid #dce4ea}
+details[open]{border:1px solid #aac0ce;border-radius:5px;margin:4px 0 14px}
+details[open] summary,summary:hover{background:#f2f7fc}
+.title{flex:1;font-weight:650;color:#1d405c}
+small{display:block;color:#4a6171;font-weight:400;margin-top:3px}
+.tag{font-size:.83rem;color:#52606e;background:#edf1f4;border-radius:4px;padding:3px 9px}
+.tag.group{background:#def3ec;color:#09534b}
+strong{min-width:2ch;text-align:right}
+aside{margin:12px 15px;background:#fff7dd;padding:10px 14px;font-size:.94rem;border-left:3px solid #bc8431}ul{margin:4px 0}
+.claims{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(375px,100%),1fr));gap:12px;padding:15px}
+section{padding:16px;border:1px solid #d8e1e7;border-radius:5px;font-size:.95rem;overflow-wrap:anywhere}
+h3{font-size:1.04rem;margin:.4em 0}
+code{background:#f4f6f8;color:#254a65;display:block;padding:9px;font-size:.85rem;white-space:pre-wrap}
+.meta{font-size:.83rem;color:#066257;font-weight:600}
+nav{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:.85rem;margin-top:14px}
+@media(max-width:680px){body{padding:15px 10px}label:first-child{flex-basis:100%}form{gap:7px;padding:9px}label{min-width:120px}summary{padding:9px;gap:9px}.tag{display:none}.claims{padding:7px}}
+</style></head>
+<body>
+<header><div>MethodMark &nbsp; / &nbsp; Maintainer review</div>
+<h1>Feature catalogue draft</h1>
+<b>@@SUMMARY@@</b>
+<p>Open a group to compare the reviewers’ proposed terms, definitions and calls. Python grouped matching labels and applied suggested aliases from an AI review. The grouping is provisional. No term has been approved.</p>
+<p>Check whether to merge, split, extend an existing row or leave a proposal out. A shared function can support several features. APB2 also ships within ProteoBridge, so repeated observations may come from the same code.</p></header>
+<form id="filters"><label>Search<input id="query" type="search" placeholder="Term, function or ID"></label>
+<label>Comparison<select id="sets"><option value="">All comparisons</option>@@SETS@@</select></label>
+<label>Tool<select id="tools"><option value="">All tools</option>@@TOOLS@@</select></label>
+<label>Proposals<select id="kinds"><option value="">All groups</option><option value="group">Multiple</option><option value="single">Single</option></select></label>
+<button type="button" id="clear">Reset</button></form>
+<output id="total" aria-live="polite"></output>
+<main>@@ROWS@@</main>
+<script>
+const el = id => document.getElementById(id)
+const rows = Array.from(document.querySelectorAll('.candidate'), r => [r, r.textContent.toLowerCase()])
+function apply(){
+  const words = el('query').value.trim().toLowerCase().split(/\s+/)
+  let count = 0, claims = 0
+  for (const [r, text] of rows) {
+    const d = r.dataset
+    const matches = d.members.split(' ').some(pair => ['sets','tools'].every((k,i) => !el(k).value || pair.split('/')[i] === el(k).value))
+    r.hidden = !matches || (el('kinds').value && d.kind != el('kinds').value) || !words.every(word => text.includes(word))
+    if(!r.hidden){count++; claims += Number(d.count)}
+  }
+  el('total').textContent = count + (count === 1 ? ' group · ' : ' groups · ') + claims + (claims === 1 ? ' original proposal.' : ' original proposals.') + ' Filters keep related claims together across tools and sets.'
+}
+el('filters').oninput=apply
+el('filters').onsubmit=e=>e.preventDefault()
+el('clear').onclick=()=>{el('filters').reset(); apply()}
+apply()
+</script></body></html>

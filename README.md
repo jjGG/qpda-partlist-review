@@ -148,6 +148,10 @@ Run `source ./setup.sh` without a name to reuse the selected round. The only hos
 3. Run `qpdac grid features` separately. Add approved proposals to [config/features.tsv](config/features.tsv) and [config/set_features.tsv](config/set_features.tsv) before opening a pull request.
 4. Before merging, two people from outside the tool's team each add an adversary review
 
+### Compare proposed features
+
+With all three comparison sets built locally and their reports available, run `uv run --frozen python scripts/feature_consolidation/consolidate.py` from the repository root. Open `build/feature-draft.html` to compare the proposals and their evidence. The [prototype](scripts/feature_consolidation/consolidate.py) groups matching labels and applies [suggested aliases](scripts/feature_consolidation/aliases.json). Review each group before changing the catalogue. The draft contains local file links and stays outside the published site.
+
 ## Licences
 
 - Skills, prompt templates and the Python package: [MIT](LICENSE)

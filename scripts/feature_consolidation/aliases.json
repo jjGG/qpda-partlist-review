@@ -1,0 +1,2466 @@
+[
+  [
+    "Discover packaged conversion rules",
+    "List the conversion rules available for a vendor or quantification level without opening a data file. APB2 is also part of ProteoBridge. Check whether listing catalogue sets needs a separate term.",
+    [
+      [
+        "data_import",
+        "apb2",
+        "Packaged rule catalogue discovery"
+      ],
+      [
+        "data_import",
+        "apb2",
+        "rule_catalog_discovery"
+      ],
+      [
+        "data_import",
+        "proteobridge",
+        "rules catalog discovery"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Rule-catalogue discovery of packaged vendor conversions"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Packaged rule and set inventory"
+      ]
+    ]
+  ],
+  [
+    "Parse search parameters independently",
+    "",
+    [
+      [
+        "data_import",
+        "apb2",
+        "Standalone search-parameter parsing"
+      ],
+      [
+        "data_import",
+        "apb2",
+        "standalone_search_parameter_parsing"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Typed search-parameter parsing across vendor grammars"
+      ]
+    ]
+  ],
+  [
+    "List canonical modification names",
+    "",
+    [
+      [
+        "data_import",
+        "apb2",
+        "Canonical modification vocabulary"
+      ],
+      [
+        "data_import",
+        "proteobridge",
+        "modification vocabulary"
+      ]
+    ]
+  ],
+  [
+    "Record conversion phase timings",
+    "",
+    [
+      [
+        "data_import",
+        "apb2",
+        "Optional phase timing artifact"
+      ],
+      [
+        "data_import",
+        "apb2",
+        "conversion_timings_report"
+      ],
+      [
+        "data_import",
+        "proteobridge",
+        "conversion phase timings"
+      ]
+    ]
+  ],
+  [
+    "Construct parsed results in memory",
+    "",
+    [
+      [
+        "data_import",
+        "apb2",
+        "In-memory result construction"
+      ],
+      [
+        "data_import",
+        "apb2",
+        "in_memory_result_model"
+      ]
+    ]
+  ],
+  [
+    "Trim and resample spectra",
+    "",
+    [
+      [
+        "data_import",
+        "lightr",
+        "Spectral range trimming and resampling"
+      ],
+      [
+        "data_import",
+        "lightr",
+        "spectral_interpolation_and_pruning"
+      ]
+    ]
+  ],
+  [
+    "Verify ProcSpec integrity checksums",
+    "",
+    [
+      [
+        "data_import",
+        "lightr",
+        "ProcSpec integrity checksum verification"
+      ],
+      [
+        "data_import",
+        "lightr",
+        "integrity_checksum_verification"
+      ]
+    ]
+  ],
+  [
+    "Register a custom parser",
+    "",
+    [
+      [
+        "data_import",
+        "lightr",
+        "Custom parser injection"
+      ],
+      [
+        "data_import",
+        "lightr",
+        "custom_parser_injection"
+      ]
+    ]
+  ],
+  [
+    "Display a plate layout",
+    "",
+    [
+      [
+        "data_import",
+        "plater",
+        "plate_layout_display"
+      ],
+      [
+        "data_import",
+        "plater",
+        "displays_plate_layout"
+      ]
+    ]
+  ],
+  [
+    "Normalize well identifiers",
+    "",
+    [
+      [
+        "data_import",
+        "plater",
+        "well_id_normalization"
+      ],
+      [
+        "data_import",
+        "plater",
+        "normalises_well_identifiers"
+      ]
+    ]
+  ],
+  [
+    "Infer plate size",
+    "",
+    [
+      [
+        "data_import",
+        "plater",
+        "plate_size_inference"
+      ],
+      [
+        "data_import",
+        "plater",
+        "infers_plate_size"
+      ]
+    ]
+  ],
+  [
+    "Verify peptide sequences against a FASTA database",
+    "",
+    [
+      [
+        "data_import",
+        "proteobridge",
+        "reference database verification"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Peptide sequence verification against a FASTA database"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "FASTA peptide verification"
+      ]
+    ]
+  ],
+  [
+    "Look up result fields by semantic meaning",
+    "",
+    [
+      [
+        "data_import",
+        "proteobridge",
+        "semantic key lookup"
+      ],
+      [
+        "data_import",
+        "proteobridge",
+        "resolves_fields_by_semantic_meaning"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Semantic field lookup of result columns by reviewed meaning"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Catalog field lookup by meaning"
+      ]
+    ]
+  ],
+  [
+    "Check rule coverage against a field catalogue",
+    "",
+    [
+      [
+        "data_import",
+        "proteobridge",
+        "rule coverage check"
+      ],
+      [
+        "data_import",
+        "proteobridge",
+        "checks_rule_coverage"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Rule-field coverage checking against catalog sets"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Catalog coverage check"
+      ]
+    ]
+  ],
+  [
+    "Save field resolution snapshots",
+    "",
+    [
+      [
+        "data_import",
+        "proteobridge",
+        "resolution snapshot store"
+      ],
+      [
+        "data_import",
+        "proteobridge",
+        "stores_resolution_snapshots"
+      ]
+    ]
+  ],
+  [
+    "Join protein annotations by accession",
+    "",
+    [
+      [
+        "data_import",
+        "proteobridge",
+        "joins_protein_annotations_by_accession"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Protein-group FASTA annotation merge"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "FASTA protein-group annotation merge"
+      ]
+    ]
+  ],
+  [
+    "Compute peptide properties from sequence",
+    "",
+    [
+      [
+        "data_import",
+        "proteobridge",
+        "adds_peptide_properties"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Sequence-derived peptide property computation"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Peptide sequence property computation"
+      ]
+    ]
+  ],
+  [
+    "Compute sample and feature quality metrics",
+    "",
+    [
+      [
+        "qpda",
+        "alphapepttools",
+        "Sample and feature QC metrics"
+      ],
+      [
+        "qpda",
+        "alphapepttools",
+        "QC metrics"
+      ]
+    ]
+  ],
+  [
+    "Compute PCA and BPCA embeddings",
+    "",
+    [
+      [
+        "qpda",
+        "alphapepttools",
+        "PCA and BPCA embeddings with plotting helpers"
+      ],
+      [
+        "qpda",
+        "alphapepttools",
+        "PCA and BPCA embeddings"
+      ]
+    ]
+  ],
+  [
+    "Produce static analysis plots",
+    "",
+    [
+      [
+        "qpda",
+        "alphapepttools",
+        "Static plotting suite including volcano plots"
+      ],
+      [
+        "qpda",
+        "alphapepttools",
+        "Publication-style plotting"
+      ]
+    ]
+  ],
+  [
+    "Access example study datasets",
+    "",
+    [
+      [
+        "qpda",
+        "alphapepttools",
+        "Bundled example study datasets"
+      ],
+      [
+        "qpda",
+        "alphapepttools",
+        "Example dataset download"
+      ]
+    ]
+  ],
+  [
+    "Assemble linked modalities in MuData",
+    "",
+    [
+      [
+        "qpda",
+        "alphapepttools",
+        "MuData multimodal linkage construction"
+      ],
+      [
+        "qpda",
+        "alphapepttools",
+        "Multi-modality MuData assembly"
+      ]
+    ]
+  ],
+  [
+    "Build peptide–protein graphs and connected components",
+    "",
+    [
+      [
+        "qpda",
+        "dapar",
+        "Peptide-protein graph and connected components"
+      ],
+      [
+        "qpda",
+        "dapar",
+        "Shared-peptide protein mapping and connected components"
+      ]
+    ]
+  ],
+  [
+    "Perform Gene Ontology enrichment and classification",
+    "",
+    [
+      [
+        "qpda",
+        "dapar",
+        "Gene Ontology enrichment and classification"
+      ],
+      [
+        "qpda",
+        "dapar",
+        "GO classification and enrichment"
+      ]
+    ]
+  ],
+  [
+    "Explore descriptive statistics and quality plots",
+    "",
+    [
+      [
+        "qpda",
+        "dapar",
+        "Descriptive statistics and exploratory plot library"
+      ],
+      [
+        "qpda",
+        "dapar",
+        "Interactive descriptive statistics and QC plots"
+      ]
+    ]
+  ],
+  [
+    "Plot differential results in a volcano plot",
+    "Check result export separately. Only one proposal bundles it with plotting.",
+    [
+      [
+        "qpda",
+        "dapar",
+        "Volcano plot and result-table export for differential analysis"
+      ],
+      [
+        "qpda",
+        "dapar",
+        "Volcano plot of differential results"
+      ]
+    ]
+  ],
+  [
+    "Inspect the session command log",
+    "",
+    [
+      [
+        "qpda",
+        "dapar",
+        "Session command log view"
+      ],
+      [
+        "qpda",
+        "dapar",
+        "Session R command log"
+      ]
+    ]
+  ],
+  [
+    "Test gene set and pathway enrichment",
+    "",
+    [
+      [
+        "qpda",
+        "deprot",
+        "Geneset enrichment analyses"
+      ],
+      [
+        "qpda",
+        "deprot",
+        "Gene-set and pathway enrichment (ORA and GSEA) with redundancy simplification"
+      ]
+    ]
+  ],
+  [
+    "Estimate statistical power and sample size",
+    "Separate power for a fixed sample size from sample size for a target power if the supported directions differ.",
+    [
+      [
+        "qpda",
+        "deprot",
+        "Power estimation"
+      ],
+      [
+        "qpda",
+        "deprot",
+        "Power estimation and sample-size planning"
+      ],
+      [
+        "qpda",
+        "prolfqua",
+        "Sample size and power estimation"
+      ],
+      [
+        "qpda",
+        "prolfqua",
+        "Sample-size and power estimation"
+      ]
+    ]
+  ],
+  [
+    "Score protein interactions with SAINTq",
+    "",
+    [
+      [
+        "qpda",
+        "deprot",
+        "AP-MS interaction scoring (SAINTq)"
+      ],
+      [
+        "qpda",
+        "deprot",
+        "Protein-protein interaction scoring (SAINTq)"
+      ]
+    ]
+  ],
+  [
+    "Infer proteins from peptide evidence",
+    "",
+    [
+      [
+        "qpda",
+        "msmu",
+        "Protein inference"
+      ],
+      [
+        "qpda",
+        "msmu",
+        "protein_inference"
+      ]
+    ]
+  ],
+  [
+    "Manage sample metadata",
+    "",
+    [
+      [
+        "qpda",
+        "msmu",
+        "SDRF sample metadata management"
+      ],
+      [
+        "qpda",
+        "msmu",
+        "sample_metadata_management"
+      ]
+    ]
+  ],
+  [
+    "Record edits to data tables",
+    "",
+    [
+      [
+        "qpda",
+        "msmu",
+        "Data-table manipulation"
+      ],
+      [
+        "qpda",
+        "msmu",
+        "recorded_table_editing"
+      ]
+    ]
+  ],
+  [
+    "Split TMT multiplexes",
+    "",
+    [
+      [
+        "qpda",
+        "msmu",
+        "TMT channel-set splitting"
+      ],
+      [
+        "qpda",
+        "msmu",
+        "tmt_plex_split"
+      ]
+    ]
+  ],
+  [
+    "Annotate results from FASTA",
+    "",
+    [
+      [
+        "qpda",
+        "msmu",
+        "FASTA annotation attachment"
+      ],
+      [
+        "qpda",
+        "msmu",
+        "fasta_annotation"
+      ]
+    ]
+  ],
+  [
+    "Simulate MNAR and MCAR patterns for benchmarking",
+    "",
+    [
+      [
+        "qpda",
+        "pimms",
+        "MNAR/MCAR benchmark split simulation"
+      ],
+      [
+        "qpda",
+        "pimms",
+        "mnar_mcar_simulation"
+      ]
+    ]
+  ],
+  [
+    "Explore sample quality with PCA",
+    "",
+    [
+      [
+        "qpda",
+        "pimms",
+        "PCA sample exploration coloured by metadata"
+      ],
+      [
+        "qpda",
+        "pimms",
+        "pca_sample_qc"
+      ]
+    ]
+  ],
+  [
+    "Compare results across analysis methods",
+    "",
+    [
+      [
+        "qpda",
+        "prolfqua",
+        "Cross-method result comparison"
+      ],
+      [
+        "qpda",
+        "prolfqua",
+        "Method comparison on shared pairs"
+      ],
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "Method comparison across facades"
+      ]
+    ]
+  ],
+  [
+    "Read MzMine and Compound Discoverer outputs",
+    "",
+    [
+      [
+        "qpda",
+        "prolfqua",
+        "MzMine and Compound Discoverer readers"
+      ],
+      [
+        "qpda",
+        "prolfqua",
+        "Metabolomics readers (MzMine, Compound Discoverer)"
+      ]
+    ]
+  ],
+  [
+    "Test bait–prey enrichment with SAINT",
+    "",
+    [
+      [
+        "qpda",
+        "prolfqua",
+        "Bait-prey enrichment testing (SAINT adapter)"
+      ],
+      [
+        "qpda",
+        "prolfqua",
+        "SAINT integration"
+      ]
+    ]
+  ],
+  [
+    "Check calibration using a null split",
+    "",
+    [
+      [
+        "qpda",
+        "prolfqua",
+        "Null-split calibration check"
+      ],
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "Null-split calibration check"
+      ]
+    ]
+  ],
+  [
+    "Attach sample annotations",
+    "",
+    [
+      [
+        "qpda",
+        "proteobridge",
+        "Sample metadata annotation from SDRF or prolfquapp tables"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Sample annotation attachment"
+      ]
+    ]
+  ],
+  [
+    "Convert stored results to another format",
+    "",
+    [
+      [
+        "qpda",
+        "proteobridge",
+        "Storage-format reformatting of saved results"
+      ],
+      [
+        "qpda",
+        "proteobridge",
+        "Result format conversion"
+      ]
+    ]
+  ],
+  [
+    "Infer proteoforms with COPF",
+    "",
+    [
+      [
+        "qpda",
+        "proteopy",
+        "Proteoform inference (COPF algorithm)"
+      ],
+      [
+        "qpda",
+        "proteopy",
+        "proteoform inference (COPF)"
+      ]
+    ]
+  ],
+  [
+    "Group overlapping peptides",
+    "",
+    [
+      [
+        "qpda",
+        "proteopy",
+        "Overlapping-peptide grouping and roll-up"
+      ],
+      [
+        "qpda",
+        "proteopy",
+        "overlapping-peptide grouping"
+      ]
+    ]
+  ],
+  [
+    "Join sample and feature annotations",
+    "",
+    [
+      [
+        "qpda",
+        "proteopy",
+        "External metadata annotation of samples and features"
+      ],
+      [
+        "qpda",
+        "proteopy",
+        "sample and variable annotation merging"
+      ]
+    ]
+  ],
+  [
+    "Retrieve differential abundance results",
+    "Separate retrieval from plotting.",
+    [
+      [
+        "qpda",
+        "proteopy",
+        "Differential-abundance result retrieval and plotting"
+      ],
+      [
+        "qpda",
+        "proteopy",
+        "differential-abundance result retrieval"
+      ]
+    ]
+  ],
+  [
+    "Fit oblique random forests",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "fit oblique random forests"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Fit oblique random forests"
+      ]
+    ]
+  ],
+  [
+    "Evaluate out-of-bag predictions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "out-of-bag ensemble performance tracking"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Out-of-bag predictions and evaluation"
+      ]
+    ]
+  ],
+  [
+    "Select variables by out-of-bag performance",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "backward variable selection by OOB statistic"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Variable selection by out-of-bag performance"
+      ]
+    ]
+  ],
+  [
+    "Score variable interactions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "pairwise interaction importance scores"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Variable interaction scoring"
+      ]
+    ]
+  ],
+  [
+    "Summarize univariate model effects",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "univariate fitted-model summary"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Univariate model summary"
+      ]
+    ]
+  ],
+  [
+    "Scale inputs for Cox models",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "feature scaling for Cox linear combinations"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Scale and unscale input data for Cox models"
+      ]
+    ]
+  ],
+  [
+    "Estimate forest training time",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "aorsf",
+        "training time estimation"
+      ],
+      [
+        "ropensci_stats",
+        "aorsf",
+        "Estimate training time"
+      ]
+    ]
+  ],
+  [
+    "Classify endemism using CANAPE",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "canaper",
+        "endemism_classification"
+      ],
+      [
+        "ropensci_stats",
+        "canaper",
+        "Classify endemism type (CANAPE scheme)"
+      ]
+    ]
+  ],
+  [
+    "Classify statistical significance by percentile rank",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "canaper",
+        "significance_classification"
+      ],
+      [
+        "ropensci_stats",
+        "canaper",
+        "Classify statistical significance (p-rank) of a metric"
+      ]
+    ]
+  ],
+  [
+    "Diagnose randomization mixing",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "canaper",
+        "randomization_mixing_diagnostic"
+      ],
+      [
+        "ropensci_stats",
+        "canaper",
+        "Randomization mixing diagnostic (iterations vs similarity)"
+      ]
+    ]
+  ],
+  [
+    "Provide CANAPE and significance colour palettes",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "canaper",
+        "canape_result_palettes"
+      ],
+      [
+        "ropensci_stats",
+        "canaper",
+        "Color palettes for plotting CANAPE and significance results"
+      ]
+    ]
+  ],
+  [
+    "Reconstruct ancestral states",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "coevolve",
+        "ancestral_state_reconstruction"
+      ]
+    ]
+  ],
+  [
+    "Estimate equilibrium and intervention effects",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "coevolve",
+        "equilibrium_and_intervention_analysis"
+      ],
+      [
+        "ropensci_stats",
+        "coevolve",
+        "equilibrium_and_intervention_effects"
+      ]
+    ]
+  ],
+  [
+    "Compare models by leave-one-out cross-validation",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "coevolve",
+        "predictive_model_comparison"
+      ],
+      [
+        "ropensci_stats",
+        "coevolve",
+        "model_comparison_via_loo"
+      ],
+      [
+        "ropensci_stats",
+        "ednajoint",
+        "Leave-one-out cross-validation model comparison"
+      ],
+      [
+        "ropensci_stats",
+        "ednajoint",
+        "model_selection_via_leave_one_out_cross_validation"
+      ]
+    ]
+  ],
+  [
+    "Generate or extract Stan code and data",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "coevolve",
+        "stan_code_and_data_extraction"
+      ],
+      [
+        "ropensci_stats",
+        "coevolve",
+        "stan_code_and_data_generation"
+      ]
+    ]
+  ],
+  [
+    "Summarize multiple concentration measures in one table",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "concstats",
+        "combined multi-measure summary table"
+      ],
+      [
+        "ropensci_stats",
+        "concstats",
+        "one_step_overview_table"
+      ]
+    ]
+  ],
+  [
+    "Tabulate ranked firm shares",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "concstats",
+        "top-firm share table from a data frame"
+      ],
+      [
+        "ropensci_stats",
+        "concstats",
+        "ranked_firm_tables"
+      ]
+    ]
+  ],
+  [
+    "Convert non-negative values to market shares",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "concstats",
+        "share vector conversion helper"
+      ],
+      [
+        "ropensci_stats",
+        "concstats",
+        "shares_conversion_helper"
+      ]
+    ]
+  ],
+  [
+    "Impute missing time-series values",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dfms",
+        "Missing value removal and imputation for multivariate time series"
+      ],
+      [
+        "ropensci_stats",
+        "dfms",
+        "impute_missing_time_series"
+      ]
+    ]
+  ],
+  [
+    "Select the number of latent factors",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dfms",
+        "Number of factors by information criteria and screeplot"
+      ],
+      [
+        "ropensci_stats",
+        "dfms",
+        "select_number_of_factors"
+      ]
+    ]
+  ],
+  [
+    "Decompose forecast revisions into news",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dfms",
+        "News decomposition of forecast revisions"
+      ],
+      [
+        "ropensci_stats",
+        "dfms",
+        "decompose_forecast_news"
+      ]
+    ]
+  ],
+  [
+    "Apply Kalman filtering and smoothing",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dfms",
+        "Stationary Kalman filter and fixed interval smoother as building blocks"
+      ],
+      [
+        "ropensci_stats",
+        "dfms",
+        "kalman_filter_smoother"
+      ]
+    ]
+  ],
+  [
+    "Convert a fit to a state-space model",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dfms",
+        "Export of a fitted model to dlm and KFAS state-space objects"
+      ],
+      [
+        "ropensci_stats",
+        "dfms",
+        "convert_to_state_space_package"
+      ]
+    ]
+  ],
+  [
+    "Specify built-in distributions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "distionary",
+        "specify_built_in_distributions"
+      ],
+      [
+        "ropensci_stats",
+        "distionary",
+        "specify_probability_distribution"
+      ]
+    ]
+  ],
+  [
+    "Evaluate distribution representations",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "distionary",
+        "evaluate_distribution_representations"
+      ],
+      [
+        "ropensci_stats",
+        "distionary",
+        "evaluate_distributional_representations"
+      ]
+    ]
+  ],
+  [
+    "Construct and manipulate distribution supports",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "distionary",
+        "manipulate_supports"
+      ],
+      [
+        "ropensci_stats",
+        "distionary",
+        "construct_and_manipulate_support"
+      ]
+    ]
+  ],
+  [
+    "Plot distributions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "distionary",
+        "plot_distributions"
+      ],
+      [
+        "ropensci_stats",
+        "distionary",
+        "plot_distribution"
+      ]
+    ]
+  ],
+  [
+    "Construct empirical distributions from observations",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "distionary",
+        "build_empirical_distribution_from_data"
+      ]
+    ]
+  ],
+  [
+    "Compare predictive performance by cross-validation",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Cross-validated predictive model assessment"
+      ],
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Bayesian model comparison by approximate cross-validation"
+      ]
+    ]
+  ],
+  [
+    "Diagnose MCMC convergence",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dynamite",
+        "MCMC convergence diagnostics"
+      ],
+      [
+        "ropensci_stats",
+        "dynamite",
+        "MCMC convergence and sampling diagnostics"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "MCMC convergence diagnostics"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "diagnoses_mcmc_convergence"
+      ]
+    ]
+  ],
+  [
+    "Extract posterior draws",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Posterior draws extraction for downstream tools"
+      ],
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Posterior sample extraction"
+      ],
+      [
+        "ropensci_stats",
+        "ernest",
+        "extracts_posterior_draws"
+      ]
+    ]
+  ],
+  [
+    "Specify custom Bayesian priors",
+    "Compare support for model-specific parameters. Check smoothing and custom likelihoods separately.",
+    [
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Custom prior specification"
+      ],
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Prior extraction and customisation"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "Prior and smoothing configuration"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "specifies_bayesian_priors"
+      ],
+      [
+        "ropensci_stats",
+        "ernest",
+        "Prior specification and composition"
+      ],
+      [
+        "ropensci_stats",
+        "ernest",
+        "specifies_custom_priors_and_likelihoods"
+      ]
+    ]
+  ],
+  [
+    "Visualize model structure",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Model structure and parameter visualization"
+      ],
+      [
+        "ropensci_stats",
+        "dynamite",
+        "Model structure visualisation"
+      ]
+    ]
+  ],
+  [
+    "Summarize posterior estimates and convergence",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "ednajoint",
+        "Posterior summary table with convergence statistics"
+      ],
+      [
+        "ropensci_stats",
+        "ednajoint",
+        "posterior_summary_with_convergence_diagnostics"
+      ]
+    ]
+  ],
+  [
+    "Plot detection probability against survey effort",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "ednajoint",
+        "Survey effort curve plotting"
+      ],
+      [
+        "ropensci_stats",
+        "ednajoint",
+        "survey_detection_effort_plotting"
+      ]
+    ]
+  ],
+  [
+    "Derive epidemiological metrics",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "Epidemiological metric derivation"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "computes_epidemiological_quantities"
+      ]
+    ]
+  ],
+  [
+    "Prepare and validate time-series inputs",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "Pathogen data preparation and validation"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "prepares_and_validates_time_series"
+      ]
+    ]
+  ],
+  [
+    "Plot estimated epidemiological quantities",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "Metric and diagnostics visualisation"
+      ],
+      [
+        "ropensci_stats",
+        "epistraindynamics",
+        "plots_estimated_quantities"
+      ]
+    ]
+  ],
+  [
+    "Estimate Bayesian evidence",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "ernest",
+        "Bayesian evidence estimation with uncertainty"
+      ],
+      [
+        "ropensci_stats",
+        "ernest",
+        "estimates_bayesian_evidence"
+      ]
+    ]
+  ],
+  [
+    "Select a likelihood-restricted prior sampler",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "ernest",
+        "Likelihood-restricted prior sampler options"
+      ],
+      [
+        "ropensci_stats",
+        "ernest",
+        "selects_lrps_sampling_method"
+      ]
+    ]
+  ],
+  [
+    "Model group-specific residual variance",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "galamm",
+        "group-wise heteroscedastic residual modelling"
+      ],
+      [
+        "ropensci_stats",
+        "galamm",
+        "heteroscedastic_residual_models"
+      ]
+    ]
+  ],
+  [
+    "Set optimizer controls and starting values",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "galamm",
+        "optimizer control and starting-value extraction"
+      ],
+      [
+        "ropensci_stats",
+        "galamm",
+        "optimization_control_and_starting_values"
+      ]
+    ]
+  ],
+  [
+    "Convert anthropometry to and from z-scores and centiles",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "gigs",
+        "Convert anthropometric measures to z-scores and centiles and back across five growth-standard families"
+      ],
+      [
+        "ropensci_stats",
+        "gigs",
+        "Convert between anthropometric values and z-scores or centiles"
+      ]
+    ]
+  ],
+  [
+    "Choose growth standards for automatic z-scoring",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "gigs",
+        "Automatic multi-standard growth z-scoring with per-observation standard selection"
+      ],
+      [
+        "ropensci_stats",
+        "gigs",
+        "GIGS-recommended z-scoring for weight, length, weight-for-length and head circumference"
+      ]
+    ]
+  ],
+  [
+    "Estimate fetal weight and gestational age from ultrasound measurements",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "gigs",
+        "Fetal weight and gestational age estimation from ultrasound measurements"
+      ],
+      [
+        "ropensci_stats",
+        "gigs",
+        "Estimate fetal weight and gestational age from ultrasound measurements"
+      ]
+    ]
+  ],
+  [
+    "Configure input validation",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "gigs",
+        "Configurable input-validation behaviour"
+      ],
+      [
+        "ropensci_stats",
+        "gigs",
+        "Configure package-level input handling options"
+      ]
+    ]
+  ],
+  [
+    "Transform cosinor parameters with delta-method inference",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "glmmcosinor",
+        "delta-method amplitude and acrophase summary"
+      ],
+      [
+        "ropensci_stats",
+        "glmmcosinor",
+        "Cosinor parameter transformation with delta-method inference"
+      ]
+    ]
+  ],
+  [
+    "Plot fitted cosinor rhythms",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "glmmcosinor",
+        "fitted cosinor visualization"
+      ],
+      [
+        "ropensci_stats",
+        "glmmcosinor",
+        "Cosinor rhythm visualization"
+      ]
+    ]
+  ],
+  [
+    "Test for a non-zero cure fraction",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Non-parametric test for a non-zero cured fraction"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Test for a non-zero cure fraction"
+      ]
+    ]
+  ],
+  [
+    "Test for sufficient follow-up",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Test for sufficient follow-up"
+      ]
+    ]
+  ],
+  [
+    "Estimate cure fraction from a Kaplan–Meier fit",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Cured fraction estimate from Kaplan-Meier"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Estimate the cured fraction from a Kaplan-Meier fit"
+      ]
+    ]
+  ],
+  [
+    "Calculate AUC for cure prediction",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "AUC for cure prediction"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Area under the curve for cure prediction"
+      ]
+    ]
+  ],
+  [
+    "Calculate concordance for mixture cure models",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "C-statistic for cure models"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Concordance C-statistic for mixture cure models"
+      ]
+    ]
+  ],
+  [
+    "Tune penalized mixture cure models by cross-validation",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Cross-validated penalty tuning for mixture cure models"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Cross-validation tuning of penalized mixture cure models"
+      ]
+    ]
+  ],
+  [
+    "Select a solution along the penalty path by information criteria",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Solution-path model selection by information criteria"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Model selection by information criteria"
+      ]
+    ]
+  ],
+  [
+    "Plot coefficient paths and model-selection criteria",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Coefficient path and criterion plots for fitted cure models"
+      ],
+      [
+        "ropensci_stats",
+        "hdcuremodels",
+        "Plot coefficient paths and model-selection curves"
+      ]
+    ]
+  ],
+  [
+    "Estimate a two-parameter confidence region",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "melt",
+        "Two-parameter confidence region"
+      ],
+      [
+        "ropensci_stats",
+        "melt",
+        "two_dimensional_confidence_region"
+      ]
+    ]
+  ],
+  [
+    "Diagnose influence by empirical likelihood displacement",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "melt",
+        "Influence diagnostics by empirical likelihood displacement"
+      ],
+      [
+        "ropensci_stats",
+        "melt",
+        "empirical_likelihood_displacement_outlier_detection"
+      ]
+    ]
+  ],
+  [
+    "Apply empirical likelihood to estimating equations",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "melt",
+        "Empirical likelihood for general estimating equations"
+      ],
+      [
+        "ropensci_stats",
+        "melt",
+        "empirical_likelihood_general_estimating_equations"
+      ]
+    ]
+  ],
+  [
+    "Compute Frisch–Waugh–Lovell partial residuals",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "partialling_out",
+        "Frisch-Waugh-Lovell partial residuals from linear and fixed-effects models"
+      ],
+      [
+        "ropensci_stats",
+        "partialling_out",
+        "Frisch-Waugh-Lovell partialling-out residualization"
+      ]
+    ]
+  ],
+  [
+    "Plot partial residuals with trends or quantile bins",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "partialling_out",
+        "Partial-residual scatterplot with optional lm trend and quantile-mean overlay"
+      ],
+      [
+        "ropensci_stats",
+        "partialling_out",
+        "Scatterplot of partial residuals with optional trend line and quantile binning"
+      ]
+    ]
+  ],
+  [
+    "Evaluate net monetary benefit",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "predictnmb",
+        "Net monetary benefit evaluation of model-guided treatment strategies"
+      ],
+      [
+        "ropensci_stats",
+        "predictnmb",
+        "net_monetary_benefit_evaluation"
+      ]
+    ]
+  ],
+  [
+    "Select a classification threshold",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "predictnmb",
+        "Cutpoint selection for binary classifiers"
+      ],
+      [
+        "ropensci_stats",
+        "predictnmb",
+        "cutpoint_threshold_selection"
+      ]
+    ]
+  ],
+  [
+    "Visualize simulation results",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "predictnmb",
+        "Simulation result visualisation"
+      ],
+      [
+        "ropensci_stats",
+        "predictnmb",
+        "simulation_result_visualisation"
+      ]
+    ]
+  ],
+  [
+    "Measure divergence between draw distributions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Distributional distance between draw sets"
+      ],
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Distribution divergence metric"
+      ]
+    ]
+  ],
+  [
+    "Plot power-scaling sensitivity",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Diagnostic plots of power-scaling sensitivity"
+      ],
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Sensitivity diagnostic plots"
+      ]
+    ]
+  ],
+  [
+    "Extract log priors and log likelihoods",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Log-prior and log-likelihood extraction and input packaging"
+      ],
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Log prior and likelihood extraction"
+      ]
+    ]
+  ],
+  [
+    "Provide Bayesian power-scaling examples",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Example power-scaling models with data"
+      ],
+      [
+        "ropensci_stats",
+        "priorsense",
+        "Example Bayesian model specifications"
+      ]
+    ]
+  ],
+  [
+    "Plot quality-control and exploratory summaries",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "Quality-control and result plotting suite"
+      ],
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "QC and exploratory plotting"
+      ]
+    ]
+  ],
+  [
+    "Aggregate peptides to proteins",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "Peptide-to-protein aggregation"
+      ]
+    ]
+  ],
+  [
+    "Transform and normalize responses",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "Response transformation and normalization"
+      ],
+      [
+        "ropensci_stats",
+        "prolfqua_r",
+        "Normalization and transformation"
+      ]
+    ]
+  ],
+  [
+    "Classify signals by posterior probability",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "signal detection classification"
+      ],
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "Signal detection by posterior probability"
+      ]
+    ]
+  ],
+  [
+    "Calculate expected counts under the null",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "null baseline expected counts"
+      ],
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "Estimate expected null baseline count"
+      ]
+    ]
+  ],
+  [
+    "Select hyperparameters by information criteria",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "hyperparameter selection by AIC or BIC"
+      ],
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "Hyperparameter tuning by information criteria"
+      ]
+    ]
+  ],
+  [
+    "Plot posterior signal strength",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "eyeplot and heatmap signal visualizations"
+      ],
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "Visualize posterior signal strength"
+      ]
+    ]
+  ],
+  [
+    "Generate posterior draws of signal strength",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "posterior draw regeneration and component access"
+      ],
+      [
+        "ropensci_stats",
+        "pvebayes",
+        "Generate posterior draws of signal strength"
+      ]
+    ]
+  ],
+  [
+    "Test multivariate normality",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Multivariate normality goodness-of-fit test"
+      ]
+    ]
+  ],
+  [
+    "Test equality of two or more distributions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Non-parametric two-sample and k-sample distribution tests"
+      ],
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Two-sample and k-sample distribution equality tests"
+      ]
+    ]
+  ],
+  [
+    "Test uniformity on a sphere",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Uniformity test on the sphere"
+      ]
+    ]
+  ],
+  [
+    "Evaluate Poisson kernel density",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Poisson kernel-based density evaluation"
+      ]
+    ]
+  ],
+  [
+    "Assess cluster validity",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Cluster validation and number-of-clusters diagnostics"
+      ],
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Cluster validation metrics"
+      ]
+    ]
+  ],
+  [
+    "Select kernel bandwidth by simulated power",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Power-based bandwidth selection for kernel tests"
+      ],
+      [
+        "ropensci_stats",
+        "quadratik",
+        "Kernel bandwidth selection by power simulation"
+      ]
+    ]
+  ],
+  [
+    "Specify population growth rules",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rangr",
+        "Selectable population growth rules"
+      ],
+      [
+        "ropensci_stats",
+        "rangr",
+        "Population growth model functions"
+      ]
+    ]
+  ],
+  [
+    "Simulate spatial dispersal",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rangr",
+        "Stochastic dispersal simulation"
+      ],
+      [
+        "ropensci_stats",
+        "rangr",
+        "Spatial dispersal simulation"
+      ]
+    ]
+  ],
+  [
+    "Simulate virtual ecologist observations",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rangr",
+        "Virtual-ecologist observation sampling"
+      ],
+      [
+        "ropensci_stats",
+        "rangr",
+        "Virtual ecologist observation simulation"
+      ]
+    ]
+  ],
+  [
+    "Interpolate time-varying carrying capacity",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rangr",
+        "Time-varying carrying capacity interpolation"
+      ]
+    ]
+  ],
+  [
+    "Delineate river corridors on a spatial network",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "Delineate a river corridor on a street and rail network"
+      ],
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "spatial_network_corridor"
+      ]
+    ]
+  ],
+  [
+    "Delineate river valleys from elevation data",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "Delineate the river valley from a digital elevation model"
+      ],
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "spatial_cost_distance_valley"
+      ]
+    ]
+  ],
+  [
+    "Delineate visible river space",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "Delineate the river space from viewpoints and occluders"
+      ],
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "riverspace_visibility"
+      ]
+    ]
+  ],
+  [
+    "Prepare a spatial network",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "Prepare and clean a spatial network from line work"
+      ],
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "spatial_network_construction"
+      ]
+    ]
+  ],
+  [
+    "Handle coordinate reference systems",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "Handle CRS and bounding-box inputs and reproject data"
+      ],
+      [
+        "ropensci_stats",
+        "rcrisp",
+        "coordinate_reference_handling"
+      ]
+    ]
+  ],
+  [
+    "Reshape and validate vintage data",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "reviser",
+        "Convert between wide and long vintage layouts and validate them"
+      ],
+      [
+        "ropensci_stats",
+        "reviser",
+        "Vintage data reshaping and validation"
+      ]
+    ]
+  ],
+  [
+    "Calculate deterministic collision risk",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Deterministic collision risk calculation"
+      ],
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Deterministic collision risk model (Band model)"
+      ]
+    ]
+  ],
+  [
+    "Sample simulation parameters from bounded distributions",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Parameter draws from bounded and empirical distributions"
+      ],
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Stochastic parameter sampling from bounded distributions"
+      ]
+    ]
+  ],
+  [
+    "Aggregate collision estimates over time",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Seasonal and annual aggregation of simulated output"
+      ],
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Temporal aggregation of collision outputs"
+      ]
+    ]
+  ],
+  [
+    "Simulate migratory collision risk",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Migration flux-based collision simulation"
+      ],
+      [
+        "ropensci_stats",
+        "stochlab",
+        "Migratory stochastic collision risk model"
+      ]
+    ]
+  ],
+  [
+    "Calculate differences and percentage changes",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "tsbox",
+        "Differencing and change rates"
+      ],
+      [
+        "ropensci_stats",
+        "tsbox",
+        "computes_differences_and_percentage_change"
+      ]
+    ]
+  ],
+  [
+    "Wrap functions for time-series classes",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "tsbox",
+        "Wrapping arbitrary functions as class-agnostic ts functions"
+      ],
+      [
+        "ropensci_stats",
+        "tsbox",
+        "wraps_functions_for_time_series"
+      ]
+    ]
+  ],
+  [
+    "Seasonally adjust a time series",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "tsbox",
+        "Seasonal adjustment"
+      ],
+      [
+        "ropensci_stats",
+        "tsbox",
+        "seasonally_adjusts_series"
+      ]
+    ]
+  ],
+  [
+    "Assess predictions across spatial scales",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "waywiser",
+        "Multi-scale assessment"
+      ],
+      [
+        "ropensci_stats",
+        "waywiser",
+        "Multi-scale assessment of predictions"
+      ]
+    ]
+  ],
+  [
+    "Estimate the area of applicability",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "waywiser",
+        "Area of applicability modelling"
+      ],
+      [
+        "ropensci_stats",
+        "waywiser",
+        "Area of applicability diagnostic"
+      ]
+    ]
+  ],
+  [
+    "Build spatial neighbourhoods and weights",
+    "",
+    [
+      [
+        "ropensci_stats",
+        "waywiser",
+        "Spatial neighbor and weight construction"
+      ],
+      [
+        "ropensci_stats",
+        "waywiser",
+        "Spatial neighbourhood and weight construction"
+      ]
+    ]
+  ]
+]

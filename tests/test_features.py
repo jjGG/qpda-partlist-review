@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 from importlib.util import find_spec
 from pathlib import Path
@@ -35,6 +37,54 @@ CLI = f"| alphalib | R | CLI | clear - example | command | {DOC} |"
 FOUND = f"| normalisation_choice | found | normalise | median by default | {CODE} {DOC} |"
 ABSENT = "| median_centring | not found | | | Searched R and man for median and centring |"
 PROPOSAL = f"| Scale rows | input | normalise | {CODE} {DOC} | none |"
+
+
+def test_consolidation_keeps_original_claims_and_rejects_changed_exports(tmp_path: Path) -> None:
+    script = REPO_ROOT / "scripts/feature_consolidation/consolidate.py"
+    site = tmp_path / "build/site"
+    (site / "sets/current").mkdir(parents=True)
+    (tmp_path / "config").mkdir()
+    catalog = tmp_path / "config/features.tsv"
+    catalog.write_text("id\tlabel\tdescription\n")
+    entries: list[dict[str, str]] = []
+    for group, tool, label in [
+        ("data_import", "apb2", "rule_catalog_discovery"),
+        ("qpda", "proteobridge", "Rule-catalogue discovery of packaged vendor conversions"),
+        ("ropensci_stats", "alpha", "An <example>"),
+    ]:
+        report = tmp_path / "output" / group / "features.md"
+        report.parent.mkdir(parents=True)
+        report.write_text(label)
+        row = {"label": label, "scope": tool, "call": "f()", "evidence": CODE, "difference": "none"}
+        scan = {
+            "set_id": group,
+            "tool": tool,
+            "label": "reviewer",
+            "report": report.name,
+            "tables": {"new_features": [row]},
+        }
+        folder = f"sets/{group}/"
+        export = site / folder / "data/qpdac.json"
+        export.parent.mkdir(parents=True)
+        export.write_text(json.dumps({"feature_scans": [scan]}))
+        digest = hashlib.sha256(export.read_bytes()).hexdigest()
+        entries.append({"id": group, "folder": folder, "sha256": digest})
+    (site / "sets/current/catalog.json").write_text(json.dumps({"sets": entries}))
+    command = [sys.executable, str(script)]
+    subprocess.run(command, cwd=tmp_path, check=True)
+    draft = tmp_path / "build/feature-draft.html"
+    html = draft.read_text()
+    assert "3 proposals · 2 draft groups" in html
+    assert "Discover packaged conversion rules" in html
+    assert "rule_catalog_discovery" in html
+    assert "An &lt;example&gt;" in html
+    assert html.count("Saved report</a>") == 3
+    assert catalog.read_text() == "id\tlabel\tdescription\n"
+    (site / "sets/qpda/data/qpdac.json").write_text("{}")
+    failed = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert failed.returncode != 0
+    assert "Export checksum mismatch for qpda" in failed.stderr
+    assert draft.read_text() == html
 
 
 def _answer(task: Scan, findings: str, proposal: str = PROPOSAL) -> str:
