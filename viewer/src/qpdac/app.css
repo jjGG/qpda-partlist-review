@@ -12,6 +12,7 @@
   --accent: #1f4f82;
   --chosen: #fff7d6;
   --error: #a4262c;
+  --banner: #16324f;
   --level-0: #e6f1fb;
   --level-1: #b5d4f4;
   --level-2: #85b7eb;
@@ -95,7 +96,7 @@ small { color: var(--muted); }
 
 /* Home */
 
-.home { max-width: 68rem; margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem) 0; }
+.home { max-width: 80rem; margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem) 0; }
 .home p { max-width: 62ch; color: var(--muted); font-size: 16px; }
 .home .home-lead {
   max-width: 30ch;
@@ -105,27 +106,64 @@ small { color: var(--muted); }
   font-weight: 650;
   line-height: 1.2;
 }
-.comparison-cards {
+/* One compact dark banner per comparison, side by side on a wide screen. */
+.topic-banners {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 16px;
   margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
 }
-.comparison-cards a {
-  display: block;
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   height: 100%;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
+  padding: 16px 18px 14px;
+  border-radius: 8px;
+  background: var(--banner);
+  color: #ffffff;
   text-decoration: none;
 }
-.comparison-cards a:is(:hover, :focus-visible) { border-color: var(--accent); }
-.comparison-cards a:is(:hover, :focus-visible) strong { text-decoration: underline; }
-.comparison-cards strong { font-size: 1.1rem; }
-.comparison-cards span { display: block; margin-top: 0.4rem; color: var(--ink); }
+.topic:is(:hover, :focus-visible) { outline: 3px solid var(--level-2); outline-offset: 2px; }
+.topic:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.topic .kicker { display: block; color: var(--level-1); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+.topic strong { display: block; font-size: 1.15rem; line-height: 1.25; }
+.topic .description { color: #dce8f5; font-size: 13px; }
+.topic .flow { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+.topic .step {
+  display: flex;
+  flex: 0 0 5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #dce8f5;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+.topic .step svg { width: 26px; height: 26px; }
+.topic .arrow { color: var(--level-2); font-size: 20px; }
+/* Two offset cards behind the tool card say: many tools, one comparison. */
+.topic .tools { position: relative; flex: 1 1 auto; min-width: 0; padding: 6px 6px 0 0; }
+.topic .tools::before, .topic .tools::after { content: ""; position: absolute; border-radius: 5px; }
+.topic .tools::before { inset: 0 0 6px 6px; background: #2e5378; }
+.topic .tools::after { inset: 3px 3px 3px 3px; background: #4f7aa6; }
+.topic .tools .card {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--level-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+.topic .open { padding-top: 8px; border-top: 1px solid #2e5378; color: var(--level-1); font-size: 12px; font-weight: 600; text-align: right; }
 
 /* Shared pieces */
 

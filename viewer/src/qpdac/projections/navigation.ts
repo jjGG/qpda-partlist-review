@@ -1,7 +1,7 @@
 import { routeHash } from '../routes.js'
 import type { Export, Route } from '../types.js'
 import { presentation } from '../directory.js'
-import type { Directory, Label } from '../directory.js'
+import type { Directory, Flow, Label } from '../directory.js'
 import { toolList } from './tools.js'
 
 export interface Tab { label: string; route: Route }
@@ -17,6 +17,23 @@ export function comparisonTabs (data: Directory, route: Route): ComparisonTab[] 
     href: routeHash(destination, set.id),
     current: route.view !== 'home' && set.id === data.comparison.id
   }))
+}
+
+export interface Topic { id: string; label: string; title: string; description: string; flow: Flow | null; href: string }
+
+/** Home gives each published set a banner: its name, what it compares, and how data flows through its tools. */
+export function homeTopics (data: Directory): Topic[] {
+  return comparisonTabs(data, { view: 'home' }).map(({ set, label, href }) => {
+    const copy = presentation.get(set.id)
+    return {
+      id: set.id,
+      label,
+      title: set.title,
+      description: copy?.description ?? set.question ?? 'Open comparison',
+      flow: copy?.flow ?? null,
+      href
+    }
+  })
 }
 
 /** Group existing destinations without changing bookmarked addresses. */

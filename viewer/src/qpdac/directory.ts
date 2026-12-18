@@ -45,18 +45,23 @@ export function selectedSet (catalog: Catalog, hash: string): PublishedSet {
 }
 
 // Presentation is independent of questions used to generate review prompts.
-interface Copy { label?: string; description: string; question?: string }
+/** What a set's tools take in, what they are, and what they produce: Home draws it as a flow. */
+export interface Flow { from: string; tools: string; to: string }
+interface Copy { label?: string; description: string; question?: string; flow?: Flow }
 export const presentation = new Map<string, Copy>([
   ['qpda', {
     label: 'QPDAC',
-    description: 'Quantitative Proteomics Downstream Analysis Comparison. Compare tools for processing proteomics quantification tables and testing for differential expression.'
+    description: 'Quantitative Proteomics Downstream Analysis Comparison. Compare tools for processing proteomics quantification tables and testing for differential expression.',
+    flow: { from: 'Quantification tables', tools: 'Downstream analysis tools', to: 'Differential expression' }
   }],
   ['data_import', {
     description: 'Compare tools for reading scientific files and bringing the data into analysis workflows.',
-    question: 'How do tools for importing scientific data compare?'
+    question: 'How do tools for importing scientific data compare?',
+    flow: { from: 'Scientific files', tools: 'Data import tools', to: 'Analysis-ready data' }
   }],
   ['ropensci_stats', {
     description: 'Compare R packages for exploratory data analysis, regression, and unsupervised learning.',
-    question: 'How do R packages for exploratory data analysis, regression, and unsupervised learning compare?'
+    question: 'How do R packages for exploratory data analysis, regression, and unsupervised learning compare?',
+    flow: { from: 'Data', tools: 'Statistical R packages', to: 'Statistical results' }
   }]
 ])
