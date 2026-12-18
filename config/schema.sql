@@ -13,7 +13,7 @@
 CREATE TABLE chapters (
   id TEXT PRIMARY KEY,                 -- e.g. general, qp or sp
   title TEXT NOT NULL,                 -- the ## heading of the document
-  short_title TEXT NOT NULL,           -- for narrow headings, e.g. General
+  short_title TEXT NOT NULL,           -- tabs and headings; spelled out, no abbreviations
   prefix TEXT NOT NULL UNIQUE,         -- start of section ids and standard codes, e.g. G
   source TEXT NOT NULL CHECK (source IN ('rOpenSci', 'QPDA')),  -- for citation
   location TEXT NOT NULL               -- the ## heading's line, e.g. config/standards/general.md#L4

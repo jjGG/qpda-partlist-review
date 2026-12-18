@@ -11,7 +11,7 @@ export interface StandardsSource { url: string; repository: string; commit: stri
 export interface Chapter {
   id: string
   title: string
-  /** For narrow headings. */
+  /** For tabs and headings: spelled out, never an abbreviation. */
   short_title: string
   source: 'rOpenSci' | 'QPDA'
   location: string

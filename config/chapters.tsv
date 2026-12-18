@@ -1,7 +1,7 @@
 id	title	short_title	prefix	source	location
 general	General Standards for Statistical Software	General	G	rOpenSci	config/standards/general.md#L4
-eda	Exploratory Data Analysis and Summary Statistics	EDA	EA	rOpenSci	config/standards/eda.md#L3
+eda	Exploratory Data Analysis and Summary Statistics	Exploratory Data Analysis	EA	rOpenSci	config/standards/eda.md#L3
 regression	Regression and Supervised Learning	Regression	RE	rOpenSci	config/standards/regression.md#L3
-unsupervised	Dimensionality Reduction, Clustering, and Unsupervised Learning	Unsupervised	UL	rOpenSci	config/standards/unsupervised.md#L3
-qp	QPDA Standards for Quantitative Proteomics Downstream Analysis	QP	QP	QPDA	config/standards/qp.md#L1
-sp	Software Packaging and Usability	SP	SP	QPDA	config/standards/sp.md#L1
+unsupervised	Dimensionality Reduction, Clustering, and Unsupervised Learning	Unsupervised Learning	UL	rOpenSci	config/standards/unsupervised.md#L3
+qp	QPDA Standards for Quantitative Proteomics Downstream Analysis	Quantitative Proteomics	QP	QPDA	config/standards/qp.md#L1
+sp	Software Packaging and Usability	Software Packaging	SP	QPDA	config/standards/sp.md#L1

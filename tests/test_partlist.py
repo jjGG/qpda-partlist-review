@@ -60,6 +60,20 @@ def test_real_partlist_is_valid() -> None:
     assert [len(run.features()) for run in partlist.runs] == [0, 0, 0, 0, 0, 51, 33, 17, 0]
 
 
+def test_chapter_short_titles_spell_out_their_names() -> None:
+    """Tabs and headings show the short title, so it must not be an abbreviation like EDA or QP."""
+    titles = [chapter.short_title for chapter in load_partlist(REPO_ROOT).chapters]
+    assert titles == [
+        "General",
+        "Exploratory Data Analysis",
+        "Regression",
+        "Unsupervised Learning",
+        "Quantitative Proteomics",
+        "Software Packaging",
+    ]
+    assert not [title for title in titles if title.isupper()]
+
+
 def test_software_packaging_run_covers_the_whole_chapter() -> None:
     partlist = load_partlist(REPO_ROOT)
     run = partlist.run("sp")

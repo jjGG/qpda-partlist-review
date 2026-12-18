@@ -125,7 +125,7 @@
       "properties": {
         "id": { "type": "string", "description": "e.g. general; rOpenSci's category name, or qp." },
         "title": { "type": "string" },
-        "short_title": { "type": "string", "description": "For narrow headings." },
+        "short_title": { "type": "string", "description": "For tabs and headings: spelled out, never an abbreviation." },
         "source": { "enum": ["rOpenSci", "QPDA"] },
         "location": { "type": "string", "description": "The chapter heading's line, e.g. config/standards/general.md#L4." },
         "sections": { "type": "array", "items": { "type": "string" }, "description": "Section ids in document order." },
