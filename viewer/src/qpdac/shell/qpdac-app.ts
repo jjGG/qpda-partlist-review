@@ -4,6 +4,7 @@ import type { Directory } from '../directory.js'
 import { DOCS, ROUNDS } from '../links.js'
 import { comparisonTabs, navigation } from '../projections/navigation.js'
 import type { Tab } from '../projections/navigation.js'
+import { mastheadPicture } from '../render/masthead.js'
 import { routeHash } from '../routes.js'
 import type { Export, ScopedExport, Route } from '../types.js'
 import { catalogView, termAnchor } from './catalog.js'
@@ -138,10 +139,16 @@ export class QpdacApp extends LitElement {
     }
     return html`
       <header class="masthead">
-        <h1>MethodMark</h1>
-        ${revision ? html`<span class="status" title=${revision}>Viewer ${revision.slice(0, 7)}</span>` : nothing}
-        ${(isHome || this.route.view === 'downloads') && directory && !this.error ? nothing : html`
-          <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
+        <div class="brand">
+          <h1>MethodMark</h1>
+          <span class="motto">reviews scientific software against published standards</span>
+        </div>
+        ${mastheadPicture()}
+        <div class="meta">
+          ${revision ? html`<span class="status" title=${revision}>Viewer ${revision.slice(0, 7)}</span>` : nothing}
+          ${(isHome || this.route.view === 'downloads') && directory && !this.error ? nothing : html`
+            <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
+        </div>
       </header>
       ${directory ? html`<nav class="tabs" aria-label="Site navigation">
         ${link({ label: 'Home', route: { view: 'home' } })}
