@@ -179,6 +179,9 @@ table.heatmap { width: 100%; table-layout: fixed; min-width: 56rem; }
 table.heatmap th, table.heatmap td { padding: 2px; text-align: center; }
 table.heatmap thead th { font-size: 12px; font-weight: 600; vertical-align: bottom; padding-bottom: 6px; }
 table.heatmap thead th small { display: block; font-weight: normal; }
+/* Each chapter heading explains itself: its name, its full title, then the source and size of its standards. */
+table.heatmap thead .chapter-label { display: block; font-size: 14px; }
+table.heatmap thead .chapter-title { display: block; margin: 2px 4px 0; color: var(--ink); font-weight: normal; line-height: 1.3; }
 table.heatmap thead th:first-child { width: 11rem; text-align: left; }
 table.heatmap tbody th { text-align: left; padding-right: 8px; font-weight: 600; }
 table.heatmap .models { display: block; font-size: 11px; font-weight: normal; color: var(--muted); }

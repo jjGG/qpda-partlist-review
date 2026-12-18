@@ -19,6 +19,10 @@ function score (cell: Cell, href: string, coverage?: Coverage, total = false): T
   }
 }
 
+function standardCount (count: number): string {
+  return `${count.toLocaleString('en')} ${count === 1 ? 'standard' : 'standards'}`
+}
+
 function references (data: ScopedExport, model: string | null, selected?: string): TemplateResult | typeof nothing {
   const refs = data.comparison.members.filter(m => m.role === 'reference')
   const members = data.comparison.members.filter(m => m.role === 'member')
@@ -74,9 +78,14 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
           <thead>
             <tr>
               <th scope="col">Tool</th>
-              <th scope="col">Overall <small>(${map.standards})</small></th>
-              ${map.columns.map(column => html`<th scope="col"><a href=${routeHash({ view: 'comparison', chapter: column.chapter, section: null, tool: null })}
-                title=${column.title}>${column.label}</a> <small>(${column.standards})</small></th>`)}
+              <th scope="col"><span class="chapter-label">Overall</span>
+                <span class="chapter-title">${map.columns.length === 1 ? 'One chapter' : `All ${map.columns.length} chapters`}</span>
+                <small>${standardCount(map.standards)}</small></th>
+              ${map.columns.map(column => html`<th scope="col">
+                <a class="chapter-label" href=${routeHash({ view: 'comparison', chapter: column.chapter, section: null, tool: null })}
+                  title=${`Sections: ${column.sections.join(' · ')}`}>${column.label}</a>
+                <span class="chapter-title">${column.title}</span>
+                <small>${column.source} · ${standardCount(column.standards)}</small></th>`)}
               ${model === null ? html`<th scope="col">Cited by</th>` : nothing}
             </tr>
           </thead>
@@ -109,8 +118,9 @@ export function overviewView (data: ScopedExport, model: string | null, member?:
           example, Y Y N for one standard gives 2/3; NA counts in the denominator. The counts under each share are
           Y · N · NA. <em>All models</em> pools the verdicts of every model; a single model ranks tools by its own
           share.</p>
-        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. The numbers beside the
-          column headings show how many standards each chapter has.</p>
+        <p>Tools reviewed by more models have more verdicts, so compare shares, not counts. Each column heading
+          gives the chapter's full title, the source of its standards and how many it has; hover a chapter's name to
+          see its sections.</p>
         <p>Verdicts on the sections a tool's entry excludes are left out of its scores; the Comparison still shows them,
           marked as excluded. Chapters a tool is not reviewed in are out of scope and skipped reviews contribute no
           votes. Disputed Y verdicts still count. An em dash (—) marks missing data. Citation counts come from

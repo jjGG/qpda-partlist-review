@@ -11,7 +11,9 @@ export type Cell =
   | { kind: 'out' }
   | { kind: 'missing' }
 
-export interface Column { chapter: string; label: string; title: string; standards: number }
+/** A heatmap column: the chapter's short label for the heading, its full title, where its standards come
+ * from, how many it has, and its section titles in document order to say what it covers. */
+export interface Column { chapter: string; label: string; title: string; source: string; standards: number; sections: string[] }
 
 /** A paper of a tool and how often it is cited. */
 export interface Citation { doi: string; count: number }
@@ -71,7 +73,9 @@ export function heatmap (data: Export, model: string | null): Heatmap {
     chapter: chapter.id,
     label: chapter.short_title,
     title: chapter.title,
-    standards: chapterStandards(data, chapter)
+    source: chapter.source,
+    standards: chapterStandards(data, chapter),
+    sections: chapter.sections.map(id => data.sections.find(section => section.id === id)?.title ?? id)
   }))
   const rows = data.tools.map(tool => ({
     tool,

@@ -19,11 +19,16 @@ test('tiles count tools, chapters, standards, reviews and adversary checks', () 
   assert.deepEqual(tiles(DATA).map(tile => tile.value), [3, 2, 6, 8, 1])
 })
 
+test('a heatmap column names a section it cannot find by its id', () => {
+  const data = { ...DATA, sections: DATA.sections.filter(section => section.id !== 'G2') }
+  assert.deepEqual(heatmap(data, null).columns[0].sections, ['Documentation', 'G2'])
+})
+
 test('the heatmap has one column per chapter, orders tools by overall share and marks chapters out of scope', () => {
   const map = heatmap(DATA, null)
   assert.deepEqual(map.columns, [
-    { chapter: 'general', label: 'General', title: 'General standards', standards: 3 },
-    { chapter: 'qp', label: 'QP', title: 'QPDA standards', standards: 3 }
+    { chapter: 'general', label: 'General', title: 'General standards', source: 'rOpenSci', standards: 3, sections: ['Documentation', 'Input structures'] },
+    { chapter: 'qp', label: 'QP', title: 'QPDA standards', source: 'QPDA', standards: 3, sections: ['Normalisation', 'UI'] }
   ])
   assert.equal(map.standards, 6)
   assert.deepEqual(map.rows.map(row => row.tool.id), ['alpha', 'beta', 'gamma'])
