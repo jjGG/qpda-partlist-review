@@ -177,11 +177,11 @@ export function comparisonView (data: Export, chapterId: string, sectionId: stri
   const chapterText = standardSource(data.chapters, chapter)
   const section = sectionId !== null && chapter.sections.includes(sectionId) ? sectionId : null
   return html`
-    <nav class="tabs subtabs" role="tablist" aria-label="Chapters">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Chapters">
       ${data.chapters.map(item => html`<a role="tab" href=${routeHash({ view: 'comparison', chapter: item.id, section: null, tool: chosen })}
         aria-selected=${String(item.id === chapter.id)} title=${item.title}>${item.short_title}</a>`)}
     </nav>
-    <nav class="tabs subtabs sections" role="tablist" aria-label="Sections">
+    <nav class="tabs subtabs sections" data-level="4" role="tablist" aria-label="Sections">
       <a role="tab" href=${routeHash({ view: 'comparison', chapter: chapter.id, section: null, tool: chosen })}
         aria-selected=${String(section === null)}>All sections</a>
       ${view.sections.map(({ section: item }) => html`<a role="tab"

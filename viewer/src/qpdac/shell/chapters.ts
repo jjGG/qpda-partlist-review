@@ -8,7 +8,7 @@ import type { Export } from '../types.js'
 export function chaptersView (data: Export, id: string): TemplateResult {
   const chapter = data.chapters.find(item => item.id === id)
   return html`
-    <nav class="tabs subtabs" role="tablist" aria-label="Chapters">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Chapters">
       ${data.chapters.map(item => html`<a role="tab" href=${routeHash({ view: 'chapters', chapter: item.id, line: null })}
         aria-selected=${String(item.id === id)}>${item.short_title}</a>`)}
     </nav>

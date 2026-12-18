@@ -10,7 +10,7 @@ export function promptsView (data: Export, runId: string, toolId: string | null,
   const view = promptsProjection(data, runId, toolId, modelLabel)
   const { run, chosen } = view
   return html`
-    <nav class="tabs subtabs" role="tablist" aria-label="Runs">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Runs">
       ${data.runs.map(item => html`<a role="tab" href=${routeHash({ view: 'prompts', run: item.id, tool: toolId, model: modelLabel })}
         aria-selected=${String(item.id === run.id)} title=${item.sections.join(', ')}>${item.title}</a>`)}
     </nav>

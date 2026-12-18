@@ -143,7 +143,7 @@ export class QpdacApp extends LitElement {
         ${(isHome || this.route.view === 'downloads') && directory && !this.error ? nothing : html`
           <span class="status ${this.error ? 'error' : ''}">${this.error || (data ? this.#status(data) : 'loading…')}</span>`}
       </header>
-      ${directory ? html`<nav class="tabs" aria-label="Site navigation">
+      ${directory ? html`<nav class="tabs" data-level="1" aria-label="Site navigation">
         ${link({ label: 'Home', route: { view: 'home' } })}
         ${comparisonTabs(directory, this.route).map(tab => html`
           <a href=${tab.href} aria-current=${String(tab.current)}>${tab.label}</a>`)}
@@ -155,7 +155,7 @@ export class QpdacApp extends LitElement {
           <a href=${data?.repository ?? 'https://github.com/wolski/qpda-partlist-review'} target="_blank">GitHub</a>
         </span>
       </nav>` : nothing}
-      ${tabs ? html`<nav class="tabs subtabs" aria-label="Views">${tabs.primary.map(link)}</nav>` : nothing}
+      ${tabs ? html`<nav class="tabs subtabs" data-level="2" aria-label="Views">${tabs.primary.map(link)}</nav>` : nothing}
       ${tabs?.configuration.length
         ? html`<nav class="segments" aria-label="Configuration">${tabs.configuration.map(link)}</nav>`
         : nothing}

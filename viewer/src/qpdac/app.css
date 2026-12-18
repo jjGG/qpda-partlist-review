@@ -64,34 +64,55 @@ small { color: var(--muted); }
 .benchmark details { padding-block: 4px; }
 .benchmark summary { cursor: pointer; }
 
+/* Tab rows step down in bands, darkest at the site level and lighter with each level below. The active
+ * tab takes the colour of the band beneath it, with a coloured top edge, so it opens into the next level. */
 .tabs {
+  --tab-band: #c9d6e4;
+  --tab-open: #dde6ef;
+  --tab-edge: #0f2236;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 4px;
-  margin: 8px 0 12px;
+  margin: 0;
+  padding: 6px 8px 0;
+  background: var(--tab-band);
+}
+.tabs[data-level="1"] { margin-top: 8px; border-radius: 6px 6px 0 0; }
+.tabs[data-level="2"] { --tab-band: #dde6ef; --tab-open: #edf2f7; --tab-edge: var(--accent); }
+.tabs[data-level="3"] { --tab-band: #edf2f7; --tab-open: #f8fafc; --tab-edge: var(--level-3); font-size: 13.5px; }
+.tabs[data-level="4"] { --tab-band: #f8fafc; --tab-edge: var(--level-2); }
+
+/* The lowest row of a stack opens onto the page itself. */
+.tabs[data-level="4"],
+.tabs[data-level="3"]:not(:has(+ .tabs)),
+.tabs[data-level="2"]:not(:has(~ main > .tabs:first-child)),
+.tabs[data-level="1"]:not(:has(+ .tabs)) {
+  --tab-open: var(--paper);
+  margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
 
 .tabs a {
-  padding: 6px 12px;
-  border: 1px solid transparent;
-  border-bottom: none;
-  border-radius: 4px 4px 0 0;
-  color: var(--ink);
+  padding: 6px 13px;
+  border-top: 3px solid transparent;
+  border-radius: 5px 5px 0 0;
+  color: #3d4650;
+  text-decoration: none;
+}
+.tabs a:hover { color: var(--ink); text-decoration: underline; }
+
+.tabs a[aria-current="true"], .tabs a[aria-selected="true"] {
+  border-top-color: var(--tab-edge);
+  background: var(--tab-open);
+  box-shadow: 0 1px 0 var(--tab-open);
+  color: #0f2236;
+  font-weight: 700;
   text-decoration: none;
 }
 
-.tabs a[aria-current="true"], .tabs a[aria-selected="true"] {
-  border-color: var(--line);
-  background: var(--panel);
-  font-weight: 600;
-}
-
-.tabs .external { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs .external { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; align-self: center; }
 .tabs .external a { color: var(--accent); }
-
-.tabs.subtabs { margin-top: 0; }
 
 /* Home */
 

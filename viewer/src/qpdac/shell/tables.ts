@@ -9,7 +9,7 @@ import type { Export } from '../types.js'
 export function tablesView (data: Export, id: string): TemplateResult {
   const table = configTable(data, id)
   return html`
-    <nav class="tabs subtabs" role="tablist" aria-label="Tables">
+    <nav class="tabs subtabs" data-level="3" role="tablist" aria-label="Tables">
       ${data.tables.map(item => html`<a role="tab" href=${routeHash({ view: 'tables', table: item.id })}
         aria-selected=${String(item.id === id)}>${tableLabel(item)}</a>`)}
     </nav>
